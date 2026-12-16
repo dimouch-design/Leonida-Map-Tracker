@@ -25,6 +25,7 @@
 #include "../src/native_map_cam.h"
 #include "../src/collect_notice.h"
 #include "../src/overlay_style.h"
+#include "../src/pin_sprites.h"
 #include "../src/redraw_gate.h"
 #include "../src/tile_manager.h"
 #include "../src/setup_guide.h"
@@ -1660,6 +1661,112 @@ int main(int argc, char** argv) {
     ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f);
     CHECK(!st.visiblePins.empty());
     std::printf("[PASS] Native map projection rendered %zu visible markers in viewport\n", st.visiblePins.size());
+
+    // Pin sprites (point 2 of issue #3): tier maths, baked alphas, and a
+    // pixel comparison of the sprite against the direct drawing.
+    {
+        CHECK(lmap::pinSpriteTier(7.5f) == 15);
+        CHECK(lmap::pinSpriteTier(7.74f) == 15);
+        CHECK(lmap::pinSpriteTier(7.76f) == 16);
+        CHECK(lmap::pinSpriteTierRadius(20) == 10.0f);
+        CHECK(lmap::pinSpriteHalf(13.5f) > 13.5f + 1.6f);
+        CHECK(lmap::pinSpriteHalf(7.5f) > 7.5f * 0.72f + 4.4f);
+        const auto bakedColl = lmap::pinSpriteBakedAlphas(true, true);
+        CHECK(bakedColl.icon == 0.40f && bakedColl.badge == 0.96f);
+        const auto bakedPlain = lmap::pinSpriteBakedAlphas(false, false);
+        CHECK(bakedPlain.bg == 0.88f && bakedPlain.ring == 1.0f);
+
+        const lmap::Category* spriteCat = nullptr;
+        for (const auto& c : st.data.mapgenie.categories) {
+            if (c.iconRect.valid()) { spriteCat = &c; break; }
+        }
+        CHECK(spriteCat != nullptr);
+
+        lmap::PinSprites sprites;
+        CHECK(!sprites.draw(d2dCtx.Get(), icons.mapgenieAtlas(), spriteCat, 80.0f, 80.0f, 10.0f, false, 1.0f));
+        CHECK(sprites.init(d2dCtx.Get()));
+
+        auto makeTarget = [&]() {
+            Microsoft::WRL::ComPtr<ID2D1Bitmap1> bmp;
+            d2dCtx->CreateBitmap(D2D1::SizeU(160, 160), nullptr, 0, bp, &bmp);
+            return bmp;
+        };
+        auto readPixels = [&](ID2D1Bitmap1* from) {
+            std::vector<uint8_t> px;
+            Microsoft::WRL::ComPtr<ID2D1Bitmap1> copy;
+            const auto props = D2D1::BitmapProperties1(
+                D2D1_BITMAP_OPTIONS_CPU_READ | D2D1_BITMAP_OPTIONS_CANNOT_DRAW, from->GetPixelFormat());
+            if (FAILED(d2dCtx->CreateBitmap(from->GetPixelSize(), nullptr, 0, props, &copy)) ||
+                FAILED(copy->CopyFromBitmap(nullptr, from, nullptr))) return px;
+            D2D1_MAPPED_RECT map{};
+            if (FAILED(copy->Map(D2D1_MAP_OPTIONS_READ, &map))) return px;
+            const UINT w = from->GetPixelSize().width, h = from->GetPixelSize().height;
+            for (UINT yy = 0; yy < h; ++yy) {
+                const uint8_t* row = map.bits + yy * map.pitch;
+                px.insert(px.end(), row, row + w * 4);
+            }
+            copy->Unmap();
+            return px;
+        };
+
+        // Direct drawing of a collected pin (alpha 1: body at 0.40, badge at 0.96)
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        CHECK(SUCCEEDED(d2dCtx->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 1), &brush)));
+        auto directBmp = makeTarget();
+        CHECK(directBmp != nullptr);
+        d2dCtx->SetTarget(directBmp.Get());
+        d2dCtx->BeginDraw();
+        d2dCtx->Clear(D2D1::ColorF(0, 0, 0, 0));
+        lmap::PinSprites::drawBody(d2dCtx.Get(), brush.Get(), icons.mapgenieAtlas(), spriteCat,
+                                   80.0f, 80.0f, 10.0f, 0.84f * 0.40f, 0.90f * 0.40f, 0.40f);
+        lmap::PinSprites::drawBadge(d2dCtx.Get(), brush.Get(), 80.0f, 80.0f, 10.0f, 0.96f);
+        CHECK(SUCCEEDED(d2dCtx->EndDraw()));
+
+        // Same pin through the sprite: queued first, drawn after buildPending
+        auto spriteBmp = makeTarget();
+        CHECK(spriteBmp != nullptr);
+        d2dCtx->SetTarget(spriteBmp.Get());
+        d2dCtx->BeginDraw();
+        d2dCtx->Clear(D2D1::ColorF(0, 0, 0, 0));
+        CHECK(!sprites.draw(d2dCtx.Get(), icons.mapgenieAtlas(), spriteCat, 80.0f, 80.0f, 10.0f, true, 1.0f));
+        CHECK(SUCCEEDED(d2dCtx->EndDraw()));
+        sprites.buildPending();
+        CHECK(sprites.cachedCount() == 1);
+        d2dCtx->BeginDraw();
+        d2dCtx->Clear(D2D1::ColorF(0, 0, 0, 0));
+        CHECK(sprites.draw(d2dCtx.Get(), icons.mapgenieAtlas(), spriteCat, 80.0f, 80.0f, 10.0f, true, 1.0f));
+        CHECK(SUCCEEDED(d2dCtx->EndDraw()));
+
+        const std::vector<uint8_t> directPx = readPixels(directBmp.Get());
+        const std::vector<uint8_t> spritePx = readPixels(spriteBmp.Get());
+        CHECK(!directPx.empty() && directPx.size() == spritePx.size());
+        double diffSum = 0.0;
+        std::size_t bigDiff = 0;
+        for (std::size_t i = 0; i < directPx.size(); ++i) {
+            const int d = std::abs(static_cast<int>(directPx[i]) - static_cast<int>(spritePx[i]));
+            diffSum += d;
+            if (d > 32) ++bigDiff;
+        }
+        const double meanDiff = diffSum / static_cast<double>(directPx.size());
+        CHECK(meanDiff <= 4.0);
+        CHECK(bigDiff * 50 < directPx.size());  // under 2% of channels far apart (antialiasing)
+
+        // The collected badge is green in the sprite, inside the badge disc
+        const std::size_t badgeIdx = (75 * 160 + 89) * 4;  // BGRA at (89, 75)
+        CHECK(spritePx[badgeIdx + 1] > 120 && spritePx[badgeIdx + 1] > spritePx[badgeIdx + 2]);
+
+        // A far tier evicts the old one: the radius-10 sprite is queued again
+        d2dCtx->BeginDraw();
+        CHECK(!sprites.draw(d2dCtx.Get(), icons.mapgenieAtlas(), spriteCat, 80.0f, 80.0f, 20.0f, true, 1.0f));
+        CHECK(SUCCEEDED(d2dCtx->EndDraw()));
+        sprites.buildPending();
+        d2dCtx->BeginDraw();
+        CHECK(!sprites.draw(d2dCtx.Get(), icons.mapgenieAtlas(), spriteCat, 80.0f, 80.0f, 10.0f, true, 1.0f));
+        CHECK(SUCCEEDED(d2dCtx->EndDraw()));
+
+        d2dCtx->SetTarget(rt.Get());
+        std::printf("[PASS] Pin sprites match the direct drawing (mean diff %.2f)\n", meanDiff);
+    }
 
     // Test every language across all 3 tabs, including the language and sync delay buttons.
     st.menuOpen = true;

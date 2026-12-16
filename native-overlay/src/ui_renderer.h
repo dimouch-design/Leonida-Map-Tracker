@@ -3,6 +3,7 @@
 #include <dwrite.h>
 #include <wrl/client.h>
 #include "app_state.h"
+#include "pin_sprites.h"
 #include "tile_manager.h"
 
 namespace lmap {
@@ -56,6 +57,11 @@ private:
 
     // Scratch buffer for grid query results in renderNativeMapPins (reused per frame).
     std::vector<int> m_candidatesScratch;
+
+    // Pre-rendered pins for the native map hot loop (point 2 of issue #3).
+    // Menu, detail card and HUD icons keep the direct drawing: a handful
+    // per frame, at arbitrary radii.
+    PinSprites m_pinSprites;
 };
 
 }  // namespace lmap

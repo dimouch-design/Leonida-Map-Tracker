@@ -79,10 +79,12 @@ bool UiRenderer::init(ID2D1Factory1* d2dFactory, ID2D1DeviceContext* dc) {
     mkFont(14.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSetupButton);
 
     dc->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 1), &m_brush);
+    m_pinSprites.init(dc);  // optional: without it, pins keep the direct drawing
     return (m_brush != nullptr);
 }
 
 void UiRenderer::shutdown() {
+    m_pinSprites.shutdown();
     m_brush.Reset();
     m_fontTitle.Reset();
     m_fontBody.Reset();
@@ -159,13 +161,15 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
     }
 
     dc->EndDraw();
+    // Sprites first needed by this frame are built now, outside BeginDraw;
+    // that frame drew those pins directly, the next ones use the sprites.
+    m_pinSprites.buildPending();
 }
 
 void UiRenderer::renderMarkerIcon(ID2D1DeviceContext* dc, IconAtlasManager& icons, MapSource src,
                                   const Category* cat, float x, float y, float radius,
                                   bool collected, bool highlighted, float alpha) {
     float effAlpha = (collected ? 0.40f : 1.0f) * alpha;
-    uint32_t col = cat ? cat->rgb : 0x38E8FF;
 
     if (highlighted) {
         m_brush->SetColor(rgba(0xFF4DA6, 0.34f * alpha));
@@ -175,36 +179,14 @@ void UiRenderer::renderMarkerIcon(ID2D1DeviceContext* dc, IconAtlasManager& icon
     }
 
     ID2D1Bitmap* atlas = (src == MapSource::MapGenie) ? icons.mapgenieAtlas() : icons.gamerskyAtlas();
-    if (atlas && cat && cat->iconRect.valid()) {
-        m_brush->SetColor(rgba(0x0A0E17, 0.84f * effAlpha));
-        dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(x, y), radius + 1.6f, radius + 1.6f), m_brush.Get());
-        m_brush->SetColor(rgba(col, 0.90f * effAlpha));
-        dc->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(x, y), radius + 1.6f, radius + 1.6f), m_brush.Get(), 1.3f);
-
-        D2D1_RECT_F srcR = D2D1::RectF(
-            static_cast<float>(cat->iconRect.x),
-            static_cast<float>(cat->iconRect.y),
-            static_cast<float>(cat->iconRect.x + cat->iconRect.w),
-            static_cast<float>(cat->iconRect.y + cat->iconRect.h)
-        );
-        float iconR = radius * 0.90f;
-        D2D1_RECT_F dstR = D2D1::RectF(x - iconR, y - iconR, x + iconR, y + iconR);
-        dc->DrawBitmap(atlas, dstR, effAlpha, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, srcR);
-    } else {
-        m_brush->SetColor(rgba(0x0A0E17, 0.88f * effAlpha));
-        dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(x, y), radius + 1.6f, radius + 1.6f), m_brush.Get());
-        m_brush->SetColor(rgba(col, effAlpha));
-        dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(x, y), radius * 0.78f, radius * 0.78f), m_brush.Get());
-    }
+    const bool atlasCase = atlas && cat && cat->iconRect.valid();
+    PinSprites::drawBody(dc, m_brush.Get(), atlas, cat, x, y, radius,
+                         atlasCase ? 0.84f * effAlpha : 0.88f * effAlpha,
+                         atlasCase ? 0.90f * effAlpha : effAlpha,
+                         effAlpha);
 
     if (collected) {
-        float bx = x + radius * 0.72f;
-        float by = y - radius * 0.72f;
-        m_brush->SetColor(rgba(0x28D17C, 0.96f * alpha));
-        dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx, by), 4.4f, 4.4f), m_brush.Get());
-        m_brush->SetColor(rgba(0xFFFFFF, 0.96f * alpha));
-        dc->DrawLine(D2D1::Point2F(bx - 2.0f, by), D2D1::Point2F(bx - 0.3f, by + 1.7f), m_brush.Get(), 1.4f);
-        dc->DrawLine(D2D1::Point2F(bx - 0.3f, by + 1.7f), D2D1::Point2F(bx + 2.3f, by - 1.7f), m_brush.Get(), 1.4f);
+        PinSprites::drawBadge(dc, m_brush.Get(), x, y, radius, 0.96f * alpha);
     }
 }
 
@@ -268,7 +250,12 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
 
             if (ref == st.hoveredMarker || ref == st.pinnedMarker) continue;  // draw highlighted on top later
             const Category* cat = (m.catIndex >= 0) ? &ds.categories[m.catIndex] : nullptr;
-            renderMarkerIcon(dc, icons, ds.source, cat, sx, sy, baseR, coll, false, alpha);
+            // One DrawBitmap per pin once its sprite exists (point 2 of #3);
+            // the frame that first needs a sprite draws the pin directly.
+            ID2D1Bitmap* atlas = (ds.source == MapSource::MapGenie) ? icons.mapgenieAtlas() : icons.gamerskyAtlas();
+            if (!m_pinSprites.draw(dc, atlas, cat, sx, sy, baseR, coll, alpha)) {
+                renderMarkerIcon(dc, icons, ds.source, cat, sx, sy, baseR, coll, false, alpha);
+            }
         }
     };
 
