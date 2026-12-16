@@ -343,7 +343,7 @@ void UiRenderer::renderMinimap(ID2D1DeviceContext* dc, OverlayAppState& st, Tile
         for (int idx : indices) {
             const auto& m = ds.markers[idx];
             if (m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) continue;
-            bool coll = st.data.progress.isCollected(m.progressKey);
+            bool coll = m.collectedCached;
             if (st.cfg.hideCollected && coll) continue;
             if (!coll) ++nearbyUncollected;
             if (drawn > 80) continue;
@@ -547,7 +547,7 @@ void UiRenderer::renderBigMapMarkers(ID2D1DeviceContext* dc, OverlayAppState& st
         for (int idx : indices) {
             const auto& m = ds.markers[idx];
             if (m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) continue;
-            bool coll = st.data.progress.isCollected(m.progressKey);
+            bool coll = m.collectedCached;
             if (st.cfg.hideCollected && coll) continue;
 
             MarkerRef ref{ds.source, idx};
@@ -585,7 +585,7 @@ void UiRenderer::renderBigMapMarkers(ID2D1DeviceContext* dc, OverlayAppState& st
         st.tile01ToScreen(m->tx, m->ty, sx, sy);
         const Category* cat = st.data.getCategory(ref);
         renderMarkerIcon(dc, tiles, ref.source, cat, sx, sy, iconRadius + (isSelected ? 3.0f : 1.5f),
-                         st.data.progress.isCollected(m->progressKey), true);
+                         m->collectedCached, true);
 
         // Tooltip pill above hovered marker
         if (!isSelected) {
@@ -881,7 +881,7 @@ void UiRenderer::renderSidebar(ID2D1DeviceContext* dc, OverlayAppState& st, Tile
         } else if (row.kind == SidebarRow::Kind::SearchResult) {
             if (const Marker* m = st.data.getMarker(row.markerRef)) {
                 const Category* cat = st.data.getCategory(row.markerRef);
-                bool coll = st.data.progress.isCollected(m->progressKey);
+                bool coll = m->collectedCached;
                 renderMarkerIcon(dc, tiles, row.source, cat, rr.left + 18.0f, (rr.top + rr.bottom) * 0.5f,
                                  8.0f, coll, false);
                 m_brush->SetColor(coll ? rgba(0x7D92A8, 0.85f) : rgba(0xFFFFFF, 1.0f));
@@ -918,7 +918,7 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, T
     const Marker* m = st.data.getMarker(st.selectedMarker);
     if (!m) return;
     const Category* cat = st.data.getCategory(st.selectedMarker);
-    bool coll = st.data.progress.isCollected(m->progressKey);
+    bool coll = m->collectedCached;
 
     float cardW = std::clamp(st.viewW * 0.22f, 310.0f, 390.0f);
     float cardH = std::clamp(st.mapRect.bottom - st.mapRect.top - 32.0f, 260.0f, 480.0f);

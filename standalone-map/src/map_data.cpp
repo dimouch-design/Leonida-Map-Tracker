@@ -155,9 +155,10 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
             int gy = std::clamp(static_cast<int>(m.ty * kGridN), 0, kGridN - 1);
             grid[gy * kGridN + gx].push_back(mIdx);
 
+            m.collectedCached = progress.isCollected(m.progressKey);
             if (m.catIndex >= 0) {
                 categories[m.catIndex].totalCount++;
-                if (progress.isCollected(m.progressKey)) {
+                if (m.collectedCached) {
                     categories[m.catIndex].collectedCount++;
                 }
             }
@@ -244,8 +245,9 @@ void Dataset::toggleGroup(int groupIdx) {
 
 void Dataset::recountCollected(const ProgressStore& progress) {
     for (auto& c : categories) c.collectedCount = 0;
-    for (const auto& m : markers) {
-        if (m.catIndex >= 0 && progress.isCollected(m.progressKey)) {
+    for (auto& m : markers) {
+        m.collectedCached = progress.isCollected(m.progressKey);
+        if (m.catIndex >= 0 && m.collectedCached) {
             categories[m.catIndex].collectedCount++;
         }
     }
@@ -284,6 +286,9 @@ bool MapDataStore::toggleCollected(const MarkerRef& ref) {
     if (!m) return false;
     bool nowCollected = progress.toggle(m->progressKey);
     auto& ds = datasetFor(ref.source);
+    if (ref.index >= 0 && ref.index < static_cast<int>(ds.markers.size())) {
+        ds.markers[ref.index].collectedCached = nowCollected;
+    }
     if (m->catIndex >= 0 && m->catIndex < static_cast<int>(ds.categories.size())) {
         ds.categories[m->catIndex].collectedCount += nowCollected ? 1 : -1;
         if (ds.categories[m->catIndex].collectedCount < 0) ds.categories[m->catIndex].collectedCount = 0;
@@ -295,7 +300,7 @@ bool MapDataStore::toggleCollected(const MarkerRef& ref) {
 
 bool MapDataStore::isCollected(const MarkerRef& ref) const {
     const Marker* m = getMarker(ref);
-    return m && progress.isCollected(m->progressKey);
+    return m && m->collectedCached;
 }
 
 const Marker* MapDataStore::getMarker(const MarkerRef& ref) const {
@@ -331,7 +336,7 @@ void MapDataStore::search(MapSource activeSource, const std::string& utf8Query,
         if (!ds.loaded) return;
         for (int i = 0; i < static_cast<int>(ds.markers.size()); ++i) {
             const auto& m = ds.markers[i];
-            if (hideCollected && progress.isCollected(m.progressKey)) continue;
+            if (hideCollected && m.collectedCached) continue;
             int score = 0;
             if (m.titleLower.find(q) != std::string::npos) {
                 score = (m.titleLower.rfind(q, 0) == 0) ? 3 : 2;
