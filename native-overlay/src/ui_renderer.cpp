@@ -229,7 +229,8 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
         rectMaxWy -= st.cfg.offsetWy;
     }
 
-    std::vector<int> candidates;
+    // Reused across frames and datasets (queryWorldRect and the fallback clear it).
+    std::vector<int>& candidates = m_candidatesScratch;
     auto projectDataset = [&](const Dataset& ds) {
         if (!ds.loaded) return;
         if (haveRect) {

@@ -48,6 +48,9 @@ private:
     Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontDesc;
 
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> m_brush;
+
+    // Scratch buffer for grid query results in renderNativeMapPins (reused per frame).
+    std::vector<int> m_candidatesScratch;
 };
 
 }  // namespace lmap

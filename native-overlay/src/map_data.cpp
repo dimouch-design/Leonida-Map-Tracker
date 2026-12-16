@@ -297,6 +297,13 @@ void Dataset::queryWorldRect(double minWx, double minWy, double maxWx, double ma
     for (int gy = gy0; gy <= gy1; ++gy) {
         for (int gx = gx0; gx <= gx1; ++gx) {
             const auto& cell = worldGrid[static_cast<size_t>(gy) * static_cast<size_t>(worldGridW) + static_cast<size_t>(gx)];
+            // Interior cells lie fully inside the rect (gx0/gx1/gy0/gy1 come from
+            // floor() of the rect bounds, and only edge cells can hold clamped
+            // out-of-grid markers), so their markers need no bounds test.
+            if (gx > gx0 && gx < gx1 && gy > gy0 && gy < gy1) {
+                outIndices.insert(outIndices.end(), cell.begin(), cell.end());
+                continue;
+            }
             for (int idx : cell) {
                 const auto& m = markers[idx];
                 if (m.wx >= minWx && m.wx <= maxWx && m.wy >= minWy && m.wy <= maxWy) {
