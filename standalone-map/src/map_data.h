@@ -59,6 +59,10 @@ struct Marker {
     double ty = 0.0;
     double wx = 0.0;       // calibrated game world coords
     double wy = 0.0;
+    // Mirror of ProgressStore::isCollected(progressKey), kept in sync at every
+    // progress mutation (load, toggleCollected, recountCollected) so per-frame
+    // render paths never hash the key string.
+    bool collectedCached = false;
 };
 
 struct Dataset {

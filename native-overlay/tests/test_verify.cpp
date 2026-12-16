@@ -341,6 +341,51 @@ int main(int argc, char** argv) {
     CHECK(std::fabs(ny - (440.0f / 1080.0f)) < 1e-5f);
     std::printf("[PASS] Native grcViewport 4-matrix projection math verified (exact match)\n");
 
+    // Inverse projection + visible world rect (pins culling): round-trip and
+    // containment — every world point projecting into the margin-expanded
+    // viewport must lie inside the rect, rotated camera included.
+    {
+        double wx = 0.0, wy = 0.0;
+        CHECK(snap.unprojectNormToWorld(0.5f, 0.5f, wx, wy));
+        CHECK(std::fabs(wx - 1000.0) < 0.01 && std::fabs(wy - 500.0) < 0.01);
+        const double pts[4][2] = {{1000.0, 500.0}, {1400.0, 900.0}, {-2000.0, 2000.0}, {4000.0, -1000.0}};
+        for (const auto& p : pts) {
+            float pnx = 0.0f, pny = 0.0f;
+            CHECK(snap.projectWorldToNorm(p[0], p[1], 10.0, pnx, pny));
+            CHECK(snap.unprojectNormToWorld(pnx, pny, wx, wy));
+            CHECK(std::fabs(wx - p[0]) < 0.05 && std::fabs(wy - p[1]) < 0.05);
+        }
+        double minWx = 0.0, minWy = 0.0, maxWx = 0.0, maxWy = 0.0;
+        CHECK(snap.visibleWorldRect(1920.0f, 1080.0f, 24.0f, minWx, minWy, maxWx, maxWy));
+        CHECK(std::fabs(minWx - (-2936.0)) < 1.0 && std::fabs(maxWx - 4936.0) < 1.0);
+        CHECK(std::fabs(minWy - (-1756.0)) < 1.0 && std::fabs(maxWy - 2756.0) < 1.0);
+
+        // Rotated camera (30 deg): the corner AABB must still contain every
+        // point that projects into the expanded viewport.
+        lmap::NativeMapSnapshot rot = snap;
+        const double th = 30.0 * 3.141592653589793 / 180.0;
+        const double cs = std::cos(th), sn = std::sin(th);
+        rot.fullComposite = lmap::Mat4Col{};
+        rot.fullComposite.c[0][0] = static_cast<float>(0.25 * cs);
+        rot.fullComposite.c[1][0] = static_cast<float>(0.25 * sn);
+        rot.fullComposite.c[3][0] = static_cast<float>(960.0 - 0.25 * cs * 1000.0 - 0.25 * sn * 500.0);
+        rot.fullComposite.c[0][1] = static_cast<float>(0.25 * sn);
+        rot.fullComposite.c[1][1] = static_cast<float>(-0.25 * cs);
+        rot.fullComposite.c[3][1] = static_cast<float>(540.0 - 0.25 * sn * 1000.0 + 0.25 * cs * 500.0);
+        rot.fullComposite.c[3][3] = 1.0f;
+        CHECK(rot.visibleWorldRect(1920.0f, 1080.0f, 24.0f, minWx, minWy, maxWx, maxWy));
+        for (double gx = -4000.0; gx <= 6000.0; gx += 137.0) {
+            for (double gy = -3000.0; gy <= 4000.0; gy += 149.0) {
+                float px = 0.0f, py = 0.0f;
+                if (!rot.projectWorldToDip(gx, gy, 1920.0f, 1080.0f, px, py)) continue;
+                if (px >= -24.0f && px <= 1920.0f + 24.0f && py >= -24.0f && py <= 1080.0f + 24.0f) {
+                    CHECK(gx >= minWx - 0.5 && gx <= maxWx + 0.5 && gy >= minWy - 0.5 && gy <= maxWy + 0.5);
+                }
+            }
+        }
+        std::printf("[PASS] Inverse projection and visible world rect verified (incl. rotated camera)\n");
+    }
+
     // VODKA at 150% DPI reports 5160x2160, but its matrix projects into 3440x1440.
     auto vodkawide = snap;
     vodkawide.vpW = 5160.0f;
@@ -858,6 +903,7 @@ int main(int argc, char** argv) {
             CHECK(target != nullptr);
             const bool wasCollected = st.data.progress.isCollected(target->progressKey);
             st.data.progress.collected.erase(target->progressKey);
+            st.data.mapgenie.recountCollected(st.data.progress);  // resync the per-marker collected cache
             double dist = -1.0;
             CHECK(st.data.nearestUncollectedKey(*ahol, target->wx + 3.0, target->wy - 4.0, 60.0, &dist) == target->progressKey);
             CHECK(std::fabs(dist - 5.0) < 0.01);
@@ -889,15 +935,44 @@ int main(int argc, char** argv) {
                 for (const auto& n : nearby) CHECK(n.progressKey != target->progressKey);
                 ds.categories[target->catIndex].enabled = true;
                 st.data.progress.collected.insert(target->progressKey);
+                st.data.mapgenie.recountCollected(st.data.progress);
                 st.data.nearestUncollected(lmap::MapSource::MapGenie, target->wx, target->wy, 300.0, 5, nearby);
                 for (const auto& n : nearby) CHECK(n.progressKey != target->progressKey);
                 st.data.progress.collected.erase(target->progressKey);
+                st.data.mapgenie.recountCollected(st.data.progress);
                 ds.categories[target->catIndex].enabled = wasEnabled;
             }
             st.data.progress.collected.insert(target->progressKey);
+            st.data.mapgenie.recountCollected(st.data.progress);
             CHECK(st.data.nearestUncollectedKey(*ahol, target->wx, target->wy, 1.0).empty());
             if (!wasCollected) st.data.progress.collected.erase(target->progressKey);
             st.data.mapgenie.recountCollected(st.data.progress);
+            // Collected cache: every marker's cached flag mirrors the progress store,
+            // and the world grid returns exactly the brute-force rect contents.
+            for (const auto& m : st.data.mapgenie.markers) {
+                CHECK(m.collectedCached == st.data.progress.isCollected(m.progressKey));
+            }
+            {
+                std::vector<int> viaGrid;
+                const double rects[4][4] = {
+                    {target->wx - 300.0, target->wy - 300.0, target->wx + 300.0, target->wy + 300.0},
+                    {target->wx - 5000.0, target->wy - 5000.0, target->wx + 5000.0, target->wy + 5000.0},
+                    {target->wx + 100000.0, target->wy, target->wx + 101000.0, target->wy + 1000.0},
+                    {-1e9, -1e9, 1e9, 1e9}};
+                for (const auto& r : rects) {
+                    st.data.mapgenie.queryWorldRect(r[0], r[1], r[2], r[3], viaGrid);
+                    std::set<int> gridSet(viaGrid.begin(), viaGrid.end());
+                    CHECK(gridSet.size() == viaGrid.size());  // no duplicates
+                    size_t brute = 0;
+                    for (int i = 0; i < static_cast<int>(st.data.mapgenie.markers.size()); ++i) {
+                        const auto& m = st.data.mapgenie.markers[i];
+                        const bool inside = m.wx >= r[0] && m.wx <= r[2] && m.wy >= r[1] && m.wy <= r[3];
+                        CHECK(gridSet.count(i) == (inside ? 1u : 0u));
+                        if (inside) ++brute;
+                    }
+                    CHECK(viaGrid.size() == brute);
+                }
+            }
             // A 'p' hash alone never yields a key through the plain resolver
             uint32_t poolHash = 0;
             for (const auto& item : items.items()) {
