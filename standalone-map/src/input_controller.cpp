@@ -65,7 +65,7 @@ MarkerRef InputController::pickMarkerNearScreen(const OverlayAppState& st, float
         for (int idx : candidates) {
             const auto& m = ds.markers[idx];
             if (m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) continue;
-            if (st.cfg.hideCollected && st.data.progress.isCollected(m.progressKey)) continue;
+            if (st.cfg.hideCollected && m.collectedCached) continue;
             float mx = 0, my = 0;
             st.tile01ToScreen(m.tx, m.ty, mx, my);
             float dx = mx - sx;
@@ -101,7 +101,7 @@ void InputController::snapDirectionalMarker(OverlayAppState& st, float dirX, flo
         for (int idx : candidates) {
             const auto& m = ds.markers[idx];
             if (m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) continue;
-            if (st.cfg.hideCollected && st.data.progress.isCollected(m.progressKey)) continue;
+            if (st.cfg.hideCollected && m.collectedCached) continue;
             MarkerRef ref{ds.source, idx};
             if (ref == st.selectedMarker) continue;
             float mx = 0, my = 0;
