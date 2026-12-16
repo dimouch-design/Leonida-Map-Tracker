@@ -212,14 +212,37 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
 
     // Safe margin so icons don't overlap the game's very top/bottom edge HUD bars unnecessarily
     const float margin = 24.0f;
-    st.visiblePins.reserve(512);
+    if (st.visiblePins.capacity() < 512) st.visiblePins.reserve(512);
 
+    // Candidate markers come from the dataset's world grid: only markers
+    // inside the visible world rect (viewport + margin) are projected.
+    // The rect is in display world coords; markers are stored without the
+    // user's calibration offsets, so shift it back before querying. If the
+    // rect cannot be computed, fall back to scanning every marker.
+    double rectMinWx = 0.0, rectMinWy = 0.0, rectMaxWx = 0.0, rectMaxWy = 0.0;
+    const bool haveRect = st.nativeMap.visibleWorldRect(st.viewW, st.viewH, margin,
+                                                        rectMinWx, rectMinWy, rectMaxWx, rectMaxWy);
+    if (haveRect) {
+        rectMinWx -= st.cfg.offsetWx;
+        rectMaxWx -= st.cfg.offsetWx;
+        rectMinWy -= st.cfg.offsetWy;
+        rectMaxWy -= st.cfg.offsetWy;
+    }
+
+    std::vector<int> candidates;
     auto projectDataset = [&](const Dataset& ds) {
         if (!ds.loaded) return;
-        for (int i = 0; i < static_cast<int>(ds.markers.size()); ++i) {
+        if (haveRect) {
+            ds.queryWorldRect(rectMinWx, rectMinWy, rectMaxWx, rectMaxWy, candidates);
+        } else {
+            candidates.clear();
+            candidates.reserve(ds.markers.size());
+            for (int i = 0; i < static_cast<int>(ds.markers.size()); ++i) candidates.push_back(i);
+        }
+        for (int i : candidates) {
             const auto& m = ds.markers[i];
             if (m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) continue;
-            bool coll = st.data.progress.isCollected(m.progressKey);
+            bool coll = m.collectedCached;
             if (st.cfg.hideCollected && coll) continue;
 
             double wx = 0, wy = 0;
@@ -249,7 +272,7 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
             if (st.nativeMap.projectWorldToDip(wx, wy, st.viewW, st.viewH, sx, sy)) {
                 const Category* cat = st.data.getCategory(st.hoveredMarker);
                 renderMarkerIcon(dc, icons, st.hoveredMarker.source, cat, sx, sy, baseR,
-                                 st.data.progress.isCollected(m->progressKey), true, alpha);
+                                 m->collectedCached, true, alpha);
 
                 std::wstring tip = m->displayTitle();
                 if (cat && !cat->displayName().empty()) {
@@ -282,7 +305,7 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
                                     m_brush.Get(), 2.2f);
                     const Category* cat = st.data.getCategory(st.pinnedMarker);
                     renderMarkerIcon(dc, icons, st.pinnedMarker.source, cat, sx, sy, baseR + 3.0f,
-                                     st.data.progress.isCollected(m->progressKey), true, 1.0f);
+                                     m->collectedCached, true, 1.0f);
                 } else {
                     // Clamped directional edge indicator pointing toward off-screen pinned target
                     float ex = std::clamp(sx, 36.0f, st.viewW - 36.0f);
@@ -609,7 +632,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
         } else if (row.kind == MenuListRow::Kind::SearchResult) {
             if (const Marker* m = st.data.getMarker(row.markerRef)) {
                 const Category* cat = st.data.getCategory(row.markerRef);
-                bool coll = st.data.progress.isCollected(m->progressKey);
+                bool coll = m->collectedCached;
                 renderMarkerIcon(dc, icons, row.source, cat, rr.left + 18.0f, (rr.top + rr.bottom) * 0.5f,
                                  8.0f, coll, row.markerRef == st.pinnedMarker);
                 m_brush->SetColor(coll ? rgba(0x7D92A8, 0.85f) : rgba(0xFFFFFF, 1.0f));
@@ -753,7 +776,7 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
     const Marker* m = st.data.getMarker(ref);
     if (!m) return;
     const Category* cat = st.data.getCategory(ref);
-    bool coll = st.data.progress.isCollected(m->progressKey);
+    bool coll = m->collectedCached;
     bool isPinned = (ref == st.pinnedMarker);
 
     float cardW = std::clamp(st.viewW * 0.21f, 320.0f, 390.0f);
@@ -982,12 +1005,18 @@ void UiRenderer::renderNearbyHud(ID2D1DeviceContext* dc, OverlayAppState& st, Ic
     std::vector<NearItem> nearItems;
     nearItems.reserve(64);
 
+    // World grid around the player (450 m reach): marker coords are the
+    // display coords minus the calibration offsets.
+    const double centerWx = tel.wx - st.cfg.offsetWx;
+    const double centerWy = tel.wy - st.cfg.offsetWy;
+    std::vector<int> candidates;
     auto scanDs = [&](const Dataset& ds) {
         if (!ds.loaded) return;
-        for (int i = 0; i < static_cast<int>(ds.markers.size()); ++i) {
+        ds.queryWorldRect(centerWx - 450.0, centerWy - 450.0, centerWx + 450.0, centerWy + 450.0, candidates);
+        for (int i : candidates) {
             const auto& m = ds.markers[i];
             if (m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) continue;
-            if (st.data.progress.isCollected(m.progressKey)) continue;
+            if (m.collectedCached) continue;
             double wx = 0, wy = 0;
             st.markerWorldPos(m, wx, wy);
             double dx = wx - tel.wx;

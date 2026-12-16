@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <deque>
@@ -92,6 +93,61 @@ struct NativeMapSnapshot {
         float nx = 0.0f, ny = 0.0f;
         if (!projectWorldToNorm(wx, wy, static_cast<double>(zPlane), nx, ny)) return false;
         normToDip(nx, ny, viewW, viewH, sx, sy);
+        return true;
+    }
+
+    // Inverse of projectWorldToNorm on the z = zPlane plane: given normalized
+    // viewport coords, recover the world (x, y) that projects there. With z
+    // fixed, cx/cy/cw are affine in (x, y), so nx = cx/(cw*vpW) and
+    // ny = cy/(cw*vpH) give two linear equations in (x, y).
+    bool unprojectNormToWorld(float nx, float ny, double& wx, double& wy) const {
+        if (!active || vpW <= 1.0f || vpH <= 1.0f) return false;
+        const double z = static_cast<double>(zPlane);
+        const double u = static_cast<double>(nx) * vpW;
+        const double v = static_cast<double>(ny) * vpH;
+        // Row coefficients with the z contribution folded into the constant.
+        const double a00 = fullComposite.c[0][0], a10 = fullComposite.c[1][0];
+        const double a01 = fullComposite.c[0][1], a11 = fullComposite.c[1][1];
+        const double a03 = fullComposite.c[0][3], a13 = fullComposite.c[1][3];
+        const double b0 = fullComposite.c[2][0] * z + fullComposite.c[3][0];
+        const double b1 = fullComposite.c[2][1] * z + fullComposite.c[3][1];
+        const double b3 = fullComposite.c[2][3] * z + fullComposite.c[3][3];
+        // (a00 - u*a03) x + (a10 - u*a13) y = u*b3 - b0
+        // (a01 - v*a03) x + (a11 - v*a13) y = v*b3 - b1
+        const double m00 = a00 - u * a03, m01 = a10 - u * a13, r0 = u * b3 - b0;
+        const double m10 = a01 - v * a03, m11 = a11 - v * a13, r1 = v * b3 - b1;
+        const double det = m00 * m11 - m01 * m10;
+        if (!std::isfinite(det) || std::fabs(det) < 1e-12) return false;
+        wx = (r0 * m11 - m01 * r1) / det;
+        wy = (m00 * r1 - r0 * m10) / det;
+        return std::isfinite(wx) && std::isfinite(wy);
+    }
+
+    // World-space axis-aligned rect covering the viewport expanded by
+    // marginDip on every side: unproject the four corners and bound them.
+    // The projection maps straight lines to straight lines, so the corner
+    // AABB contains the whole visible quad even when the map is rotated.
+    bool visibleWorldRect(float viewW, float viewH, float marginDip,
+                          double& minWx, double& minWy, double& maxWx, double& maxWy) const {
+        if (viewW <= 1.0f || viewH <= 1.0f) return false;
+        const float nx0 = -marginDip / viewW, nx1 = 1.0f + marginDip / viewW;
+        const float ny0 = -marginDip / viewH, ny1 = 1.0f + marginDip / viewH;
+        const float corners[4][2] = {{nx0, ny0}, {nx1, ny0}, {nx0, ny1}, {nx1, ny1}};
+        bool first = true;
+        for (const auto& c : corners) {
+            double wx = 0.0, wy = 0.0;
+            if (!unprojectNormToWorld(c[0], c[1], wx, wy)) return false;
+            if (first) {
+                minWx = maxWx = wx;
+                minWy = maxWy = wy;
+                first = false;
+            } else {
+                minWx = std::min(minWx, wx);
+                maxWx = std::max(maxWx, wx);
+                minWy = std::min(minWy, wy);
+                maxWy = std::max(maxWy, wy);
+            }
+        }
         return true;
     }
 };
