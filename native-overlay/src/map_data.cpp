@@ -64,6 +64,9 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
     regions.clear();
     markers.clear();
     for (auto& cell : grid) cell.clear();
+    worldGrid.clear();
+    worldGridW = 0;
+    worldGridH = 0;
 
     std::ifstream f(path, std::ios::binary);
     if (!f.is_open()) {
@@ -156,9 +159,10 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
             int gy = std::clamp(static_cast<int>(m.ty * kGridN), 0, kGridN - 1);
             grid[gy * kGridN + gx].push_back(mIdx);
 
+            m.collectedCached = progress.isCollected(m.progressKey);
             if (m.catIndex >= 0) {
                 categories[m.catIndex].totalCount++;
-                if (progress.isCollected(m.progressKey)) {
+                if (m.collectedCached) {
                     categories[m.catIndex].collectedCount++;
                 }
             }
@@ -167,6 +171,7 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
     }
 
     applyPresetCoreCollectibles();
+    buildWorldGrid();
     loaded = true;
     vh::log("Loaded %s: %zu groups, %zu categories, %zu markers, %zu regions",
             src == MapSource::Gamersky ? "Gamersky(ZH)" : "MapGenie(EN)",
@@ -245,9 +250,59 @@ void Dataset::toggleGroup(int groupIdx) {
 
 void Dataset::recountCollected(const ProgressStore& progress) {
     for (auto& c : categories) c.collectedCount = 0;
-    for (const auto& m : markers) {
-        if (m.catIndex >= 0 && progress.isCollected(m.progressKey)) {
+    for (auto& m : markers) {
+        m.collectedCached = progress.isCollected(m.progressKey);
+        if (m.catIndex >= 0 && m.collectedCached) {
             categories[m.catIndex].collectedCount++;
+        }
+    }
+}
+
+void Dataset::buildWorldGrid() {
+    worldGrid.clear();
+    worldGridW = 0;
+    worldGridH = 0;
+    if (markers.empty()) return;
+
+    double minX = markers.front().wx, maxX = markers.front().wx;
+    double minY = markers.front().wy, maxY = markers.front().wy;
+    for (const auto& m : markers) {
+        minX = std::min(minX, m.wx);
+        maxX = std::max(maxX, m.wx);
+        minY = std::min(minY, m.wy);
+        maxY = std::max(maxY, m.wy);
+    }
+    worldGridMinX = minX;
+    worldGridMinY = minY;
+    worldGridW = static_cast<int>((maxX - minX) / kWorldCellMeters) + 1;
+    worldGridH = static_cast<int>((maxY - minY) / kWorldCellMeters) + 1;
+    worldGrid.assign(static_cast<size_t>(worldGridW) * static_cast<size_t>(worldGridH), {});
+
+    for (int i = 0; i < static_cast<int>(markers.size()); ++i) {
+        const auto& m = markers[i];
+        int gx = std::clamp(static_cast<int>((m.wx - worldGridMinX) / kWorldCellMeters), 0, worldGridW - 1);
+        int gy = std::clamp(static_cast<int>((m.wy - worldGridMinY) / kWorldCellMeters), 0, worldGridH - 1);
+        worldGrid[static_cast<size_t>(gy) * static_cast<size_t>(worldGridW) + static_cast<size_t>(gx)].push_back(i);
+    }
+}
+
+void Dataset::queryWorldRect(double minWx, double minWy, double maxWx, double maxWy, std::vector<int>& outIndices) const {
+    outIndices.clear();
+    if (!loaded || worldGridW <= 0 || worldGridH <= 0) return;
+    if (maxWx < worldGridMinX || maxWy < worldGridMinY) return;
+    int gx0 = std::clamp(static_cast<int>(std::floor((minWx - worldGridMinX) / kWorldCellMeters)), 0, worldGridW - 1);
+    int gx1 = std::clamp(static_cast<int>(std::floor((maxWx - worldGridMinX) / kWorldCellMeters)), 0, worldGridW - 1);
+    int gy0 = std::clamp(static_cast<int>(std::floor((minWy - worldGridMinY) / kWorldCellMeters)), 0, worldGridH - 1);
+    int gy1 = std::clamp(static_cast<int>(std::floor((maxWy - worldGridMinY) / kWorldCellMeters)), 0, worldGridH - 1);
+    for (int gy = gy0; gy <= gy1; ++gy) {
+        for (int gx = gx0; gx <= gx1; ++gx) {
+            const auto& cell = worldGrid[static_cast<size_t>(gy) * static_cast<size_t>(worldGridW) + static_cast<size_t>(gx)];
+            for (int idx : cell) {
+                const auto& m = markers[idx];
+                if (m.wx >= minWx && m.wx <= maxWx && m.wy >= minWy && m.wy <= maxWy) {
+                    outIndices.push_back(idx);
+                }
+            }
         }
     }
 }
@@ -502,6 +557,9 @@ bool MapDataStore::toggleCollected(const MarkerRef& ref) {
     if (!m) return false;
     bool nowCollected = progress.toggle(m->progressKey);
     auto& ds = datasetFor(ref.source);
+    if (ref.index >= 0 && ref.index < static_cast<int>(ds.markers.size())) {
+        ds.markers[ref.index].collectedCached = nowCollected;
+    }
     if (m->catIndex >= 0 && m->catIndex < static_cast<int>(ds.categories.size())) {
         ds.categories[m->catIndex].collectedCount += nowCollected ? 1 : -1;
         if (ds.categories[m->catIndex].collectedCount < 0) ds.categories[m->catIndex].collectedCount = 0;
@@ -527,7 +585,7 @@ std::string MapDataStore::nearestUncollectedKey(const std::vector<std::string>& 
     double bestDist = maxDist;
     for (const auto& key : keys) {
         auto it = m_keyIndex.find(key);
-        if (it == m_keyIndex.end() || progress.isCollected(key)) continue;
+        if (it == m_keyIndex.end() || datasetFor(it->second.source).markers[it->second.index].collectedCached) continue;
         const Marker& m = datasetFor(it->second.source).markers[it->second.index];
         const double dist = std::hypot(m.wx - wx, m.wy - wy);
         if (dist <= bestDist) {
@@ -583,11 +641,15 @@ void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double 
                                       size_t maxCount, std::vector<NearbyMarker>& out) const {
     out.clear();
     if (maxCount == 0) return;
+    std::vector<int> candidates;
     for (const Dataset* ds : {&gamersky, &mapgenie}) {
         if (!ds->loaded || (activeSource != MapSource::Both && activeSource != ds->source)) continue;
-        for (const Marker& m : ds->markers) {
+        // World grid: only markers within the maxDist square can qualify.
+        ds->queryWorldRect(wx - maxDist, wy - maxDist, wx + maxDist, wy + maxDist, candidates);
+        for (int idx : candidates) {
+            const Marker& m = ds->markers[idx];
             if (m.catIndex < 0 || m.catIndex >= static_cast<int>(ds->categories.size())) continue;
-            if (!ds->categories[m.catIndex].enabled || progress.isCollected(m.progressKey)) continue;
+            if (!ds->categories[m.catIndex].enabled || m.collectedCached) continue;
             const double dist = std::hypot(m.wx - wx, m.wy - wy);
             if (dist > maxDist) continue;
             const Category& cat = ds->categories[m.catIndex];
@@ -596,10 +658,14 @@ void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double 
             out.push_back({m.progressKey, m.wx, m.wy, dist, &cat, group});
         }
     }
-    std::sort(out.begin(), out.end(), [](const NearbyMarker& a, const NearbyMarker& b) {
+    const auto nearer = [](const NearbyMarker& a, const NearbyMarker& b) {
         return a.dist != b.dist ? a.dist < b.dist : a.progressKey < b.progressKey;
-    });
-    if (out.size() > maxCount) out.resize(maxCount);
+    };
+    if (out.size() > maxCount) {
+        std::nth_element(out.begin(), out.begin() + static_cast<std::ptrdiff_t>(maxCount), out.end(), nearer);
+        out.resize(maxCount);
+    }
+    std::sort(out.begin(), out.end(), nearer);
 }
 
 int MapDataStore::markCollectedKeys(const std::vector<std::string>& keys, bool saveToDisk) {
@@ -608,9 +674,10 @@ int MapDataStore::markCollectedKeys(const std::vector<std::string>& keys, bool s
     int added = 0;
     for (const auto& key : keys) {
         auto it = m_keyIndex.find(key);
-        if (it == m_keyIndex.end() || progress.isCollected(key)) continue;
+        if (it == m_keyIndex.end() || datasetFor(it->second.source).markers[it->second.index].collectedCached) continue;
         progress.collected.insert(key);
         auto& ds = datasetFor(it->second.source);
+        ds.markers[it->second.index].collectedCached = true;
         const int catIndex = ds.markers[it->second.index].catIndex;
         if (catIndex >= 0 && catIndex < static_cast<int>(ds.categories.size())) {
             ds.categories[catIndex].collectedCount++;
@@ -626,7 +693,7 @@ int MapDataStore::markCollectedKeys(const std::vector<std::string>& keys, bool s
 
 bool MapDataStore::isCollected(const MarkerRef& ref) const {
     const Marker* m = getMarker(ref);
-    return m && progress.isCollected(m->progressKey);
+    return m && m->collectedCached;
 }
 
 const Marker* MapDataStore::getMarker(const MarkerRef& ref) const {
@@ -671,7 +738,7 @@ void MapDataStore::search(MapSource activeSource, const std::string& utf8Query,
         if (!ds.loaded) return;
         for (int i = 0; i < static_cast<int>(ds.markers.size()); ++i) {
             const auto& m = ds.markers[i];
-            if (hideCollected && progress.isCollected(m.progressKey)) continue;
+            if (hideCollected && m.collectedCached) continue;
             int score = 0;
             const auto titleMatch = m.titleLower.find(q);
             const int localTitleMatch = matchLocal(m.wtitleLocal);

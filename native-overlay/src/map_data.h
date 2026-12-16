@@ -65,6 +65,10 @@ struct Marker {
     double ty = 0.0;
     double wx = 0.0;       // calibrated game world coords
     double wy = 0.0;
+    // Mirror of ProgressStore::isCollected(progressKey), kept in sync at every
+    // progress mutation (load, toggleCollected, markCollectedKeys,
+    // recountCollected) so per-frame render paths never hash the key string.
+    bool collectedCached = false;
 
     const std::wstring& displayTitle() const { return wtitleLocal.empty() ? wtitle : wtitleLocal; }
     const std::wstring& displayDescription() const { return wdescLocal.empty() ? wdesc : wdescLocal; }
@@ -81,12 +85,25 @@ struct Dataset {
     std::vector<Marker> markers;
     std::vector<int> grid[kGridN * kGridN];
 
+    // World-space grid over marker wx/wy, built once at load. The native map
+    // renders in world coordinates, so its per-frame culling queries this
+    // grid instead of scanning every marker (the tx/ty grid above serves
+    // tile-space queries).
+    static constexpr double kWorldCellMeters = 512.0;
+    double worldGridMinX = 0.0;
+    double worldGridMinY = 0.0;
+    int worldGridW = 0;
+    int worldGridH = 0;
+    std::vector<std::vector<int>> worldGrid;
+
     bool loadFromJson(const std::filesystem::path& path, MapSource src, const ProgressStore& progress);
     void applyPresetCoreCollectibles();
     void setAllCategories(bool enabled);
     void toggleGroup(int groupIdx);
     void recountCollected(const ProgressStore& progress);
     void queryRect(double minTx, double minTy, double maxTx, double maxTy, std::vector<int>& outIndices) const;
+    void buildWorldGrid();
+    void queryWorldRect(double minWx, double minWy, double maxWx, double maxWy, std::vector<int>& outIndices) const;
 };
 
 struct MarkerRef {
