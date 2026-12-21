@@ -64,6 +64,8 @@ void signalFrame();
 
 // Frames (frame.cpp): the last one presented is drawn on every overlay frame while the window is shown
 void present(std::shared_ptr<const lmap_d2d::Frame> frame);
+// The frame replaced last, when nobody holds it any more, for the recorder to fill again (nullptr when none)
+std::shared_ptr<lmap_d2d::Frame> takeSpareFrame();
 void drawOverlay(const pengvin_overlay_t* surface);
 void dropFrames();
 

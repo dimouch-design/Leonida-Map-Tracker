@@ -26,6 +26,7 @@ namespace {
 
 std::mutex g_frameMtx;
 std::shared_ptr<const Frame> g_latest;
+std::shared_ptr<Frame> g_spare;  // the last frame replaced, once nobody holds it: its buffers are filled again
 std::atomic<bool> g_dropCanvases{false};
 
 // ---------------------------------------------------------------- canvases (HUD thread only)
@@ -306,13 +307,22 @@ namespace lmap_pv {
 
 void present(std::shared_ptr<const lmap_d2d::Frame> frame) {
     std::lock_guard<std::mutex> lk(g_frameMtx);
+    // The frame being replaced is kept to be recorded in again when the HUD thread has let it go: it copies
+    // g_latest under this mutex, so a use count of one means it is done with it. One still in use is not kept.
+    if (g_latest && g_latest.use_count() == 1 && !g_spare) g_spare = std::const_pointer_cast<Frame>(g_latest);
     g_latest = std::move(frame);
+}
+
+std::shared_ptr<lmap_d2d::Frame> takeSpareFrame() {
+    std::lock_guard<std::mutex> lk(g_frameMtx);
+    return std::exchange(g_spare, nullptr);
 }
 
 void dropFrames() {
     {
         std::lock_guard<std::mutex> lk(g_frameMtx);
         g_latest.reset();
+        g_spare.reset();
     }
     g_dropCanvases.store(true);
 }

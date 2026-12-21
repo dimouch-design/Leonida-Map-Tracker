@@ -194,10 +194,13 @@ constexpr size_t kMostVertices = 60000;  // PengVIn takes 65536 a mesh
 class Recorder {
 public:
     void begin(int width, int height) {
-        m_frame = std::make_shared<Frame>();
+        // A frame nobody holds any more comes back with its vectors' buffers: redrawing the whole menu at
+        // every refresh, growing them from zero again cost about a thousand allocations per frame
+        m_frame = lmap_pv::takeSpareFrame();
+        if (!m_frame) m_frame = std::make_shared<Frame>();
         m_frame->width = width;
         m_frame->height = height;
-        m_clipDepth = 0;
+        resetContent();
     }
 
     std::shared_ptr<Frame> finish() {
@@ -210,11 +213,7 @@ public:
     void clear(const D2D1_COLOR_F& c) {
         if (!m_frame) return;
         const int w = m_frame->width, h = m_frame->height;
-        m_frame->batches.clear();
-        m_frame->texts.clear();
-        m_frame->clips.clear();
-        m_frame->ops.clear();
-        m_clipDepth = 0;
+        resetContent();
         if (c.a > 0.0f) {
             const Pt quad[4] = {{0, 0}, {static_cast<float>(w), 0}, {static_cast<float>(w), static_cast<float>(h)}, {0, static_cast<float>(h)}};
             solid(quad, 4, c, false);
@@ -349,9 +348,14 @@ private:
                 }
             }
         }
-        m_frame->batches.push_back(Batch{std::move(level), {}, {}});
-        ops.push_back({Op::Kind::Batch, static_cast<uint32_t>(m_frame->batches.size() - 1)});
-        return m_frame->batches.back();
+        if (m_batchCount < m_frame->batches.size()) {  // a slot of a frame taken back: its buffers are kept
+            Batch& b = m_frame->batches[m_batchCount];
+            b.level = std::move(level);
+        } else {
+            m_frame->batches.push_back(Batch{std::move(level), {}, {}});
+        }
+        ops.push_back({Op::Kind::Batch, static_cast<uint32_t>(m_batchCount++)});
+        return m_frame->batches[m_batchCount - 1];
     }
 
     // A plain vertex, on the white of the batch's picture if it has one
@@ -434,7 +438,22 @@ private:
         }
     }
 
+    // Back to an empty frame, keeping each vector's buffer (batches and texts are reused by their slot)
+    void resetContent() {
+        m_frame->clips.clear();
+        m_frame->ops.clear();
+        m_frame->texts.clear();
+        for (Batch& b : m_frame->batches) {
+            b.level.reset();
+            b.vertices.clear();
+            b.indices.clear();
+        }
+        m_clipDepth = 0;
+        m_batchCount = 0;
+    }
+
     std::shared_ptr<Frame> m_frame;
+    size_t m_batchCount = 0;
     int m_clipDepth = 0;
     std::vector<Pt> m_points, m_normals;
 };
