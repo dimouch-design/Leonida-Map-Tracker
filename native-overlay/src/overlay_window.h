@@ -10,7 +10,6 @@
 #include <thread>
 #include "app_state.h"
 #include "input_controller.h"
-#include "minimap_cam.h"
 #include "native_map_cam.h"
 #include "redraw_gate.h"
 #include "shared_state.h"
@@ -47,7 +46,7 @@ private:
 
     HWND findGameWindow() const;
     void syncToGameWindow();
-    void setMenuMode(bool open);
+    void setMenuMode(bool open, bool refocusGame = true);
     bool copyAsked();  // by the .ini, or for ReShade
     // DPI the picture is drawn at: the window's, times the size of the interface chosen in the menu
     float uiDpi() const { return m_dpi * std::clamp(m_state.cfg.uiScale, 0.5f, 2.0f); }
@@ -94,9 +93,6 @@ private:
 
     OverlayAppState m_state;
     NativeMapCamReader m_mapCam;
-    MinimapCamReader m_minimapCam;
-    MinimapDelayBuffer m_minimapDelay;
-    MinimapHudSway m_minimapSway;
     IconAtlasManager m_icons;
     UiRenderer m_ui;
     InputController m_input;

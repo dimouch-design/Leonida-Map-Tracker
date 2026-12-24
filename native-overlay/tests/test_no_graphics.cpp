@@ -19,12 +19,15 @@ namespace {
 std::atomic<bool> g_device{false};
 std::atomic<int> g_attempts{0};
 std::atomic<int> g_compositionAsked{0};
+std::atomic<bool> g_otherApp{false};
+std::atomic<int> g_refocus{0};
 HWND g_game = nullptr;
 std::mutex g_mtx;
 std::string g_notified;
 
-HWND WINAPI fakeForeground() { return g_game; }  // nothing is taken from whoever uses the computer
-BOOL WINAPI fakeSetForeground(HWND) { return TRUE; }
+// Another program in front: an invalid HWND makes GetWindowThreadProcessId leave the PID at 0
+HWND WINAPI fakeForeground() { return g_otherApp.load() ? reinterpret_cast<HWND>(0x1234) : g_game; }
+BOOL WINAPI fakeSetForeground(HWND) { ++g_refocus; return TRUE; }
 
 void pumpFor(double seconds, const std::function<bool()>& until = {}) {
     const ULONGLONG end = GetTickCount64() + static_cast<ULONGLONG>(seconds * 1000.0);
@@ -132,6 +135,18 @@ int main(int argc, char** argv) {
     bridge.toggleMenuRequested = true;
     pumpFor(1.0, [&] { return bridge.menuOpen.load(); });
     CHECK(bridge.menuOpen && shown());
+    pumpFor(0.2);  // let the thread finish taking the focus for the open menu
+
+    // Alt+Tab out: the menu closes and hides, without taking the focus back from the other program
+    const int refocusBefore = g_refocus.load();
+    g_otherApp = true;
+    pumpFor(1.0, [&] { return !bridge.menuOpen.load(); });
+    CHECK(!bridge.menuOpen.load() && !shown());
+    CHECK(g_refocus.load() == refocusBefore);
+    g_otherApp = false;
+    bridge.toggleMenuRequested = true;
+    pumpFor(1.0, [&] { return bridge.menuOpen.load(); });
+    CHECK(bridge.menuOpen.load() && shown());  // open again with the game in front
 
     overlay.stop();
     DestroyWindow(g_game);

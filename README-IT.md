@@ -109,7 +109,7 @@ Hai trovato un errore nella traduzione? Apri pure una [issue](https://github.com
 | `Maiusc` + `U` | Giro: i 10 oggetti più vicini (in gioco dai tuoi filtri, sulla mappa dalla categoria del punto), una tappa alla volta |
 | R3 + ↓ (controller) | In gioco: apre o chiude il menu controller |
 | `Tab` | Cambia fonte (MapGenie, Gamersky, entrambe) |
-| `[` / `]` | Sposta la sincronizzazione con la mappa di 5 ms. In gioco vale per la minimappa, quando mostra le icone della mod |
+| `[` / `]` | Sposta la sincronizzazione con la mappa di 5 ms. |
 
 **Cambiare un tasto:** nel menu apri le impostazioni, nella sezione «Tasti» clicca sulla riga e premi il nuovo tasto. Con Backspace togli l'assegnazione.
 
@@ -142,7 +142,6 @@ Le icone anticipano o restano indietro quando sposti la mappa? Allora prova la s
 - **Sincronizzazione con il gioco:** quello che il gioco segnala come trovato viene spuntato, a scelta con un breve suono. La mod non toglie mai una spunta.
 - **Icone sulla minimappa:** il gioco mostra i **5, 10 o 20 oggetti mancanti più vicini** entro 300 m. All'inizio è **disattivato**.
 - **Con VISE (consigliato):** le icone del gioco mostrano le icone della mod nel tuo tema, sulla minimappa e sulla mappa grande. Le disegna il gioco stesso, quindi non si spostano. Imposta «Minimappa» su «Gioco (icone mod)». Fino a 40 famiglie per sessione; `vise_icons=0` nel file `.ini` tiene le icone del gioco. La scheda del gioco su un'icona della mod mostra il nome dell'oggetto (`blip_names=0`: «Pick-up», il testo del gioco).
-- **Oppure le icone della mod:** imposta «Minimappa» su «Mod». Allora la mod disegna le sue icone nel tuo tema. Imposta anche «Dimensione minimappa del gioco» come nel gioco. È **sperimentale**: se le icone si spostano troppo, torna su «Gioco».
 
 <p align="center">
   <img src="docs/images/mini-carte.webp" alt="Minimappa del gioco con le icone della mod sotto VISE" width="460">

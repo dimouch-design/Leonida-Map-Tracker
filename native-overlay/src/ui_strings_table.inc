@@ -61,7 +61,7 @@ const UiStringDef kUiStrings[] = {
     {"setup.markers.keep", L"Keep my current filters"},
     {"setup.markers.text", L"Which markers do you want on the map? The filters of the menu let you choose category by category."},
     {"setup.markers.title", L"Markers on the map"},
-    {"setup.minimap.text", L"While you play, what should the minimap show? The mod's icons are experimental: if they drift too much for you, choose the game's blips. Recommended: play with VISE, where the game's blips show the mod's own icons (until ViceHook can do it too)."},
+    {"setup.minimap.text", L"While you play, what should the minimap show? The game's blips, with the mod's icons when VISE is installed, or nothing."},
     {"setup.minimap.mod", L"The mod's icons (experimental)"},
     {"input.minimap_mod_experimental", L"Mod icons on the minimap: experimental. If they drift too much, set Minimap back to Game blips. Recommended: VISE, where those show the mod's icons."},
     {"setup.minimap.game", L"The game's blips"},

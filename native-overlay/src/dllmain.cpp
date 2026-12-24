@@ -42,10 +42,21 @@ std::filesystem::path resolvePluginDataDir(HMODULE mod) {
     return modPath.parent_path() / "LeonidaMap";
 }
 
+// ViceHook's keyboard hook sees keys from every program: only when one of the game process's own windows
+// (the game or the overlay menu) has the focus may a hotkey act.
+bool ourWindowHasFocus() {
+    HWND fg = GetForegroundWindow();
+    if (!fg || IsIconic(fg)) return false;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(fg, &pid);
+    return pid == GetCurrentProcessId();
+}
+
 void onViceHookKey(DWORD key, WORD /*repeats*/, BYTE /*scanCode*/, BOOL /*isExtended*/,
                    BOOL /*isWithAlt*/, BOOL wasDownBefore, BOOL isUpNow) {
     if (isUpNow || wasDownBefore || g_bridge.shutdownRequested.load(std::memory_order_relaxed)) return;
     if (g_bridge.typingText.load(std::memory_order_acquire)) return;
+    if (!ourWindowHasFocus()) return;
     const auto& cfg = g_overlay.config();
     if (cfg.menuKey != 0 && key == cfg.menuKey) {
         g_bridge.toggleMenuRequested.store(true, std::memory_order_release);
@@ -68,17 +79,6 @@ void onViceHookKey(DWORD key, WORD /*repeats*/, BYTE /*scanCode*/, BOOL /*isExte
             g_bridge.syncDelayNudge.fetch_sub(1, std::memory_order_relaxed);
         } else if (key == delay.plus) {
             g_bridge.syncDelayNudge.fetch_add(1, std::memory_order_relaxed);
-        }
-    } else if (g_bridge.minimapIcons.load(std::memory_order_relaxed) &&
-               !g_bridge.menuOpen.load(std::memory_order_relaxed) && (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0) {
-        // While playing, only with Ctrl: the keys alone are too easily pressed by mistake, and the delay is saved
-        const bool shift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
-        auto& nudge = shift ? g_bridge.minimapTurnNudge : g_bridge.minimapDelayNudge;
-        const lmap::DelayKeys delay = lmap::delayKeys();
-        if (key == delay.minus) {
-            nudge.fetch_sub(1, std::memory_order_relaxed);
-        } else if (key == delay.plus) {
-            nudge.fetch_add(1, std::memory_order_relaxed);
         }
     }
 }
@@ -369,8 +369,6 @@ void scriptLoop() {
 
     bool hasCamRot = vh::nativeAvailable(ID_GET_GAMEPLAY_CAM_ROT);
     bool hasFade   = vh::nativeAvailable(ID_IS_SCREEN_FADED_OUT);
-    const bool hasIdleCam = vh::nativeAvailable(ID_IS_CINEMATIC_IDLE_CAM_RENDERING);
-    const bool hasLook = vh::nativeAvailable(ID_GET_CONTROL_NORMAL);
     bool hasSpeed  = vh::nativeAvailable(ID_GET_ENTITY_SPEED);
     bool hasInVeh  = vh::nativeAvailable(ID_IS_PED_SITTING_IN_ANY_VEHICLE);
 
@@ -657,12 +655,6 @@ void scriptLoop() {
         lmap::PlayerTelemetry tel{};
         tel.tickCount = ticks;
         tel.screenFadedOut = hasFade ? (isScreenFadedOut() != FALSE) : false;
-        tel.idleCam = hasIdleCam && isIdleCamRendering() != FALSE;
-        if (hasLook) {
-            static const uint32_t lookLR = lmap::joaat("INPUT_LOOK_LR");
-            const float v = getControlNormal(0, lookLR);
-            tel.lookLR = std::isfinite(v) ? std::clamp(v, -1.0f, 1.0f) : 0.0f;
-        }
 
         vh::Ped ped = playerPedId();
         if (ped.valid() && doesEntityExist(ped)) {

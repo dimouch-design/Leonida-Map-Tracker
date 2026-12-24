@@ -150,7 +150,6 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
     st.viewH = viewH;
     st.buttons.clear();
     st.visiblePins.clear();
-    st.minimapPinsDrawn = 0;
     useLook(st.cfg.iconStyle);
     icons.setAtlas(st.cfg.iconAtlas());
     m_pinSprites.beginFrame();
@@ -186,7 +185,7 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
                 mark(st.nativeMap.targetX, st.nativeMap.targetY, 0xFF2BD6, 6.0f);
             }
         } else {
-            renderMinimapIcons(dc, st, icons, tel);
+            (void)tel;
         }
         if (!st.nativeMap.active && !st.menuOpen && st.cfg.showNearbyHud && tel.valid) {
             renderNearbyHud(dc, st, icons, tel);
@@ -218,83 +217,6 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
     // Sprites first needed by this frame are built now, outside BeginDraw;
     // that frame drew those pins directly, the next ones use the sprites.
     m_pinSprites.buildPending();
-}
-
-void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
-                                    const PlayerTelemetry& tel) {
-    st.minimapPinsDrawn = 0;
-    const MinimapSnapshot& radar = st.minimapSnap;
-    if (st.cfg.minimapMode != MinimapMode::Mod || !st.cfg.overlayEnabled || st.nativeMap.active || st.menuOpen ||
-        !tel.valid || tel.screenFadedOut || tel.idleCam || st.gamePaused || !radar.active) {
-        return;
-    }
-    float fx = 0.0f, fy = 0.0f, fw = 0.0f, fh = 0.0f;
-    st.cfg.minimapFrame(st.viewW, st.viewH, fx, fy, fw, fh);
-    // Where the HUD has the minimap now: it moves it aside while the camera turns
-    fx += radar.hudX * st.viewH;
-    fy += radar.hudY * st.viewH;
-    const D2D1_RECT_F frame = D2D1::RectF(fx, fy, fx + fw, fy + fh);
-    const float frameW = frame.right - frame.left, frameH = frame.bottom - frame.top;
-    if (frameW < 16.0f || frameH < 16.0f) return;
-    // Markers are stored without the calibration offsets; the minimap shows about 300 m around the player
-    st.data.nearestUncollected(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy, OverlayAppState::kMinimapIconRange, 40, m_minimapNear);
-    if (m_minimapNear.empty()) return;
-    const double wz = radar.projZ(tel.wz);
-    // From the radar's target to the frame: the HUD shows only part of the target, around the player's arrow
-    const float viewX0 = st.cfg.minimapViewX0, viewY0 = st.cfg.minimapViewY0;
-    const float viewW = std::max(0.05f, st.cfg.minimapViewX1 - viewX0), viewH = std::max(0.05f, st.cfg.minimapViewY1 - viewY0);
-    const auto toFrame = [&](double wx, double wy, float& fx, float& fy) {
-        return radar.projectToFrame(wx, wy, wz, st.cfg.minimapAnchorX, st.cfg.minimapAnchorY, viewW, viewH, viewX0, viewY0, fx, fy);
-    };
-    const float radius = frameH * 0.057f * st.cfg.minimapIconScale;  // follows the minimap's size, not the menu's
-    // A search circle's radius on the minimap: from a point that far east of the player
-    float circlePx = 0.0f;
-    if (st.data.searchCircleM > 0) {
-        float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
-        if (toFrame(tel.wx, tel.wy, ax, ay) && toFrame(tel.wx + st.data.searchCircleM, tel.wy, bx, by)) {
-            circlePx = std::hypot((bx - ax) * frameW, (by - ay) * frameH);
-        }
-    }
-    const float alpha = std::clamp(st.cfg.overlayOpacity, 0.25f, 1.0f);
-    dc->PushAxisAlignedClip(frame, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-    // Farthest first: the nearest ones end up on top
-    for (auto it = m_minimapNear.rbegin(); it != m_minimapNear.rend(); ++it) {
-        float nx = 0.0f, ny = 0.0f;
-        if (!toFrame(it->wx + st.cfg.offsetWx + radar.shiftWx, it->wy + st.cfg.offsetWy + radar.shiftWy, nx, ny)) continue;
-        if (nx < 0.0f || nx > 1.0f || ny < 0.0f || ny > 1.0f) continue;
-        const MapSource src = it->category ? it->category->source : st.cfg.source;
-        if (it->vague) {
-            drawSearchCircle(dc, frame.left + nx * frameW, frame.top + ny * frameH, circlePx,
-                             it->category ? it->category->rgb : 0x38E8FF, alpha);
-        }
-        renderMarkerIcon(dc, icons, src, it->category, frame.left + nx * frameW, frame.top + ny * frameH, radius,
-                         false, false, alpha);
-        ++st.minimapPinsDrawn;
-    }
-    if (st.cfg.cursorProbe > 0) {
-        // Research: the player where the fixed part of the target would put it (magenta), and the north
-        // from the arrow (cyan line), to compare with the game's arrow and its N
-        float px = 0.0f, py = 0.0f;
-        if (radar.projectWorldToNorm(tel.wx, tel.wy, wz, px, py)) {
-            px = (px - viewX0) / viewW;
-            py = (py - viewY0) / viewH;
-            m_brush->SetColor(raw(0xFF2BD6, 0.95f));
-            dc->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(frame.left + px * frameW, frame.top + py * frameH), 6.0f, 6.0f),
-                            m_brush.Get(), 2.0f);
-        }
-        float ax = 0.0f, ay = 0.0f, nx = 0.0f, ny = 0.0f;
-        if (radar.hasPlayer && toFrame(radar.playerWx, radar.playerWy, ax, ay) &&
-            toFrame(radar.playerWx, radar.playerWy + 400.0, nx, ny)) {
-            m_brush->SetColor(raw(0x38E8FF, 0.95f));
-            dc->DrawLine(D2D1::Point2F(frame.left + ax * frameW, frame.top + ay * frameH),
-                         D2D1::Point2F(frame.left + nx * frameW, frame.top + ny * frameH), m_brush.Get(), 1.5f);
-        }
-    }
-    dc->PopAxisAlignedClip();
-    if (st.cfg.cursorProbe > 0) {
-        m_brush->SetColor(raw(0x38E8FF, 0.95f));
-        dc->DrawRectangle(frame, m_brush.Get(), 1.5f);
-    }
 }
 
 void UiRenderer::drawSearchCircle(ID2D1DeviceContext* dc, float x, float y, float radius, uint32_t rgb, float alpha) {
@@ -1422,16 +1344,11 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 case SET_MINIMAP_MODE: {
                     name = tr(st, "ui.minimap_mode");
                     const char* keys[] = {st.viseFound ? "ui.minimap_mode.game_vise" : "ui.minimap_mode.game",
-                                          "ui.minimap_mode.mod", "ui.minimap_mode.off"};
+                                          "ui.minimap_mode.off"};
                     on = st.cfg.minimapMode != MinimapMode::Off;
                     val = tr(st, keys[static_cast<int>(st.cfg.minimapMode)]);
                     break;
                 }
-                case SET_MINIMAP_SIZE:
-                    name = tr(st, "ui.minimap_size");
-                    on = st.cfg.minimapSize == MinimapSize::Large;
-                    val = tr(st, on ? "ui.minimap_size.large" : "ui.minimap_size.normal");
-                    break;
                 case SET_SHOW_DISTRICTS:
                     name = tr(st, "ui.show_districts");
                     on = st.cfg.showDistricts; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
@@ -2080,9 +1997,9 @@ void UiRenderer::renderPadMenu(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
                 break;
             case PadRow::Minimap: {
                 const char* keys[] = {st.viseFound ? "ui.minimap_mode.game_vise" : "ui.minimap_mode.game",
-                                      "ui.minimap_mode.mod", "ui.minimap_mode.off"};
+                                      "ui.minimap_mode.off"};
                 label = L"◀   " + std::wstring(tr(st, "ui.minimap_mode")) + L" : " +
-                        tr(st, keys[std::clamp(static_cast<int>(st.cfg.minimapMode), 0, 2)]) + L"   ▶";
+                        tr(st, keys[std::clamp(static_cast<int>(st.cfg.minimapMode), 0, 1)]) + L"   ▶";
                 accent = 0x38E8FF;
                 break;
             }

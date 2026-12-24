@@ -1921,6 +1921,69 @@ int main(int argc, char** argv) {
         read.active = true;
         CHECK(!reader.poll(0.0, 0.0, 0.0, read) && !read.active);
 
+        // Icons only while the game's minimap widget is visible: its effective visibility byte (+0x155) is 1
+        // in a vehicle or with "On", 0 on foot in Dynamic mode. The radar viewport itself stays active either way.
+        {
+            constexpr size_t kFakeSize = 0x08000000ull;
+            auto* fakeBase = static_cast<uint8_t*>(VirtualAlloc(nullptr, kFakeSize, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+            CHECK(fakeBase != nullptr);
+            if (fakeBase) {
+                const uintptr_t fb = reinterpret_cast<uintptr_t>(fakeBase);
+                const uint64_t mapMgr = fb + 0x40000, vpMgr = fb + 0x50000, vpCtx = fb + 0x60000, cm = fb + 0x70000;
+                auto put64 = [](uintptr_t at, uint64_t v) { std::memcpy(reinterpret_cast<void*>(at), &v, sizeof(v)); };
+                auto put32 = [](uintptr_t at, uint32_t v) { std::memcpy(reinterpret_cast<void*>(at), &v, sizeof(v)); };
+                auto putF = [](uintptr_t at, float v) { std::memcpy(reinterpret_cast<void*>(at), &v, sizeof(v)); };
+                auto identity = [&](uintptr_t at) {
+                    std::memset(reinterpret_cast<void*>(at), 0, 64);
+                    for (int i = 0; i < 4; ++i) putF(at + static_cast<uintptr_t>(i * 16 + i * 4), 1.0f);
+                };
+                put64(fb + 0x074FC260ull, mapMgr);
+                *reinterpret_cast<uint8_t*>(mapMgr + 0x40Dull) = 0;
+                put64(fb + 0x07BC7E60ull, vpMgr);
+                put32(vpMgr + 0x158ull, 1);          // one active viewport
+                put64(vpMgr + 0x148ull, vpCtx);
+                put64(vpMgr + 0x228ull, vpCtx);      // drawn this frame
+                put64(vpCtx, fb + 0x0630EBF8ull);    // the map viewport vtable
+                *reinterpret_cast<uint8_t*>(vpCtx + 0x1ABF4ull) = 1;
+                putF(vpCtx + 0x19A44ull, 994.0f);
+                putF(vpCtx + 0x19A48ull, 624.0f);
+                putF(vpCtx + 0x19A90ull, 0.25f);
+                put32(vpCtx + 0x19A30ull, 0x12345678u);
+                *reinterpret_cast<uint8_t*>(vpCtx + 0x19AADull) = 0;
+                const uintptr_t vp = vpCtx + 0x1A4E0ull;
+                identity(vp + 0x000ull);
+                identity(vp + 0x040ull);
+                identity(vp + 0x080ull);
+                identity(vp + 0x200ull);
+                putF(vp + 0x200ull + 48ull, 497.0f);  // target middle: the player at (0,0,0) projects there
+                putF(vp + 0x200ull + 52ull, 312.0f);
+                put64(cm, fb + 0x0619EBA0ull);  // the CMinimap widget's vtable
+                auto setVisible = [&](uint8_t own, uint8_t effective) {
+                    *reinterpret_cast<uint8_t*>(cm + 0x154ull) = own;
+                    *reinterpret_cast<uint8_t*>(cm + 0x155ull) = effective;
+                };
+                setVisible(1, 1);
+                lmap::MinimapCamReader visReader;
+                visReader.init(fb, true);
+                lmap::MinimapSnapshot got;
+                bool found = false;
+                for (int i = 0; i < 512 && !found; ++i) {  // the search reads memory in slices
+                    got = lmap::MinimapSnapshot{};
+                    found = visReader.poll(0.0, 0.0, 0.0, got) && got.active && got.vpW == 994.0f && got.vpH == 624.0f;
+                }
+                CHECK(found);
+                setVisible(1, 0);  // HUD hidden (Dynamic minimap on foot)
+                got.active = true;
+                CHECK(!visReader.poll(0.0, 0.0, 0.0, got) && !got.active);
+                setVisible(0, 0);  // a parent hidden as well: still 0
+                CHECK(!visReader.poll(0.0, 0.0, 0.0, got) && !got.active);
+                setVisible(1, 1);  // visible again: the viewport list that was not drawn before does not matter
+                put64(vpMgr + 0x228ull, 0);
+                CHECK(visReader.poll(0.0, 0.0, 0.0, got) && got.active && got.vpW == 994.0f && got.vpH == 624.0f);
+                VirtualFree(fakeBase, 0, MEM_RELEASE);
+            }
+        }
+
         // Drawn as the game shows it, minimap_delay_ms after it was read (the icons slid ahead of the map)
         lmap::MinimapDelayBuffer delayed;
         lmap::MinimapSnapshot out;
@@ -3501,13 +3564,23 @@ int main(int argc, char** argv) {
                     written.save(ini);
                     CHECK(read.load(ini) && std::fabs(read.uiScale - size) < 0.001f);
                 }
-                for (auto mode : {lmap::MinimapMode::Game, lmap::MinimapMode::Mod, lmap::MinimapMode::Off}) {
+                for (auto mode : {lmap::MinimapMode::Game, lmap::MinimapMode::Off}) {
                     lmap::Config written, read;
                     written.minimapMode = mode;
                     written.minimapRectX = 0.02f;  // set by hand: kept, and used instead of the size
                     written.save(ini);
                     CHECK(read.load(ini) && read.minimapMode == mode && std::fabs(read.minimapRectX - 0.02f) < 1e-5f);
                     CHECK(read.minimapRectCustom());
+                }
+                {  // the old overlay minimap ("mod"): the game's own blips, some asked for when none were
+                    { std::ofstream f(ini, std::ios::trunc); f << "[display]\nminimap_mode=mod\nminimap_blips=0\n"; }
+                    lmap::Config legacy;
+                    CHECK(legacy.load(ini) && legacy.minimapMode == lmap::MinimapMode::Game && legacy.minimapBlips == 10);
+                    CHECK(legacy.save(ini));
+                    lmap::Config kept;
+                    CHECK(kept.load(ini) && kept.minimapMode == lmap::MinimapMode::Game && kept.minimapBlips == 10);
+                    { std::ofstream f(ini, std::ios::trunc); f << "[display]\nminimap_mode=mod\nminimap_blips=5\n"; }
+                    CHECK(kept.load(ini) && kept.minimapMode == lmap::MinimapMode::Game && kept.minimapBlips == 5);
                 }
                 for (auto size : {lmap::MinimapSize::Normal, lmap::MinimapSize::Large}) {
                     lmap::Config written, read;
@@ -3773,7 +3846,6 @@ int main(int argc, char** argv) {
         st.cfg.updateCheck = -1;
         st.cfg.minimapBlips = 0;
         st.cfg.minimapMode = lmap::MinimapMode::Game;
-        st.cfg.minimapSize = lmap::MinimapSize::Normal;
         st.cfg.minimapAsked = false;
         st.cfg.autoSync = false;
         lmap::startSetup(st, false);
@@ -3861,18 +3933,16 @@ int main(int argc, char** argv) {
             lmap::startSetup(st, false);
             st.setupStep = static_cast<int>(Step::Minimap);
         }
-        // The minimap: the mod's icons, the game's blips or nothing; then its size, or how many blips
-        CHECK(lmap::setupChoices(st).size() == 3 && lmap::setupChoices(st)[2].active);  // no blips yet: nothing
-        CHECK(click(C0 + 1) && st.cfg.minimapMode == lmap::MinimapMode::Game && st.cfg.minimapBlips == 5);
+        // The minimap: the game's blips or nothing; then how many blips
+        CHECK(lmap::setupChoices(st).size() == 2 && lmap::setupChoices(st)[1].active);  // no blips yet: nothing
+        CHECK(click(C0) && st.cfg.minimapMode == lmap::MinimapMode::Game && st.cfg.minimapBlips == 5);
         CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::MinimapBlips && lmap::setupChoices(st)[0].active);
         input.onKeyDown(st, bridge, tel, VK_DOWN);
         CHECK(st.cfg.minimapBlips == 10);
         CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Sync && click(C0) && st.cfg.autoSync);
         CHECK(click(lmap::BTN_SETUP_BACK) && page() == Step::MinimapBlips && st.cfg.minimapBlips == 10);
         CHECK(click(lmap::BTN_SETUP_BACK) && page() == Step::Minimap);
-        CHECK(click(C0) && st.cfg.minimapMode == lmap::MinimapMode::Mod);
-        CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::MinimapSize && lmap::setupChoices(st)[0].active);
-        CHECK(click(C0 + 1) && st.cfg.minimapSize == lmap::MinimapSize::Large);
+        CHECK(click(C0 + 1) && st.cfg.minimapMode == lmap::MinimapMode::Off);
         CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Sync);
         CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Sound);
         CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Updates);
@@ -3883,7 +3953,7 @@ int main(int argc, char** argv) {
         {
             lmap::Config kept;
             CHECK(kept.load(st.iniPath) && kept.setupDone && kept.updateCheck == 1 && kept.minimapBlips == 10 && kept.autoSync);
-            CHECK(kept.minimapMode == lmap::MinimapMode::Mod && kept.minimapSize == lmap::MinimapSize::Large && kept.minimapAsked);
+            CHECK(kept.minimapMode == lmap::MinimapMode::Off && kept.minimapAsked);
         }
 
         // Closed half-way without an answer: no update check, and not asked again
@@ -3903,16 +3973,15 @@ int main(int argc, char** argv) {
         st.cfg.minimapAsked = false;
         st.cfg.minimapMode = lmap::MinimapMode::Game;
         st.cfg.minimapBlips = 0;
-        st.cfg.minimapSize = lmap::MinimapSize::Normal;
         lmap::startSetupMinimap(st);
         CHECK(page() == Step::Minimap && !click(lmap::BTN_SETUP_BACK) && lmap::setupPageCount(st) == 1);
-        CHECK(click(C0) && lmap::setupPageCount(st) == 2 && click(lmap::BTN_SETUP_NEXT) && page() == Step::MinimapSize);
+        CHECK(click(C0) && lmap::setupPageCount(st) == 2 && click(lmap::BTN_SETUP_NEXT) && page() == Step::MinimapBlips);
         CHECK(click(lmap::BTN_SETUP_BACK) && page() == Step::Minimap && lmap::setupPageIndex(st) == 0);
-        CHECK(click(lmap::BTN_SETUP_NEXT) && click(C0 + 1) && click(lmap::BTN_SETUP_NEXT));
-        CHECK(!st.setupOpen && st.cfg.minimapAsked && st.cfg.minimapSize == lmap::MinimapSize::Large && closed == 3);
+        CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::MinimapBlips && click(C0 + 1) && click(lmap::BTN_SETUP_NEXT));
+        CHECK(!st.setupOpen && st.cfg.minimapAsked && closed == 3);
         {
             lmap::Config kept;
-            CHECK(kept.load(st.iniPath) && kept.minimapAsked && kept.minimapMode == lmap::MinimapMode::Mod);
+            CHECK(kept.load(st.iniPath) && kept.minimapAsked && kept.minimapMode == lmap::MinimapMode::Game && kept.minimapBlips == 10);
         }
         st.cfg.minimapAsked = false;  // closed at once: not asked again either
         lmap::startSetupMinimap(st);
@@ -4556,9 +4625,6 @@ int main(int argc, char** argv) {
             {"icon size", [&] { st.cfg.iconScale = 1.5f; }},
             {"interface size", [&] { st.cfg.uiScale = 1.3f; }},
             {"pins faded", [&] { st.pinFade = 0.5f; }},
-            {"minimap shown", [&] { st.minimapSnap.active = !st.minimapSnap.active; }},
-            {"minimap turned", [&] { st.minimapSnap.fullComposite.c[0][1] += 0.01f; }},
-            {"minimap mode", [&] { st.cfg.minimapMode = lmap::MinimapMode::Mod; }},
             {"icon style", [&] { st.cfg.iconStyle = 2; }},
             {"icon set", [&] { st.cfg.iconSet = 1; }},
             {"player", [&] { tel.wx += 1.0; }},
@@ -4595,17 +4661,13 @@ int main(int argc, char** argv) {
         CHECK(ask() && ask());
         st.menuOpen = false;
         CHECK(ask() && !ask());
-        // While playing (minimap icons, the list of what is near): drawn when something changes, not at every
-        // refresh of the screen (165 a second on a 165 Hz screen, #10)
+        // While playing (the list of what is near): drawn when something changes, not at every refresh
+        // of the screen (165 a second on a 165 Hz screen, #10)
         st.nativeMap.active = false;
+        st.cfg.showNearbyHud = true;
         CHECK(ask() && !ask() && !ask());
         const std::pair<const char*, std::function<void()>> playing[] = {
             {"player moved", [&] { tel.wy += 1.0; }},
-            {"player climbed", [&] { tel.wz += 1.0; }},
-            {"minimap moved", [&] { st.minimapSnap.fullComposite.c[3][1] += 0.5f; }},
-            {"idle camera", [&] { tel.idleCam = !tel.idleCam; }},
-            {"paused", [&] { st.gamePaused = !st.gamePaused; }},
-            {"minimap size", [&] { st.cfg.minimapSize = lmap::MinimapSize::Large; }},
             {"map opened", [&] { st.nativeMap.active = true; }},
             {"map closed", [&] { st.nativeMap.active = false; }},
         };
@@ -4620,11 +4682,9 @@ int main(int argc, char** argv) {
         CHECK(ask() && ask());
         st.toastTimer = 0.0;
         CHECK(ask() && !ask());
-        tel.idleCam = false;
-        st.gamePaused = false;
 
-        // The player and the minimap move all the time: 20 pictures a second at most, and the last place drawn in
-        // the end; any other change does not wait
+        // The player moves all the time: 20 pictures a second at most, and the last place drawn in the end;
+        // any other change does not wait
         {
             now += 1.0;
             ask();
@@ -4632,7 +4692,6 @@ int main(int argc, char** argv) {
             const double start = now;
             while (now < start + 1.0) {
                 tel.wx += 0.1;
-                st.minimapSnap.fullComposite.c[3][1] += 0.1f;
                 drawn += ask() ? 1 : 0;
             }
             CHECK(drawn >= 18 && drawn <= 21);
@@ -4651,10 +4710,6 @@ int main(int argc, char** argv) {
             CHECK(ask() && !ask());
             tel.wx += 1.0;
             CHECK(!ask());
-            tel.idleCam = !tel.idleCam;  // the HUD goes: the icons at once too
-            CHECK(ask() && !ask());
-            tel.idleCam = !tel.idleCam;
-            CHECK(ask() && !ask());
             st.nativeMap.active = true;  // on the map every move is drawn
             CHECK(ask() && !ask());
             for (int i = 0; i < 5; ++i) {
@@ -4665,18 +4720,13 @@ int main(int argc, char** argv) {
             CHECK(ask() && !ask());
         }
 
-        // No marker near enough for the minimap, and no list of what is near: the mod draws nothing while
-        // playing, so a player who moves or turns the camera does not have the overlay drawn again
-        CHECK(st.minimapSnap.active && st.minimapNear);
+        // Without the list of what is near and with the map closed the mod draws nothing while playing:
+        // the player's move changes nothing of the picture
         st.cfg.showNearbyHud = false;
-        ask();
-        st.minimapNear = false;
-        CHECK(ask() && !ask());  // once, to take the last icons away
+        CHECK(ask() && !ask());
         for (int i = 0; i < 5; ++i) {
             tel.wx += 3.0;
-            tel.wz += 0.5;
-            st.minimapSnap.fullComposite.c[3][1] += 0.5f;
-            st.minimapSnap.hudX += 0.001f;
+            tel.wy += 2.0;
             CHECK(!ask());
         }
         st.cfg.showNearbyHud = true;  // the list of what is near follows the player
@@ -4684,45 +4734,6 @@ int main(int argc, char** argv) {
         tel.wx += 3.0;
         now += 0.06;
         CHECK(ask() && !ask());
-        st.cfg.showNearbyHud = false;
-        CHECK(ask() && !ask());
-        st.minimapNear = true;  // a marker comes near: drawn again, and at every move from then on
-        CHECK(ask() && !ask());
-        tel.wx += 3.0;
-        now += 0.06;
-        CHECK(ask() && !ask());
-        st.minimapSnap.hudX += 0.001f;
-        now += 0.06;
-        CHECK(ask() && !ask());
-        st.nativeMap.active = true;  // on the map the player's place is on the cards, whatever the minimap has
-        st.minimapNear = false;
-        ask();
-        tel.wx += 3.0;
-        CHECK(ask() && !ask());
-        st.nativeMap.active = false;
-
-        // Whether one is near: looked up where the player is, a little farther than the icons go, four times a second
-        {
-            const auto& m0 = st.data.mapgenie.markers[0];
-            const bool wasCollected = m0.collectedCached;
-            const bool wasEnabled = st.data.mapgenie.categories[m0.catIndex].enabled;
-            st.data.mapgenie.markers[0].collectedCached = false;
-            st.data.mapgenie.categories[m0.catIndex].enabled = true;
-            st.cfg.source = lmap::MapSource::MapGenie;
-            st.minimapNearSec = -1.0;
-            st.refreshMinimapNear(50.0, m0.wx + st.cfg.offsetWx + 380.0, m0.wy + st.cfg.offsetWy);
-            CHECK(st.minimapNear);
-            st.refreshMinimapNear(50.1, 9.0e6, 9.0e6);  // too soon: what it knew
-            CHECK(st.minimapNear);
-            st.refreshMinimapNear(50.3, 9.0e6, 9.0e6);
-            CHECK(!st.minimapNear);
-            st.refreshMinimapNear(50.6, m0.wx + st.cfg.offsetWx, m0.wy + st.cfg.offsetWy);
-            CHECK(st.minimapNear);
-            st.data.mapgenie.markers[0].collectedCached = wasCollected;
-            st.data.mapgenie.categories[m0.catIndex].enabled = wasEnabled;
-            st.minimapNear = true;
-            st.minimapNearSec = -1.0;
-        }
 
         st.cfg = oldCfg;
         st.nativeMap = oldMap;
@@ -4909,7 +4920,7 @@ int main(int argc, char** argv) {
         CHECK(settings() == atFirst);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 36);  // none lost (the Route key: 32, the controller menu: 33, the search circle: 34, the districts: 35, the copies: 36)
+        CHECK(settings() == 35);  // none lost (the Route key: 32, the controller menu: 33, the search circle: 34, the districts: 35, the copies: 36)
         {
             // The search circle in the settings: a click goes to the next size
             const auto row = std::find_if(st.menuRows.begin(), st.menuRows.end(),
@@ -4972,7 +4983,7 @@ int main(int argc, char** argv) {
             std::ofstream(dir / "backups" / "progress-20261219.json") << "{";
             recount();
             CHECK(counted() == 40);
-            CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen && st.progressCopies.size() == 4 && settings() == 41);  // and the note
+            CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen && st.progressCopies.size() == 4 && settings() == 40);  // and the note
             CHECK(clickRow(lmap::SET_RESTORE_NOTE) && st.restoreOpen);
             const int C0 = lmap::SET_RESTORE_COPY_0;
             CHECK(clickRow(C0) && st.restoreArmed < 0 && clickRow(C0 + 3) && st.restoreArmed < 0);  // the same as now, unreadable
@@ -5011,11 +5022,11 @@ int main(int argc, char** argv) {
             st.animTime += 1.0;
             CHECK(clickRow(C0) && counted() == 33);
             // Closed with the menu, or by its own line
-            CHECK(clickRow(lmap::SET_RESTORE) && !st.restoreOpen && settings() == 36);
+            CHECK(clickRow(lmap::SET_RESTORE) && !st.restoreOpen && settings() == 35);
             CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen);
             st.leavePresetEditing();
             draw();
-            CHECK(!st.restoreOpen && settings() == 36);
+            CHECK(!st.restoreOpen && settings() == 35);
             st.cfg.gameSync = savedSync;
             st.data.progressPath = savedPath;
             st.data.progress = savedProgress;
@@ -5133,79 +5144,6 @@ int main(int argc, char** argv) {
     }
 
     {
-        // The mod's icons on the minimap: drawn in its frame only in "mod" mode, never over the map, menu or a black screen
-        auto& mg = st.data.mapgenie;
-        const auto at = std::find_if(mg.markers.begin(), mg.markers.end(), [&](const auto& m) {
-            return mg.categories[m.catIndex].enabled && !m.collectedCached;
-        });
-        CHECK(at != mg.markers.end());
-        const auto oldSource = st.cfg.source;
-        const auto oldTel = tel;
-        st.cfg.source = lmap::MapSource::MapGenie;
-        st.nativeMap.active = false;
-        st.menuOpen = false;
-        st.cfg.overlayEnabled = true;
-        tel.valid = true;
-        tel.screenFadedOut = false;
-        tel.wx = at->wx + st.cfg.offsetWx;
-        tel.wy = at->wy + st.cfg.offsetWy;
-        tel.wz = 10.0;
-        auto& radar = st.minimapSnap;  // 1 target pixel per metre, the player in the middle, north up
-        radar = lmap::MinimapSnapshot{};
-        radar.active = true;
-        radar.vpW = 994.0f;
-        radar.vpH = 624.0f;
-        radar.zScale = 0.0f;
-        radar.fullComposite.c[0][0] = 1.0f;
-        radar.fullComposite.c[3][0] = 497.0f - static_cast<float>(tel.wx);
-        radar.fullComposite.c[1][1] = -1.0f;
-        radar.fullComposite.c[3][1] = 312.0f + static_cast<float>(tel.wy);
-        radar.fullComposite.c[3][3] = 1.0f;
-        radar.hasPlayer = true;
-        radar.playerWx = tel.wx;
-        radar.playerWy = tel.wy;
-        auto drawn = [&] { ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f); return st.minimapPinsDrawn; };
-        st.cfg.minimapMode = lmap::MinimapMode::Mod;
-        CHECK(drawn() > 0);
-        st.cfg.minimapMode = lmap::MinimapMode::Game;
-        CHECK(drawn() == 0);
-        st.cfg.minimapMode = lmap::MinimapMode::Off;
-        CHECK(drawn() == 0);
-        st.cfg.minimapMode = lmap::MinimapMode::Mod;
-        st.cfg.overlayEnabled = false;
-        CHECK(drawn() == 0);  // key O hides them too
-        st.cfg.overlayEnabled = true;
-        tel.screenFadedOut = true;
-        CHECK(drawn() == 0);
-        tel.screenFadedOut = false;
-        tel.idleCam = true;
-        CHECK(drawn() == 0);  // the idle camera hides the game's HUD
-        tel.idleCam = false;
-        st.gamePaused = true;
-        CHECK(drawn() == 0);  // pause menu
-        st.gamePaused = false;
-        st.nativeMap.active = true;
-        CHECK(drawn() == 0);  // the pause map is open: the game has no minimap then
-        st.nativeMap.active = false;
-        st.menuOpen = true;
-        CHECK(drawn() == 0);
-        st.menuOpen = false;
-        radar.playerWx += 100000.0;  // the arrow far from every marker: all off the frame
-        CHECK(drawn() == 0);
-        radar.playerWx -= 100000.0;
-        radar.hasPlayer = false;  // the player not read: the fixed part of the target, as before
-        radar.fullComposite.c[3][0] += 100000.0f;
-        CHECK(drawn() == 0);
-        radar.fullComposite.c[3][0] -= 100000.0f;
-        CHECK(drawn() > 0);
-        radar.hasPlayer = true;
-        radar.active = false;
-        CHECK(drawn() == 0);  // no camera read: nothing rather than something wrong
-        st.cfg.minimapMode = lmap::MinimapMode::Game;
-        st.cfg.source = oldSource;
-        tel = oldTel;
-    }
-    {
         // The minimap's frame follows the game's "Minimap size" and the height of the screen (#12):
         // measured in game at 3440 x 1440 in both sizes; the normal one matches Logard0's 16:9 values
         lmap::Config c;
@@ -5226,7 +5164,7 @@ int main(int argc, char** argv) {
         c.minimapFrame(1000.0f, 500.0f, x, y, w, h);
         CHECK(within(x, 20.0f, 0.01f) && within(y, c.minimapRectY * 500.0f, 0.01f) && within(w, c.minimapRectW * 1000.0f, 0.01f));
     }
-    std::printf("[PASS] Minimap: the mod's icons in its frame in mod mode only, never over the map, menu or black screen\n");
+    std::printf("[PASS] Minimap: legacy calibration fields kept, the game draws the icons itself\n");
 
     // Test optional nearby gameplay HUD
     st.nativeMap.active = false;

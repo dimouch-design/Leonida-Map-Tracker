@@ -22,8 +22,6 @@ struct PlayerTelemetry {
     float speedMs = 0.0f;
     bool inVehicle = false;
     bool screenFadedOut = false;
-    bool idleCam = false;  // the game's idle camera: its HUD, minimap included, is hidden
-    float lookLR = 0.0f;   // the player's "look left/right" control, -1..1 (mouse or stick): the HUD sways with it
     // The game's destination (waypoint), set by the player or by the mod. While the mod's own GPS route is on
     // (gps_route.h), that route instead: the player's destination is theirs and is not looked at.
     bool waypointActive = false;
@@ -73,9 +71,6 @@ struct SharedBridge {
     std::atomic<bool> routesAvailable{false};  // set by the script thread: the game takes routes on this build
     std::atomic<int>  routeSlot{2};  // set by the overlay: the GPS slot of the mod's own route (gps_route.h), 0: the player's destination
     std::atomic<int>  syncDelayNudge{0};  // +/- steps from '[' and ']' hotkeys
-    std::atomic<int>  minimapDelayNudge{0};  // the same while playing, for the mod's icons on the minimap
-    std::atomic<int>  minimapTurnNudge{0};   // Shift + '[' / ']': the minimap's turn
-    std::atomic<bool> minimapIcons{false};   // the mod draws on the minimap: '[' and ']' are its own then
     std::atomic<bool> shutdownRequested{false};
 
     // The controller menu (pad_menu.h): the overlay thread says which shortcut opens it (-1: off), the script

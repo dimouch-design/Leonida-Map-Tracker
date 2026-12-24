@@ -12,7 +12,6 @@
 #include "delay_keys.h"
 #include "game_progress.h"
 #include "map_data.h"
-#include "minimap_cam.h"
 #include "native_map_cam.h"
 #include "pad_menu.h"
 #include "shared_state.h"
@@ -122,8 +121,7 @@ enum ButtonId : int {
     SET_RESTORE_NOTE = 77,    // a line of text under them
     SET_RESTORE_COPY_0 = 190,  // one for each copy listed (kMaxCopies)
     SET_SHOW_DISTRICTS = 75,  // the districts' names and progress on the map
-    SET_MINIMAP_SIZE = 67,  // the game's minimap size, for the mod's icons on it
-    SET_MINIMAP_MODE = 66,  // game blips, the mod's icons or nothing on the minimap  // delay before the pins fade under a resting pointer  // size of the menu, card, tracker and messages
+    SET_MINIMAP_MODE = 66,  // game blips or nothing on the minimap
 
     // Own filter presets (MapDataStore::kMaxPresets of each)
     BTN_USER_PRESET_ADD = 70,
@@ -219,24 +217,7 @@ struct OverlayAppState {
     // The pins fade while the pointer rests on the map off them: the game's own card is read there,
     // and the pins, drawn over the game, would cover it. Back as soon as the pointer or the map moves.
     static constexpr float kPinRestAlpha = 0.12f;
-    MinimapSnapshot minimapSnap;  // the game's minimap, read while the pause map is closed
     int districtNamesDrawn = 0;    // names the last picture put on the game's map
-    int minimapPinsDrawn = 0;      // icons the last picture put on the minimap
-    // The minimap shows about 300 m around the player: markers farther than this are not looked at
-    static constexpr double kMinimapIconRange = 350.0;
-    // Whether a marker to find is near enough for the minimap. Without one the mod's icons draw nothing, and
-    // a player on the move need not have the overlay drawn again at every frame. Looked up four times a
-    // second, a little farther than the icons go: what the player can cover meanwhile.
-    bool minimapNear = true;
-    double minimapNearSec = -1.0;
-    void refreshMinimapNear(double nowSec, double playerWx, double playerWy) {
-        if (minimapNearSec >= 0.0 && nowSec >= minimapNearSec && nowSec < minimapNearSec + 0.25) return;
-        minimapNearSec = nowSec;
-        data.nearestUncollected(cfg.source, playerWx - cfg.offsetWx, playerWy - cfg.offsetWy, kMinimapIconRange + 50.0, 1, m_minimapNearProbe);
-        minimapNear = !m_minimapNearProbe.empty();
-    }
-    std::vector<MapDataStore::NearbyMarker> m_minimapNearProbe;
-    bool gamePaused = false;       // the game's scripts stopped (pause menu): its HUD is hidden
     float pinFade = 1.0f;        // drawn alpha of the pins, times their opacity
     double pointerStillSec = 0.0;
     float stillX = 0.0f, stillY = 0.0f, stillCx = 0.0f, stillCy = 0.0f, stillZoom = 0.0f;
@@ -612,7 +593,7 @@ struct OverlayAppState {
             const std::vector<int> sections[kSettingSections] = {
                 {SET_ICON_SET, SET_UI_SCALE, SET_ICON_SCALE, SET_OVERLAY_OPACITY, SET_SHOW_BANNER, SET_UI_LANGUAGE},
                 {SET_OVERLAY_ENABLED, SET_DETAIL_ON_HOVER, SET_PIN_REST, SET_HIDE_COLLECTED, SET_SEARCH_CIRCLE, SET_SHOW_DISTRICTS, SET_SHOW_TRACKER, SET_TRACKER_CORNER,
-                 SET_MINIMAP_MODE, SET_MINIMAP_SIZE, SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
+                 SET_MINIMAP_MODE, SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
                 {SET_KEY_0 + static_cast<int>(KeyAction::Menu), SET_KEY_0 + static_cast<int>(KeyAction::Collect),
                  SET_KEY_0 + static_cast<int>(KeyAction::Teleport), SET_KEY_0 + static_cast<int>(KeyAction::Overlay),
                  SET_KEY_0 + static_cast<int>(KeyAction::Source), SET_KEY_0 + static_cast<int>(KeyAction::Route),

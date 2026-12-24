@@ -57,13 +57,10 @@ private:
         int iconStyle = 0, iconSet = 0;
         float trackerX = 0.0f, trackerY = 0.0f, iconScale = 0.0f, uiScale = 0.0f, pinFade = 0.0f, opacity = 0.0f;
         double offsetX = 0.0, offsetY = 0.0;
-        MinimapSnapshot minimap;
-        int minimapMode = 0, minimapSize = 0;
-        bool mapActive = false, idleCam = false, paused = false, nearbyHud = false, minimapDraws = false;
+        bool mapActive = false, nearbyHud = false;
         int district = -1;
         bool districtNames = false;
         float gameShare = 0.0f;  // what the game says is done counts in the districts' progress
-        double playerZ = 0.0;  // the minimap's icons are projected at the player's height
         std::string language;
 
         bool operator==(const Picture& o) const {
@@ -77,21 +74,17 @@ private:
                    hideCollected == o.hideCollected && detailOnHover == o.detailOnHover && syncDelay == o.syncDelay &&
                    trackerCorner == o.trackerCorner && trackerX == o.trackerX && trackerY == o.trackerY &&
                    iconScale == o.iconScale && uiScale == o.uiScale && pinFade == o.pinFade && iconStyle == o.iconStyle && iconSet == o.iconSet && opacity == o.opacity && offsetX == o.offsetX && offsetY == o.offsetY &&
-                   minimap.sameView(o.minimap) && minimapMode == o.minimapMode && minimapSize == o.minimapSize &&
-                   mapActive == o.mapActive && playerZ == o.playerZ && idleCam == o.idleCam && paused == o.paused &&
-                   nearbyHud == o.nearbyHud && minimapDraws == o.minimapDraws && language == o.language &&
+                   mapActive == o.mapActive && nearbyHud == o.nearbyHud && language == o.language &&
                    district == o.district && districtNames == o.districtNames && gameShare == o.gameShare;
         }
     };
 
-    // While playing, nothing but the player's place and the minimap's is not as it was drawn
+    // While playing, nothing but the player's place is not as it was drawn
     bool onlyMoved(const Picture& now) const {
         if (now.mapActive || m_last.mapActive) return false;
         Picture still = now;
         still.playerX = m_last.playerX;
         still.playerY = m_last.playerY;
-        still.playerZ = m_last.playerZ;
-        if (now.minimap.active == m_last.minimap.active) still.minimap = m_last.minimap;
         return still == m_last;
     }
 
@@ -137,20 +130,11 @@ private:
         p.district = st.data.districtFilter;
         p.districtNames = st.cfg.showDistricts;
         for (float share : st.gameProgress.share) p.gameShare += share;
-        // The minimap's icons draw nothing without a marker near enough: its camera, read anew at every
-        // frame, is then no part of the picture
-        p.minimapDraws = st.minimapSnap.active && st.minimapNear;
-        if (p.minimapDraws) p.minimap = st.minimapSnap;
-        p.minimapMode = static_cast<int>(st.cfg.minimapMode);
-        p.minimapSize = static_cast<int>(st.cfg.minimapSize);
         p.mapActive = st.nativeMap.active;
-        p.playerZ = tel.wz;
-        p.idleCam = tel.idleCam;
-        p.paused = st.gamePaused;
         p.nearbyHud = st.cfg.showNearbyHud;
-        // Where the player is shows on the map (distance on a card), in the list of nearby markers and on the
-        // minimap. With none of them a player on the move changes nothing of the picture
-        if (!p.mapActive && !p.nearbyHud && !p.minimapDraws) p.playerX = p.playerY = p.playerZ = 0.0;
+        // Where the player is shows on the map (distance on a card) and in the list of nearby markers.
+        // With neither a player on the move changes nothing of the picture
+        if (!p.mapActive && !p.nearbyHud) p.playerX = p.playerY = 0.0;
         return p;
     }
 

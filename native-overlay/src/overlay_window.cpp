@@ -427,7 +427,7 @@ void OverlayWindow::releaseGraphics() {
     m_d3dDevice.Reset();
 }
 
-void OverlayWindow::setMenuMode(bool open) {
+void OverlayWindow::setMenuMode(bool open, bool refocusGame) {
     if (m_state.menuOpen == open) return;
     if (open && !graphicsReady()) {  // an unseen menu would keep the keyboard
         if (!m_graphicsSeen) vh::notify(MapDataStore::wideToUtf8(m_state.texts.text("game.no_graphics")));
@@ -453,7 +453,7 @@ void OverlayWindow::setMenuMode(bool open) {
     } else {
         SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-        if (m_gameHwnd && IsWindow(m_gameHwnd)) {
+        if (refocusGame && m_gameHwnd && IsWindow(m_gameHwnd)) {
             SetForegroundWindow(m_gameHwnd);
         }
     }
@@ -468,11 +468,13 @@ void OverlayWindow::syncToGameWindow() {
     if (fg) GetWindowThreadProcessId(fg, &fgPid);
     bool ourProcActive = (fgPid == GetCurrentProcessId()) && !IsIconic(m_gameHwnd);
 
+    // Another program has the focus: close the menu without taking the focus back, or its keyboard block
+    // and the hidden menu would stay behind the game when the player comes back.
     if (!ourProcActive && m_state.menuOpen) {
-        setMenuMode(false);
+        setMenuMode(false, false);
     }
 
-    bool needDraw = m_state.nativeMap.active || m_state.menuOpen || m_state.minimapSnap.active ||
+    bool needDraw = m_state.nativeMap.active || m_state.menuOpen ||
                     m_state.cfg.showNearbyHud || m_state.toastTimer > 0.0 || m_state.padMenuOpen;
     // Without its graphics the window is not see-through but white, over the whole game (Proton, #8)
     bool shouldShow = ourProcActive && needDraw && graphicsReady();
@@ -565,7 +567,6 @@ void OverlayWindow::threadMain() {
     }
     if (m_bridge) {
         m_mapCam.init(m_bridge->gameBase, m_bridge->gameVersion);
-        m_minimapCam.init(m_mapCam.base(), m_mapCam.verified());
     }
     std::string trueKeysShared;  // still to be told, once per installation
     if (trueKeysIn(possibleGameDirs())) {
@@ -630,14 +631,6 @@ void OverlayWindow::threadMain() {
     bool wasOverlayOpen = false;
     AutoSyncDelay autoSync;
     bool frameGen = false;
-#ifdef LMAP_RESEARCH
-    double radarProbeSec = 0.0;
-#endif
-    uint64_t lastTick = 0;
-    double lastTickSec = 0.0;
-#ifdef LMAP_RESEARCH
-    int radarProbes = 0;
-#endif
     double frameGenCheckSec = 0.0;
 
     // Less and less often, up to a minute: a system that cannot show the overlay would make a device each time for nothing
@@ -870,92 +863,6 @@ void OverlayWindow::threadMain() {
         }
 
         PlayerTelemetry tel = m_bridge ? m_bridge->readTelemetry() : PlayerTelemetry{};
-        // The game's minimap, only when the mod draws on it (not while the pause map is open)
-        // The game's scripts stop in its pause menu: no new telemetry for a while means the HUD is hidden
-        if (tel.tickCount != lastTick) {
-            lastTick = tel.tickCount;
-            lastTickSec = nowSec;
-        }
-        m_state.gamePaused = nowSec - lastTickSec > 0.25;
-        if (m_state.cfg.minimapMode == MinimapMode::Mod && m_state.cfg.overlayEnabled && !m_state.nativeMap.active &&
-            tel.valid && !tel.screenFadedOut && !tel.idleCam && !m_state.gamePaused) {
-            MinimapSnapshot fresh;
-            m_minimapCam.poll(tel.wx, tel.wy, tel.wz, fresh);
-            if (fresh.active) {
-                m_state.refreshMinimapNear(nowSec, tel.wx, tel.wy);
-                m_minimapDelay.push(nowSec, fresh, tel.wx, tel.wy);
-                m_minimapDelay.sample(nowSec, m_state.cfg.minimapTurnDelayMs, m_state.minimapSnap);
-                m_minimapDelay.playerShift(nowSec, m_state.cfg.minimapDelayMs, m_state.minimapSnap.shiftWx,
-                                           m_state.minimapSnap.shiftWy, m_state.cfg.minimapTurnDelayMs);
-                m_state.minimapSnap.hasPlayer = m_minimapDelay.playerAt(nowSec, m_state.cfg.minimapTurnDelayMs,
-                                                                        m_state.minimapSnap.playerWx, m_state.minimapSnap.playerWy);
-                m_minimapSway.update(nowSec, tel.lookLR, m_state.cfg.minimapSwayX, m_state.cfg.minimapSwayY,
-                                     m_state.minimapSnap.hudX, m_state.minimapSnap.hudY);
-            } else {
-                m_minimapDelay.clear();
-                m_minimapSway.reset();
-                m_state.minimapSnap = fresh;
-            }
-#ifdef LMAP_RESEARCH
-            // Research (cursor_probe=4): the minimap's turn at every read, to model how the HUD sways with it
-            if (m_state.cfg.cursorProbe >= 4 && fresh.active) {
-                static std::ofstream track;
-                static int trackLines = 0;
-                if (!track.is_open() && trackLines == 0) {
-                    std::error_code ec;
-                    std::filesystem::create_directories(m_state.baseDir / "minimap_probe", ec);
-                    track.open(m_state.baseDir / "minimap_probe" / "track.csv", std::ios::trunc);
-                }
-                if (track.is_open() && trackLines < 200000) {
-                    SYSTEMTIME lt{};
-                    GetLocalTime(&lt);
-                    const auto& c = fresh.fullComposite.c;
-                    char line[320];
-                    std::snprintf(line, sizeof(line),
-                                  "%02d:%02d:%02d.%03d,%.4f,%.5f,%.5f,%.2f,%.2f,%.4f,%.3f\n",
-                                  lt.wHour, lt.wMinute, lt.wSecond, lt.wMilliseconds, nowSec, c[0][0], c[0][1], tel.wx, tel.wy,
-                                  tel.camHeadingRad, tel.lookLR);
-                    track << line;
-                    if (++trackLines % 200 == 0) track.flush();
-                }
-            }
-            // Research (cursor_probe=3): the radar's viewport context every second, to find what says the HUD is hidden;
-            // 4: ten times a second, to find where the HUD moves the minimap while the camera turns
-            const bool fastProbe = m_state.cfg.cursorProbe >= 4;
-            if (m_state.cfg.cursorProbe >= 3 && m_state.minimapSnap.active && nowSec >= radarProbeSec &&
-                radarProbes < (fastProbe ? 1200 : 400)) {
-                radarProbeSec = nowSec + (fastProbe ? 0.1 : 1.0);
-                static std::vector<uint8_t> bytes(0x1AC00);
-                if (m_minimapCam.dumpViewport(bytes.data(), bytes.size())) {
-                    std::error_code ec;
-                    std::filesystem::create_directories(m_state.baseDir / "minimap_probe", ec);
-                    char name[64];
-                    std::snprintf(name, sizeof(name), fastProbe ? "%04d.bin" : "%03d.bin", radarProbes++);
-                    std::ofstream(m_state.baseDir / "minimap_probe" / name, std::ios::binary)
-                        .write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-                    if (fastProbe) {
-                        const bool first = radarProbes == 1;  // times.txt names the files of this run only
-                        SYSTEMTIME lt{};
-                        GetLocalTime(&lt);
-                        char when[32];
-                        std::snprintf(when, sizeof(when), "%02d:%02d:%02d.%03d", lt.wHour, lt.wMinute, lt.wSecond, lt.wMilliseconds);
-                        std::ofstream(m_state.baseDir / "minimap_probe" / "times.txt", first ? std::ios::trunc : std::ios::app)
-                            << name << " " << when << "\n";
-                    } else {
-                        vh::log("Minimap probe %s", name);
-                    }
-                }
-            }
-#endif
-        } else {
-            m_minimapDelay.clear();
-            m_minimapSway.reset();  // or the minimap would jump when it comes back
-            m_state.minimapSnap = MinimapSnapshot{};
-        }
-        if (m_bridge) {
-            m_bridge->minimapIcons.store(m_state.cfg.minimapMode == MinimapMode::Mod && m_state.cfg.overlayEnabled,
-                                         std::memory_order_relaxed);
-        }
         if (probeOut.is_open() && probeLines < 3000 && nowSec >= probeNextSec) {
             probeNextSec = nowSec + 0.2;
             if (m_state.nativeMap.active && m_mapCam.readObjects(probeCam.data(), probeMgr.data(), kProbeBytes)) {
@@ -996,9 +903,7 @@ void OverlayWindow::threadMain() {
         if (m_bridge && nowSec >= minimapNextSec) {
             minimapNextSec = nowSec + 1.0;
             // Drawn by the game: they need neither this window nor the markers on the map
-            // Research (cursor_probe=3, in a build made with LMAP_RESEARCH): the game's blips stay beside the mod's
-            // icons, to line them up
-            const bool wanted = (m_state.cfg.minimapMode == MinimapMode::Game || m_state.cfg.cursorProbe >= 3) &&
+            const bool wanted = m_state.cfg.minimapMode == MinimapMode::Game &&
                                 m_state.cfg.minimapBlips > 0 && tel.valid;
             if (wanted) {
                 m_state.data.nearestUncollected(m_state.cfg.source, tel.wx, tel.wy,

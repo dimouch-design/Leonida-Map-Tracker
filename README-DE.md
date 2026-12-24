@@ -109,7 +109,7 @@ Einen Fehler in der Übersetzung gefunden? Eröffne gern ein [Issue](https://git
 | `Umschalt` + `U` | Tour: die 10 nächsten Objekte (im Spiel aus deinen Filtern, auf der Karte aus der Kategorie des Punkts), ein Halt nach dem anderen |
 | R3 + ↓ (Controller) | Im Spiel: das Controller-Menü öffnen oder schließen |
 | `Tab` | Quelle wechseln (MapGenie, Gamersky, beide) |
-| `[` / `]` | Abgleich mit der Karte um 5 ms verschieben. Im Spiel gilt das für die Minimap, wenn sie Mod-Symbole zeigt |
+| `[` / `]` | Abgleich mit der Karte um 5 ms verschieben. |
 
 **Taste ändern:** Öffne im Menü die Einstellungen, klick im Abschnitt „Tasten“ auf die Zeile und drücke die neue Taste. Mit der Rücktaste entfernst du die Belegung.
 
@@ -142,7 +142,6 @@ Laufen die Symbole beim Verschieben der Karte voraus oder hinterher? Dann probie
 - **Abgleich mit dem Spiel:** Was das Spiel als gefunden meldet, wird abgehakt, auf Wunsch mit einem kurzen Ton. Die Mod nimmt nie einen Haken weg.
 - **Symbole auf der Minimap:** Das Spiel zeigt die **5, 10 oder 20 nächsten fehlenden Objekte** im Umkreis von 300 m. Das ist anfangs **ausgeschaltet**.
 - **Mit VISE (empfohlen):** Die Symbole des Spiels zeigen die Symbole der Mod in deinem Theme, auf der Minimap und auf der großen Karte. Das Spiel zeichnet sie selbst, sie verrutschen nicht. Stell „Minimap“ auf „Spiel (Mod-Symbole)“. Bis zu 40 Familien pro Sitzung; `vise_icons=0` in der `.ini` behält die Symbole des Spiels. Die kleine Karte des Spiels auf einem Symbol der Mod zeigt den Namen des Objekts (`blip_names=0`: „Pick-up“, der Text des Spiels).
-- **Oder die Symbole der Mod:** Stell „Minimap“ auf „Mod“. Dann zeichnet die Mod ihre eigenen Symbole in deinem Theme. Stell auch „Minimap-Größe im Spiel“ so ein wie im Spiel. Das ist **experimentell**: Verrutschen die Symbole zu stark, geh zurück auf „Spiel“.
 
 <p align="center">
   <img src="docs/images/mini-carte.webp" alt="Minimap des Spiels mit den Symbolen der Mod unter VISE" width="460">

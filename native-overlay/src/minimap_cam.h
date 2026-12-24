@@ -243,8 +243,15 @@ public:
     bool dumpViewport(void* out, size_t size) const;
 
 private:
+    void scanMinimap();  // continues the search for m_minimap, a slice per poll
     uint64_t m_lastVpCtx = 0;
+    uint64_t m_minimap = 0;     // the CMinimap widget (vtable base+0x619EBA0), 0 until found
     uintptr_t m_base = 0;
+    uintptr_t m_scanAt = 0;     // where the search for m_minimap goes on, 0 = start
+    uintptr_t m_scanMax = 0;
+    uint64_t m_nextScanMs = 0;  // a full search found nothing: try again after this
+    bool m_scanExhausted = false;
+    bool m_foundLogged = false;
     bool m_verified = false;
     bool m_logged = false;
 };

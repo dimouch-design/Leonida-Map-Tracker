@@ -918,14 +918,9 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.cfg.iconSet = (st.cfg.iconSet + (dir >= 0 ? 1 : Config::kIconSets - 1)) % Config::kIconSets;
             st.saveConfig();
             break;
-        case SET_MINIMAP_SIZE:
-            st.cfg.minimapSize = st.cfg.minimapSize == MinimapSize::Large ? MinimapSize::Normal : MinimapSize::Large;
-            st.saveConfig();
-            break;
         case SET_MINIMAP_MODE:
-            st.cfg.minimapMode = static_cast<MinimapMode>((static_cast<int>(st.cfg.minimapMode) + (dir >= 0 ? 1 : 2)) % 3);
+            st.cfg.minimapMode = st.cfg.minimapMode == MinimapMode::Game ? MinimapMode::Off : MinimapMode::Game;
             st.saveConfig();
-            if (st.cfg.minimapMode == MinimapMode::Mod) st.showToast(tr(st, "input.minimap_mod_experimental"), 5.0);
             break;
         case SET_SHOW_DISTRICTS:
             st.cfg.showDistricts = !st.cfg.showDistricts;
@@ -1134,20 +1129,6 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
     if (bridge.quickSourceRequested.exchange(false) && st.nativeMap.active && !st.menuOpen) {
         int next = (static_cast<int>(st.cfg.source) + 1) % 3;
         executeButton(st, bridge, tel, BTN_SRC_GAMERSKY + next);
-    }
-    if (const int steps = bridge.minimapDelayNudge.exchange(0); steps != 0 && !st.nativeMap.active && !st.menuOpen) {
-        st.cfg.minimapDelayMs = std::clamp(st.cfg.minimapDelayMs + steps * 5, 0, 150);
-        st.saveConfig();
-        wchar_t buf[160];
-        std::swprintf(buf, 160, showDelayKeys(tr(st, "input.minimap_delay_d_ms"), true).c_str(), st.cfg.minimapDelayMs);
-        st.showToast(buf, 2.4);
-    }
-    if (const int steps = bridge.minimapTurnNudge.exchange(0); steps != 0 && !st.nativeMap.active && !st.menuOpen) {
-        st.cfg.minimapTurnDelayMs = std::clamp(st.cfg.minimapTurnDelayMs + steps * 5, -100, 150);
-        st.saveConfig();
-        wchar_t buf[160];
-        std::swprintf(buf, 160, showDelayKeys(tr(st, "input.minimap_turn_delay_d_ms"), true).c_str(), st.cfg.minimapTurnDelayMs);
-        st.showToast(buf, 2.4);
     }
     int syncSteps = bridge.syncDelayNudge.exchange(0);
     if (syncSteps != 0 && st.nativeMap.active && !st.menuOpen && m_waysSync.take(KeyWays::ViceHook, st.animTime)) {

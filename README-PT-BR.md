@@ -109,7 +109,7 @@ Achou um erro na tradução? Fique à vontade para abrir uma [issue](https://git
 | `Shift` + `U` | Percurso: os 10 itens mais próximos (no jogo, dos seus filtros; no mapa, da categoria do ponto), uma parada depois da outra |
 | R3 + ↓ (controle) | No jogo: abrir ou fechar o menu do controle |
 | `Tab` | Trocar a fonte (MapGenie, Gamersky, ambas) |
-| `[` / `]` | Ajustar a sincronia com o mapa em 5 ms. No jogo, vale para o minimapa quando ele mostra os ícones do mod |
+| `[` / `]` | Ajustar a sincronia com o mapa em 5 ms. |
 
 **Mudar uma tecla:** no menu, abra as configurações, clique na linha na seção “Teclas“ e pressione a nova tecla. Com Backspace você remove a tecla.
 
@@ -142,7 +142,6 @@ Os ícones ficam adiantados ou atrasados quando o mapa se move? Então experimen
 - **Sincronização com o jogo:** o que o jogo informa como encontrado é marcado, se quiser com um som curto. O mod nunca desmarca nada.
 - **Ícones no minimapa:** o jogo mostra os **5, 10 ou 20 itens mais próximos que faltam** num raio de 300 m. Isso vem **desativado** no início.
 - **Com o VISE (recomendado):** os ícones do jogo mostram os ícones do mod no seu tema, no minimapa e no mapa grande. O próprio jogo os desenha, então eles não se deslocam. Coloque “Minimapa“ em “Jogo (ícones mod)“. Até 40 famílias por sessão; `vise_icons=0` no `.ini` mantém os ícones do jogo. O cartão do jogo sobre um ícone do mod mostra o nome do item (`blip_names=0`: “Pick-up”, o texto do jogo).
-- **Ou os ícones do mod:** coloque “Minimapa“ em “Mod“. Aí o mod desenha os próprios ícones no seu tema. Ajuste também “Tamanho do minimapa do jogo“ igual ao do jogo. Isso é **experimental**: se os ícones se deslocarem demais, volte para “Jogo“.
 
 <p align="center">
   <img src="docs/images/mini-carte.webp" alt="Minimapa do jogo com os ícones do mod no VISE" width="460">

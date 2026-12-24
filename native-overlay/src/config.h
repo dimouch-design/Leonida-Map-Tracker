@@ -21,8 +21,8 @@ enum class MapSource : int {
 // The game's "Minimap size" (Settings > Interface): default or large
 enum class MinimapSize { Normal, Large };
 
-// Who draws on the minimap: the game's blips (minimap_blips), the mod's own icons, or nobody
-enum class MinimapMode : int { Game, Mod, Off };
+// What the minimap shows: the game's own blips on the nearest markers (drawn by the game itself), or nobody
+enum class MinimapMode : int { Game, Off };
 
 enum class KeyAction : int { Menu, Overlay, Collect, Teleport, Source, Route, Count };
 constexpr int kKeyActions = static_cast<int>(KeyAction::Count);
@@ -73,6 +73,8 @@ struct Config {
     int minimapBlipRange   = 300;    // metres around the player
     std::string minimapBlipStyle = "blip_style_pickup_object";
     MinimapMode minimapMode = MinimapMode::Game;
+    // The old overlay minimap ("mod" mode) is gone. Its settings stay in the file so old configurations load
+    // and save unchanged; the game draws the minimap icons itself now.
     MinimapSize minimapSize = MinimapSize::Normal;  // the game's own "Minimap size" setting (#12)
     // Frame set by hand (minimap_rect_*), 0..1 of the window. Left at these values (those 1.27 wrote),
     // the frame follows minimapSize and the screen's height instead
@@ -80,7 +82,7 @@ struct Config {
     bool minimapRectCustom() const;
     // The game's minimap on a view of viewW x viewH (any unit), set by hand or from its size
     void minimapFrame(float viewW, float viewH, float& x, float& y, float& w, float& h) const;
-    float minimapIconScale = 0.78f;  // the mod's icons on the minimap
+    float minimapIconScale = 0.78f;
     // Part of the radar's 994 x 624 target the HUD frame shows, 0..1 (measured in game against the game's own blips)
     // (only its size is used while the player is read: the HUD keeps the arrow at minimapAnchor of the frame)
     float minimapViewX0 = 0.0866f, minimapViewY0 = 0.0937f, minimapViewX1 = 0.874f, minimapViewY1 = 0.881f;
@@ -120,8 +122,8 @@ struct Config {
     int iconAtlas() const { return iconSet == 1 ? kIconStyles : iconSet == 2 ? kIconStyles + 1 : iconSet == 3 ? 3 : iconStyle; }
     float overlayOpacity   = 0.94f;
     float menuOpacity      = 0.94f;
-    int minimapDelayMs     = 40;     // the same for the player's move on the minimap (0..150, '[' / ']' while playing)
-    int minimapTurnDelayMs = 0;      // and for its turn, which the game shows sooner (-100..150, Shift+'[' / ']')
+    int minimapDelayMs     = 40;     // legacy, kept in the file for old configurations
+    int minimapTurnDelayMs = 0;      // legacy, kept in the file for old configurations
     int syncDelayMs        = 40;     // Pipeline latency compensation in ms (-50..150, live-tunable via '[' / ']')
     bool collectSound      = true;   // sound when the game sync ticks a marker while playing
     bool autoSync          = false;  // delay worked out from the game's frame time instead of syncDelayMs

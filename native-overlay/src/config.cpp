@@ -181,6 +181,7 @@ bool Config::load(const std::filesystem::path& iniPath) {
         return false;
     }
     int known = 0, written = 0;  // lines with a setting the mod knows, lines other than empty ones and comments
+    bool legacyModMinimap = false;
     std::string line;
     while (std::getline(f, line)) {
         std::string t = trim(line);
@@ -226,7 +227,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
             showTracker = parseBool(v, true);
         } else if (k == "minimap_mode") {
             const std::string l = toLower(v);
-            minimapMode = l == "mod" ? MinimapMode::Mod : l == "off" ? MinimapMode::Off : MinimapMode::Game;
+            legacyModMinimap = l == "mod";
+            minimapMode = l == "off" ? MinimapMode::Off : MinimapMode::Game;
         } else if (k == "minimap_size") {
             minimapSize = toLower(v) == "large" ? MinimapSize::Large : MinimapSize::Normal;
         } else if (k == "minimap_rect_x") {
@@ -354,6 +356,7 @@ bool Config::load(const std::filesystem::path& iniPath) {
             --known;
         }
     }
+    if (legacyModMinimap && minimapBlips == 0) minimapBlips = 10;  // the mod's old minimap showed icons unasked: keep some
     // Something there, but nothing the mod knows (empty lines aside): kept beside it before the first save
     // writes the defaults over it
     if (known == 0 && written > 0) {
@@ -434,7 +437,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     }
     f << "game_sync=" << (gameSync ? 1 : 0) << "\n";
     {
-        const char* modes[] = {"game", "mod", "off"};
+        const char* modes[] = {"game", "off"};
         f << "minimap_mode=" << modes[static_cast<int>(minimapMode)] << "\n";
     }
     f << "minimap_size=" << (minimapSize == MinimapSize::Large ? "large" : "normal") << "\n";

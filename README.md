@@ -105,7 +105,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 | `Maj` + `U` | Tournée : les 10 objets les plus proches (de vos filtres en jeu, de la catégorie du point survolé sur la carte), un arrêt après l'autre |
 | R3 + ↓ (manette) | En jeu : ouvrir ou fermer le menu à la manette |
 | `Tab` | Changer de source (MapGenie, Gamersky, les deux) |
-| `[` / `]` | Ajuster le délai de synchronisation de la carte (±5 ms) ; en jeu, avec Ctrl, celui de la mini-carte quand elle montre les icônes du mod. Ce sont les deux touches à droite de P : `^` et `$` sur un clavier AZERTY, `è` et `¨` sur un clavier suisse |
+| `[` / `]` | Ajuster le délai de synchronisation de la carte (±5 ms). Ce sont les deux touches à droite de P : `^` et `$` sur un clavier AZERTY, `è` et `ü` sur un clavier suisse |
 
 **Pour changer une touche** : menu, onglet Réglages, section Touches, cliquez sur la ligne puis appuyez sur la nouvelle touche (Retour arrière : aucune touche).
 
@@ -183,7 +183,6 @@ Le mod demande au jeu lui-même ce que vous avez trouvé, sans autre plugin. Ce 
 - Sur la grande carte, la **fiche du jeu** donne le **nom de l'arme** pour les variantes d'armes (par exemple « 1922 L'argenté »), « Pick-up » pour le reste.
 - Réglage « Repères sur la mini-carte » dans le menu, **désactivé par défaut**.
 - **Avec VISE (conseillé)** : les repères du jeu prennent les icônes du mod, dans le thème choisi, sur la mini-carte et sur la grande carte. C'est le jeu qui les dessine : elles ne se décalent pas, et le sélecteur de la carte les prend comme les siennes. Réglage « Mini-carte » sur « Repères du jeu (icônes du mod) ». Jusqu'à 40 familles différentes par partie, l'icône du jeu au-delà ; `vise_icons=0` dans le `.ini` garde les icônes du jeu. La petite fiche du jeu sur un repère du mod donne le nom de l'objet (`blip_names=0` : « Pick-up », le texte du jeu).
-- **Ou les icônes du mod** (1.27) : réglage « Mini-carte » sur « Icônes du mod ». Les repères du jeu disparaissent et le mod dessine ses propres icônes, dans le thème choisi, qui tournent et zooment avec la mini-carte. Réglez aussi « Taille de la mini-carte du jeu » comme dans le jeu (Paramètres > Interface > Taille de la mini-carte) : Par défaut ou Grande. **Expérimental** : les icônes suivent le mouvement de la mini-carte quand on tourne la caméra, mais un léger décalage reste possible ; si elles se décalent trop chez vous, repassez sur « Repères du jeu ».
 
 <br clear="right">
 
@@ -288,20 +287,14 @@ Tout se règle dans le menu (`N`, onglet Réglages). Les réglages sont enregist
 | Synchronisation avec le jeu | `game_sync` | `1` (par défaut) / `0` |
 | Son quand un point est collecté | `collect_sound` | `1` (par défaut) / `0` |
 | Prévenir des nouvelles versions | `update_check` | `1` / `0` (par défaut : non, tant que vous n'avez pas accepté) |
-| Mini-carte | `minimap_mode` | `game` (repères du jeu, par défaut), `mod` (icônes du mod), `off` |
+| Mini-carte | `minimap_mode` | `game` (repères du jeu, par défaut), `off` (rien) ; un ancien `mod` est relu comme `game` |
 | Repères sur la mini-carte | `minimap_blips` | `0` (par défaut), `5`, `10`, `20` |
-| Taille de la mini-carte du jeu | `minimap_size` | `normal` (par défaut), `large` |
-| Délai de la mini-carte (déplacement, rotation) | `minimap_delay_ms`, `minimap_turn_delay_ms` | ms ; de 0 à 150 et de -100 à 150 ; `40` et `0` par défaut ; en jeu Ctrl+`[` `]` et Ctrl+Maj+`[` `]` |
-| *(fichier seulement)* mouvement de la mini-carte quand on tourne | `minimap_sway` | décalage pour une rotation à fond, en hauteurs d'écran : `-0.0188 0.007` ; `0 0` le coupe |
-| *(fichier seulement)* place de la flèche du joueur dans le cadre | `minimap_anchor` | de 0 à 1 du cadre : `0.5 0.755` |
-| *(fichier seulement)* cadre de la mini-carte réglé à la main | `minimap_rect_x`, `_y`, `_w`, `_h` | de 0 à 1 de la fenêtre ; absent : calculé d'après `minimap_size` et la hauteur de l'écran |
 | Pâlir les icônes à l'arrêt | `pin_rest` | secondes : `0` (jamais), `0.5`, `1` (par défaut), `2` |
 | *(fichier seulement)* rayon des repères | `minimap_blip_range` | en mètres, `300` par défaut |
 | Taille de l'interface | `ui_scale` | de `0.8` à `1.5`, `1` par défaut |
 | Taille des icônes | `icon_scale` | de `0.5` à `2`, `1` par défaut |
 | Opacité des icônes | `overlay_opacity` | de `0.3` à `1`, `0.94` par défaut |
 | *(fichier seulement)* opacité du menu | `menu_opacity` | de `0.4` à `1`, `0.94` par défaut |
-| *(fichier seulement)* taille des icônes du mod sur la mini-carte | `minimap_icon_scale` | de `0.4` à `2`, `0.78` par défaut |
 | Délai de synchronisation automatique, délai fixe | `auto_sync`, `sync_delay_ms` | `1` / `0` ; ms de -50 à 150, `40` par défaut ; sur la carte `[` `]` |
 | Touches | `menu_key`, `overlay_toggle_key`, `quick_collect_key`, `quick_teleport_key`, `quick_source_key` | `N`, `O`, `C`, `G`, `TAB` par défaut ; `none` pour aucune |
 | Quartiers sur la carte | `show_districts` | `1` (par défaut) / `0` |
@@ -412,7 +405,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 | `Shift` + `U` | Tour: the 10 nearest items (of your filters while playing, of the hovered point's category on the map), one stop after another |
 | R3 + ↓ (controller) | While playing: open or close the controller menu |
 | `Tab` | Switch source (MapGenie, Gamersky, both) |
-| `[` / `]` | Map sync delay (±5 ms); while playing, with Ctrl, the minimap's when it shows the mod's icons. They are the two keys to the right of P, whatever the keyboard calls them |
+| `[` / `]` | Map sync delay (±5 ms). They are the two keys to the right of P, whatever the keyboard calls them |
 
 **To change a key**: menu, Settings tab, Keys section, click the line, then press the new key (Backspace: no key).
 
@@ -444,7 +437,6 @@ If the icons lag behind or run ahead while the map moves, try **Automatic Sync D
 - **Game sync**: the mod asks the game itself what you have found, with no other plugin. What the game reports as found is ticked, with a short sound while you play (can be switched off); the mod never unticks anything.
 - **Minimap blips**: the game itself shows the **5, 10 or 20 nearest uncollected items** on its minimap (within 300 m), with **one icon per family** taken from the game's own icons (pistol for weapons, cash for robberies, padlock for safes, plane for drones and base jumps, diamond for jewelry stores, star for cards, fire for meteorites, camera for WAiNK spots, eyes for street art, heart for flamingos, sunglasses for the Style family (watches, clothes, magazine looks), skull for illegal operations, and more). On the pause map, the game's card shows the **weapon's name** for weapon variants and "Pick-up" for the rest. "Minimap blips" setting in the menu, **off by default**.
 - **With VISE (recommended)**: the game's blips show the mod's own icons, in your theme, on the minimap and on the pause map. The game draws them itself: they don't drift, and the map's cursor picks them like its own. Set "Minimap" to "Game blips (mod icons)". Up to 40 different families per session, the game's icon past that; `vise_icons=0` in the `.ini` keeps the game's icons. The game's own card on one of the mod's blips shows the item's name (`blip_names=0`: "Pick-up", the game's text).
-- **Or the mod's own icons** (1.27): set "Minimap" to "Mod icons". The game's blips go and the mod draws its own icons, in your theme, turning and zooming with the minimap. Also set "Game's minimap size" as in the game (Settings > Interface > Minimap size): Default or Large. **Experimental**: the icons follow the minimap as it moves while the camera turns, but a slight offset can remain; if they drift too much for you, go back to "Game blips".
 
 <p align="center">
   <img src="docs/images/onglet-100-en.webp" alt="The mod's menu: 100% tab, a line chosen, and the 100% filter" width="100%">

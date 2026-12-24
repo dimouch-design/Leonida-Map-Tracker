@@ -10,10 +10,9 @@ namespace lmap {
 // The setup guide: one question per page, each answer applied at once. Opened by itself on a new
 // installation, again from the settings. An installation from before the guide only gets the
 // question about updates, once; one from before 1.29 the minimap's pages, once.
-// Some pages only follow an answer: Filter (create my filter), MinimapSize (the mod's icons),
-// MinimapBlips (the game's blips).
+// Some pages only follow an answer: Filter (create my filter), MinimapBlips (the game's blips).
 enum class SetupStep : int {
-    Language, Markers, Filter, Style, Minimap, MinimapSize, MinimapBlips, Sync, Sound, Updates, Keys, Count
+    Language, Markers, Filter, Style, Minimap, MinimapBlips, Sync, Sound, Updates, Keys, Count
 };
 
 // Answers of the markers page, in the order shown. Create opens the Filter page, skipped otherwise.
@@ -31,7 +30,6 @@ inline SetupPage setupPage(SetupStep step, bool viseFound = false) {
         case SetupStep::Filter: return {"setup.filter.title", "setup.filter.text"};
         case SetupStep::Style: return {"setup.style.title", "setup.style.text"};
         case SetupStep::Minimap: return {"setup.minimap.title", viseFound ? "setup.minimap.text_vise" : "setup.minimap.text"};
-        case SetupStep::MinimapSize: return {"setup.minimap_size.title", "setup.minimap_size.text"};
         case SetupStep::MinimapBlips: return {"setup.minimap_blips.title", "setup.minimap_blips.text"};
         case SetupStep::Sync: return {"setup.sync.title", "setup.sync.text"};
         case SetupStep::Sound: return {"setup.sound.title", "setup.sound.text"};
@@ -158,16 +156,11 @@ inline std::vector<SetupChoice> setupChoices(OverlayAppState& st) {
             break;
         case SetupStep::Minimap: {
             const bool nothing = minimapShowsNothing(st);
-            out = {{tr("setup.minimap.mod"), st.cfg.minimapMode == MinimapMode::Mod},
-                   {tr(st.viseFound ? "setup.minimap.game_vise" : "setup.minimap.game"),
+            out = {{tr(st.viseFound ? "setup.minimap.game_vise" : "setup.minimap.game"),
                     st.cfg.minimapMode == MinimapMode::Game && !nothing},
                    {tr("setup.minimap.none"), nothing}};
             break;
         }
-        case SetupStep::MinimapSize:
-            out = {{tr("ui.minimap_size.normal"), st.cfg.minimapSize == MinimapSize::Normal},
-                   {tr("ui.minimap_size.large"), st.cfg.minimapSize == MinimapSize::Large}};
-            break;
         case SetupStep::MinimapBlips:
             for (int n : {5, 10, 20}) out.push_back({std::to_wstring(n), st.cfg.minimapBlips == n});
             break;
@@ -218,11 +211,8 @@ inline void applySetupChoice(OverlayAppState& st, int index) {
             st.cfg.iconStyle = index;
             break;
         case SetupStep::Minimap:
-            st.cfg.minimapMode = index == 0 ? MinimapMode::Mod : index == 1 ? MinimapMode::Game : MinimapMode::Off;
-            if (index == 1 && st.cfg.minimapBlips == 0) st.cfg.minimapBlips = 5;  // the game's blips: some
-            break;
-        case SetupStep::MinimapSize:
-            st.cfg.minimapSize = index == 0 ? MinimapSize::Normal : MinimapSize::Large;
+            st.cfg.minimapMode = index == 0 ? MinimapMode::Game : MinimapMode::Off;
+            if (index == 0 && st.cfg.minimapBlips == 0) st.cfg.minimapBlips = 5;  // the game's blips: some
             break;
         case SetupStep::MinimapBlips: {
             const int counts[] = {5, 10, 20};
@@ -277,7 +267,6 @@ inline bool setupStepShown(const OverlayAppState& st, int step) {
     if (st.setupMinimapOnly && (s < SetupStep::Minimap || s > SetupStep::MinimapBlips)) return false;
     switch (s) {
         case SetupStep::Filter: return st.setupMarkers == kMarkersCreate;
-        case SetupStep::MinimapSize: return st.cfg.minimapMode == MinimapMode::Mod;
         case SetupStep::MinimapBlips: return st.cfg.minimapMode == MinimapMode::Game && st.cfg.minimapBlips > 0;
         default: return true;
     }

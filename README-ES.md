@@ -109,7 +109,7 @@ Abre el mapa y pulsa `N`. En los ajustes, en «Idioma / Language», elige **Espa
 | `Mayús` + `U` | Recorrido: los 10 objetos más cercanos (en el juego, según tus filtros; en el mapa, de la categoría del punto), parada a parada |
 | R3 + ↓ (mando) | En el juego: abrir o cerrar el menú de mando |
 | `Tab` | Cambiar de fuente (MapGenie, Gamersky, ambas) |
-| `[` / `]` | Mover la sincronización con el mapa 5 ms. En el juego se aplica al minimapa cuando muestra los iconos del mod |
+| `[` / `]` | Mover la sincronización con el mapa 5 ms. |
 
 **Cambiar una tecla:** en el menú, abre los ajustes, haz clic en la línea de la sección «Teclas» y pulsa la nueva tecla. Con la tecla Retroceso quitas la asignación.
 
@@ -142,7 +142,6 @@ Abre el mapa y pulsa `N`. En los ajustes, en «Idioma / Language», elige **Espa
 - **Sincronización con el juego:** lo que el juego da por encontrado se marca, si quieres con un sonido corto. El mod nunca quita una marca.
 - **Iconos en el minimapa:** el juego muestra los **5, 10 o 20 objetos más cercanos que te faltan** en 300 m a la redonda. Al principio está **desactivado**.
 - **Con VISE (recomendado):** los iconos del juego muestran los iconos del mod en tu tema, en el minimapa y en el mapa grande. Los dibuja el propio juego, así que no se desplazan. Pon «Minimapa» en «Juego (iconos mod)». Hasta 40 familias por sesión; `vise_icons=0` en el `.ini` mantiene los iconos del juego. La ficha del juego sobre un icono del mod muestra el nombre del objeto (`blip_names=0`: «Pick-up», el texto del juego).
-- **O los iconos del mod:** pon «Minimapa» en «Mod». Entonces el mod dibuja sus propios iconos en tu tema. Pon también «Tamaño del minimapa del juego» igual que en el juego. Es **experimental**: si los iconos se desplazan demasiado, vuelve a «Juego».
 
 <p align="center">
   <img src="docs/images/mini-carte.webp" alt="Minimapa del juego con los iconos del mod bajo VISE" width="460">
