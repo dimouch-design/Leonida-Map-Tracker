@@ -388,6 +388,24 @@ void UiRenderer::renderDistrictNames(ID2D1DeviceContext* dc, OverlayAppState& st
     }
 }
 
+static bool projectMapPin(const OverlayAppState& st, const Dataset& ds, int i, float margin, ProjectedPin& pin) {
+    const auto& m = ds.markers[i];
+    if ((m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) || !st.data.inDistrict(m)) return false;
+    pin.collected = m.collectedCached;
+    if (st.hidingCollected() && pin.collected) return false;
+
+    double wx = 0, wy = 0;
+    st.markerWorldPos(m, wx, wy);
+    if (!st.nativeMap.projectWorldToDip(wx, wy, st.viewW, st.viewH, pin.sx, pin.sy)) return false;
+    if (pin.sx < -margin || pin.sx > st.viewW + margin || pin.sy < -margin || pin.sy > st.viewH + margin) return false;
+
+    pin.ref = {ds.source, i};
+    // The game can reject or defer a pin. Do not let an invisible
+    // marker intercept a click while we wait for publication.
+    if (st.nativeOnly() && !st.gamePinIds.contains(std::hash<std::string>{}(m.progressKey))) return false;
+    return true;
+}
+
 template<class Draw>
 static void projectMapPins(OverlayAppState& st, std::vector<int>& candidates, Draw draw) {
     // Safe margin so icons don't overlap the game's very top/bottom edge HUD bars unnecessarily
@@ -422,30 +440,24 @@ static void projectMapPins(OverlayAppState& st, std::vector<int>& candidates, Dr
             for (int i = 0; i < static_cast<int>(ds.markers.size()); ++i) candidates.push_back(i);
         }
         for (int i : candidates) {
+            ProjectedPin pin;
+            if (!projectMapPin(st, ds, i, margin, pin)) continue;
+            if (!st.mapMask.contains(pin.sx, pin.sy)) st.visiblePins.push_back(pin);
+
             const auto& m = ds.markers[i];
-            if ((m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) || !st.data.inDistrict(m)) continue;
-            bool coll = m.collectedCached;
-            if (st.hidingCollected() && coll) continue;
-
-            double wx = 0, wy = 0;
-            st.markerWorldPos(m, wx, wy);
-            float sx = 0, sy = 0;
-            if (!st.nativeMap.projectWorldToDip(wx, wy, st.viewW, st.viewH, sx, sy)) continue;
-            if (sx < -margin || sx > st.viewW + margin || sy < -margin || sy > st.viewH + margin) continue;
-
-            MarkerRef ref{ds.source, i};
-            // The game can reject or defer a pin. Do not let an invisible
-            // marker intercept a click while we wait for publication.
-            if (st.nativeOnly() && !st.gamePinIds.contains(std::hash<std::string>{}(m.progressKey))) continue;
-            if (!st.mapMask.contains(sx, sy)) st.visiblePins.push_back({ref, sx, sy, coll});
-
             if (st.underGameBlip(m)) continue;  // the game owns both the pin and its search area
-            draw(ds, m, ref, sx, sy, coll);
+            draw(ds, m, pin.ref, pin.sx, pin.sy, pin.collected);
         }
     };
 
     if (st.cfg.source == MapSource::Gamersky || st.cfg.source == MapSource::Both) projectDataset(st.data.gamersky);
     if (st.cfg.source == MapSource::MapGenie || st.cfg.source == MapSource::Both) projectDataset(st.data.mapgenie);
+}
+
+bool UiRenderer::hitViewMatches(const NativeMapSnapshot& cam, float w, float h) const {
+    return m_hitW == w && m_hitH == h && m_hitCamera.zPlane == cam.zPlane &&
+           m_hitCamera.vpW == cam.vpW && m_hitCamera.vpH == cam.vpH &&
+           m_hitCamera.fullComposite.equals(cam.fullComposite);
 }
 
 // Hit testing must track a native pan or zoom even if the overlay itself
@@ -457,9 +469,7 @@ void UiRenderer::updateLiveHits(OverlayAppState& st, float w, float h, bool forc
     const auto& cam = st.nativeMap;
     if (!force && m_haveHits && !st.menuOpen && !st.mapMaskChanged &&
         m_hitRevision == st.gameBlipRevision && m_hitProgress == st.data.collectionRevision &&
-        m_hitW == w && m_hitH == h && m_hitCamera.zPlane == cam.zPlane &&
-        m_hitCamera.vpW == cam.vpW && m_hitCamera.vpH == cam.vpH &&
-        m_hitCamera.fullComposite.equals(cam.fullComposite) && m_hitSource == st.cfg.source &&
+        hitViewMatches(cam, w, h) && m_hitSource == st.cfg.source &&
         m_hitDistrict == st.data.districtFilter && m_hitHide == st.hidingCollected() &&
         m_hitX == st.cfg.offsetWx && m_hitY == st.cfg.offsetWy) return;
     st.visiblePins.clear();

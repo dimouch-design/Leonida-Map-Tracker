@@ -26,6 +26,7 @@ public:
     void setBackdrop(float alpha) { m_backdrop = alpha; }
 
 private:
+    bool hitViewMatches(const NativeMapSnapshot& cam, float w, float h) const;
     void renderDistrictNames(ID2D1DeviceContext* dc, OverlayAppState& st);
     void renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                              const PlayerTelemetry& tel);

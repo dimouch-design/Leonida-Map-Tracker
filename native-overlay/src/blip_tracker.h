@@ -71,32 +71,51 @@ class BlipTracker {
         }
     }
 
+#ifdef _WIN32
+    // Called inside confirmMovedPin's exception guard. A missing pool or
+    // interrupted publication is not positive evidence of handle reuse.
+    static bool slotReused(const LiveMapPool& pool, uint32_t id, const Entry& e) {
+        const auto i = id >> 8;
+        if (!pool.address || *pool.address != pool.pool || i >= pool.count ||
+            *reinterpret_cast<uint8_t* const volatile*>(pool.pool) != pool.slots ||
+            *reinterpret_cast<const uint32_t* const volatile*>(pool.pool + 0x28) != pool.flags) return false;
+        const auto flags = static_cast<const volatile uint32_t*>(pool.flags)[i];
+        if ((flags >> 31) || (pool.mask & ~flags)) return false;
+        const auto* p = pool.slots + i * LiveMapPool::stride;
+        const auto style = *reinterpret_cast<const volatile uint32_t*>(p + 0x88);
+        return (flags >> 24) != (id & 255) || (style != e.live.style && pool.owned(id, style));
+    }
+#endif
+
     // Either XY is plausible after a display edit, but only for the same
     // published pin. The cached pool may have gone away since present().
     bool confirmMovedPin(Handle& h, const Entry& e) {
         if (e.displayX == e.addX && e.displayY == e.addY) return true;
 #ifdef _WIN32
         const auto id = static_cast<uint32_t>(h.id);
-        const auto i = id >> 8;
         const auto& pool = lastPool;
         __try {
             if (auto* p = pool.owned(id, e.live.style)) {
                 return reinterpret_cast<uintptr_t>(p) == e.live.slot &&
                        e.live.knownXY(LiveMapPin::load(p + 0xD0), e.displayX, e.displayY);
             }
-            // Only abandon a reservation on positive evidence of reuse.
-            // A missing pool or interrupted publication gets another tick.
-            if (!pool.address || *pool.address != pool.pool || i >= pool.count ||
-                *reinterpret_cast<uint8_t* const volatile*>(pool.pool) != pool.slots ||
-                *reinterpret_cast<const uint32_t* const volatile*>(pool.pool + 0x28) != pool.flags) return false;
-            const auto flags = static_cast<const volatile uint32_t*>(pool.flags)[i];
-            if ((flags >> 31) || (pool.mask & ~flags)) return false;
-            const auto* p = pool.slots + i * LiveMapPool::stride;
-            const auto style = *reinterpret_cast<const volatile uint32_t*>(p + 0x88);
-            if ((flags >> 24) != (id & 255) || (style != e.live.style && pool.owned(id, style)))
-                release(h);
+            if (slotReused(pool, id, e)) release(h);
         } __except (EXCEPTION_EXECUTE_HANDLER) {}
 #endif
+        return false;
+    }
+
+    bool locateAtOrigin(Handle& h, const Entry& e, uint64_t id) {
+        if (vh::invoke<bool>(vh::natives::ID_DOES_BLIP_EXIST, id)) {
+            h.missed = false;
+            // A failed coordinate call may also return the origin. Keep
+            // a known live pin until its position can be verified.
+            return e.addX == 0 && e.addY == 0 && confirmMovedPin(h, e);
+        }
+        // ViceHook also returns zeros on a failed native call. Confirm
+        // absence on a second tick before releasing the marker slot.
+        if (h.missed) release(h);
+        h.missed = true;
         return false;
     }
 
@@ -110,19 +129,7 @@ class BlipTracker {
             h.missed = false;
             return false;
         }
-        if (pos.x == 0 && pos.y == 0 && pos.z == 0) {
-            if (vh::invoke<bool>(vh::natives::ID_DOES_BLIP_EXIST, id)) {
-                h.missed = false;
-                // A failed coordinate call may also return the origin. Keep
-                // a known live pin until its position can be verified.
-                return e.addX == 0 && e.addY == 0 && confirmMovedPin(h, e);
-            }
-            // ViceHook also returns zeros on a failed native call. Confirm
-            // absence on a second tick before releasing the marker slot.
-            if (h.missed) release(h);
-            h.missed = true;
-            return false;
-        }
+        if (pos.x == 0 && pos.y == 0 && pos.z == 0) return locateAtOrigin(h, e, id);
         h.missed = false;
         const auto matches = [&](float x, float y) {
             return std::abs(pos.x - x) <= 1.0f && std::abs(pos.y - y) <= 1.0f;
@@ -191,11 +198,7 @@ public:
         for (auto& e : entries) {
             if (!e.pin.id || !e.live.style) continue;
             const bool done = collected.contains(e.marker);
-            auto selected = view;
-            if (e.leaving || (view.visible && filtered && !filtered->contains(e.marker))) selected.visible = false;
-            const bool nearby = !e.leaving && !view.visible && nearest.contains(e.marker);
-            if (e.live.update(pool, e.pin.id, e.displayX, e.displayY, selected, done, nearby,
-                              counts && !counts->firstMiss ? &counts->firstMiss : nullptr)) {
+            if (presentPin(e, pool, view, done, nearest, counts, filtered)) {
                 ++updated;
                 if (counts && e.live.current) {
                     ++counts->visible;
@@ -220,8 +223,7 @@ public:
         DisplayCounts counts;
         const auto changed = present(pool, view, skipped, bridge.liveCollected, bridge.liveNearest, &counts,
                                      &bridge.liveFiltered);
-        if ((changed || skipped) && (!skipped || !bridge.liveRetryMs) &&
-            (view.fade == 0 || view.fade == 3) && now >= nextViewLog) {
+        if (shouldLogView(bridge, view, changed, skipped, now)) {
             vh::log("World map: full %s, nearest %zu, visible %zu, checked IDs %zu, alternate IDs %zu, fade %d, skipped %zu, sheet %d%s%s",
                     view.visible ? "on" : "off", bridge.liveNearest.size(), counts.visible, counts.checks,
                     counts.alternate, view.fade, skipped, view.atlas,
@@ -327,8 +329,25 @@ public:
     }
 
     bool empty() const { return entries.empty(); }
+
 private:
     uint64_t nextViewLog = 0;
+
+    static bool presentPin(Entry& e, const LiveMapPool& pool, const MapPinView& view, bool done,
+                           const std::unordered_set<uint64_t>& nearest, DisplayCounts* counts,
+                           const std::unordered_set<uint64_t>* filtered) {
+        auto selected = view;
+        if (e.leaving || (view.visible && filtered && !filtered->contains(e.marker))) selected.visible = false;
+        const bool nearby = !e.leaving && !view.visible && nearest.contains(e.marker);
+        return e.live.update(pool, e.pin.id, e.displayX, e.displayY, selected, done, nearby,
+                             counts && !counts->firstMiss ? &counts->firstMiss : nullptr);
+    }
+
+    bool shouldLogView(const SharedBridge& bridge, const MapPinView& view, size_t changed,
+                       size_t skipped, uint64_t now) const {
+        return (changed || skipped) && (!skipped || !bridge.liveRetryMs) &&
+               (view.fade == 0 || view.fade == 3) && now >= nextViewLog;
+    }
 };
 
 }  // namespace lmap

@@ -17,30 +17,35 @@ struct PauseRail {
     // Sample the filter panel only. A 4x4 reference cell becomes one BGRX
     // pixel. Never infer a larger panel from a single dark icon or map tile.
     static constexpr int step = 4, top = 108, width = 156, height = 213;
-    static PauseRail detect(const uint32_t* pixels) {
-        PauseRail rail;
-        if (!pixels) return rail;
-        const auto ink = [&](int x, int y) {
-            const uint32_t p = pixels[y * width + x];
-            const int r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
-            return r >= 26 && r <= 82 && std::abs(r - g) <= 19 &&
-                   b - r >= 3 && b - r <= 27 && b >= g && b <= 97;
-        };
-        // Anchor at the category rail. Its coloured stripe, white icons and
-        // selected row interrupt the dark fill, so tolerate short gaps.
+    static bool ink(uint32_t p) {
+        const int r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+        return r >= 26 && r <= 82 && std::abs(r - g) <= 19 &&
+               b - r >= 3 && b - r <= 27 && b >= g && b <= 97;
+    }
+
+    // Anchor at the category rail. Its coloured stripe, white icons and
+    // selected row interrupt the dark fill, so tolerate short gaps.
+    static int lastRailRow(const uint32_t* pixels) {
         int last = -1, rows = 0;
         for (int y = 0; y < height && y - last <= 15; ++y) {
             int votes = 0;
-            for (int x = 2; x < 19; ++x) votes += ink(x, y);
+            for (int x = 2; x < 19; ++x) votes += ink(pixels[y * width + x]);
             if (votes >= 8) {
                 last = y;
                 ++rows;
             }
         }
-        if (rows < 68) return rail;
+        return rows < 68 ? -1 : last;
+    }
+
+    static PauseRail detect(const uint32_t* pixels) {
+        PauseRail rail;
+        if (!pixels) return rail;
+        const int last = lastRailRow(pixels);
+        if (last < 0) return rail;
         const auto column = [&](int x) {
             int votes = 0;
-            for (int y = 0; y <= last; ++y) votes += ink(x, y);
+            for (int y = 0; y <= last; ++y) votes += ink(pixels[y * width + x]);
             return votes * 5 >= (last + 1) * 3;
         };
         int edge = 0, filled = 0;

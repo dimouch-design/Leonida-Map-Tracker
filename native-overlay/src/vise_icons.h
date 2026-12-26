@@ -110,37 +110,8 @@ public:
             slot.used = ++m_clock;
             return slot.style;
         }
-        const auto free = [&](int i) {
-            const auto& slot = m_slots[i];
-            return !slot.art && (!slot.style || !inUse(slot.style));
-        };
-        const auto oldestFree = [&] {
-            int best = -1;
-            for (int i = 0; i < namesUsed(); ++i)
-                if (free(i) && (best < 0 || m_slots[i].used < m_slots[best].used)) best = i;
-            return best;
-        };
-        if (old >= 0 && free(old)) return put(old, name, icon, scale) == VISE_OK ? m_slots[old].style : 0;
-        if (m_pictures >= kMaxPictures) {
-            m_lastError = "all the pictures the mod may make are made";
-            return 0;
-        }
-        if (namesUsed() < kMaxNames) {
-            m_slots.emplace_back();
-            const int fresh = namesUsed() - 1;
-            const vise_status_t made = put(fresh, name, icon, scale);
-            if (made == VISE_OK) return m_slots[fresh].style;
-            m_slots.pop_back();
-            // The other mods took VISE's last names: on with those the mod has
-            if (made != VISE_ERR_OUT_OF_MEMORY || oldestFree() < 0) return 0;
-            m_refused.erase(name);
-        }
-        const int slot = oldestFree();
-        if (slot < 0) {
-            m_lastError = "every name is on a blip";
-            return 0;
-        }
-        return put(slot, name, icon, scale) == VISE_OK ? m_slots[slot].style : 0;
+        if (old >= 0 && slotFree(old, inUse)) return put(old, name, icon, scale) == VISE_OK ? m_slots[old].style : 0;
+        return allocateStyle(name, icon, scale, inUse);
     }
 
     uint32_t styleFor(const std::string& name, const IconPixels& icon) {
@@ -185,24 +156,8 @@ public:
         const int index = order[job.step / sheets];
         const auto& cell = job.family->cells[atlas];
         const auto pixels = cell ? PinArt::make(*cell, index) : IconPixels{};
-        uint32_t key = 0, revision = 0;
-        const void* record = nullptr;
-        vise_gameui_map_sprite_v1 desc{};
-        desc.size = sizeof(desc);
-        desc.name = job.name.c_str();
-        desc.shape = VISE_GAMEUI_MAP_SPRITE_FRAME_NONE;
-        desc.rgba = pixels.rgba.data();
-        desc.width = static_cast<uint32_t>(pixels.width);
-        desc.height = static_cast<uint32_t>(pixels.height);
-        desc.out_revision = &revision;
-        m_registration = pixels.rgba.empty() ? VISE_ERR_INVALID_ARG : m_variant(&desc, &key, &record);
-        if (m_registration == VISE_OK && (!key || !record || !revision)) m_registration = VISE_ERR_INVALID_ARG;
-        const bool ok = m_registration == VISE_OK;
-        if (ok) {
-            job.art->pictureFor(atlas, index) = {reinterpret_cast<uintptr_t>(record), revision, key};
-            ++m_created;
-            m_failures = 0;
-        } else if (m_registration == VISE_ERR_OUT_OF_MEMORY || (!pixels.rgba.empty() && ++m_failures >= 6)) {
+        const bool ok = registerPicture(job, atlas, index, pixels);
+        if (!ok && (m_registration == VISE_ERR_OUT_OF_MEMORY || (!pixels.rgba.empty() && ++m_failures >= 6))) {
             m_limited = true;
             m_jobs.clear();
             return false;
@@ -246,6 +201,64 @@ private:
         std::string name;
         int step = 1, tries = 0;
     };
+
+    bool registerPicture(const Job& job, int atlas, int index, const IconPixels& pixels) {
+        uint32_t key = 0, revision = 0;
+        const void* record = nullptr;
+        vise_gameui_map_sprite_v1 desc{};
+        desc.size = sizeof(desc);
+        desc.name = job.name.c_str();
+        desc.shape = VISE_GAMEUI_MAP_SPRITE_FRAME_NONE;
+        desc.rgba = pixels.rgba.data();
+        desc.width = static_cast<uint32_t>(pixels.width);
+        desc.height = static_cast<uint32_t>(pixels.height);
+        desc.out_revision = &revision;
+        m_registration = pixels.rgba.empty() ? VISE_ERR_INVALID_ARG : m_variant(&desc, &key, &record);
+        if (m_registration == VISE_OK && (!key || !record || !revision)) m_registration = VISE_ERR_INVALID_ARG;
+        if (m_registration != VISE_OK) return false;
+        job.art->pictureFor(atlas, index) = {reinterpret_cast<uintptr_t>(record), revision, key};
+        ++m_created;
+        m_failures = 0;
+        return true;
+    }
+
+    template <class InUse>
+    bool slotFree(int i, InUse& inUse) const {
+        const auto& slot = m_slots[i];
+        return !slot.art && (!slot.style || !inUse(slot.style));
+    }
+
+    template <class InUse>
+    int oldestFree(InUse& inUse) const {
+        int best = -1;
+        for (int i = 0; i < namesUsed(); ++i)
+            if (slotFree(i, inUse) && (best < 0 || m_slots[i].used < m_slots[best].used)) best = i;
+        return best;
+    }
+
+    template <class InUse>
+    uint32_t allocateStyle(const std::string& name, const IconPixels& icon, float scale, InUse& inUse) {
+        if (m_pictures >= kMaxPictures) {
+            m_lastError = "all the pictures the mod may make are made";
+            return 0;
+        }
+        if (namesUsed() < kMaxNames) {
+            m_slots.emplace_back();
+            const int fresh = namesUsed() - 1;
+            const vise_status_t made = put(fresh, name, icon, scale);
+            if (made == VISE_OK) return m_slots[fresh].style;
+            m_slots.pop_back();
+            // The other mods took VISE's last names: on with those the mod has
+            if (made != VISE_ERR_OUT_OF_MEMORY || oldestFree(inUse) < 0) return 0;
+            m_refused.erase(name);
+        }
+        const int slot = oldestFree(inUse);
+        if (slot < 0) {
+            m_lastError = "every name is on a blip";
+            return 0;
+        }
+        return put(slot, name, icon, scale) == VISE_OK ? m_slots[slot].style : 0;
+    }
 
     void empty(Slot& s) {
         if (s.style) m_api.map_style_remove(m_api.ctx, s.style);

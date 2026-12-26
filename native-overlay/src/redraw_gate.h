@@ -19,9 +19,7 @@ public:
     static constexpr double kMovingSec = 0.05;
 
     bool needed(double nowSec, const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
-        // While playing too only what changes is drawn: the minimap keeps the window shown (#10)
-        const bool live = st.menuOpen || st.padMenuOpen || st.pinnedMarker.valid() || st.toastTimer > 0.0 ||
-                          st.cfg.cursorProbe > 0 || (st.liveWorld && st.mapPadHolding != 0);
+        const bool live = needsLiveRedraw(st);
         Picture now = live ? Picture{} : picture(st, tel, viewW, viewH);
         // The picture below lists everything the still map draws (pins, banner,
         // tracker, detail card): while it is unchanged the screen already shows
@@ -40,6 +38,12 @@ public:
     void reset() { m_valid = false; }
 
 private:
+    static bool needsLiveRedraw(const OverlayAppState& st) {
+        // While playing too only what changes is drawn: the minimap keeps the window shown (#10)
+        return st.menuOpen || st.padMenuOpen || st.pinnedMarker.valid() || st.toastTimer > 0.0 ||
+               st.cfg.cursorProbe > 0 || (st.liveWorld && st.mapPadHolding != 0);
+    }
+
     struct Picture {
         Mat4Col camera{};
         float zPlane = 0.0f, vpW = 0.0f, vpH = 0.0f;
@@ -98,8 +102,7 @@ private:
         return still == m_last;
     }
 
-    static Picture picture(const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
-        Picture p;
+    static void captureMapView(Picture& p, const OverlayAppState& st) {
         // Native pins move and fade without a Direct2D present. Their hit
         // list is projected independently, and only its count enters the banner.
         p.liveMap = st.nativeOnly() && st.nativeMap.active;
@@ -115,6 +118,11 @@ private:
             p.camZoom = st.nativeMap.camZoom;
         }
         p.inInterior = st.nativeMap.inInterior;
+    }
+
+    static Picture picture(const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
+        Picture p;
+        captureMapView(p, st);
         p.viewW = viewW;
         p.viewH = viewH;
         p.hovered = st.hoveredMarker;

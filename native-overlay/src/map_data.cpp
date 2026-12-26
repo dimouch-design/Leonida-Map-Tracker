@@ -932,6 +932,30 @@ void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double 
     selectBlips(activeSource, wx, wy, maxDist, maxCount, out, false);
 }
 
+template <class Append>
+static void visitBlipCandidates(const Dataset& ds, double wx, double wy, double maxDist,
+                                std::vector<int>& candidates, const Append& append) {
+    if (maxDist == std::numeric_limits<double>::infinity()) {
+        // No spatial culling for the world map. Never convert infinite bounds to grid indices.
+        for (const Marker& m : ds.markers) append(m);
+    } else {
+        ds.queryWorldRect(wx - maxDist, wy - maxDist, wx + maxDist, wy + maxDist, candidates);
+        for (int idx : candidates) append(ds.markers[idx]);
+    }
+}
+
+static void keepNearestBlips(std::vector<MapDataStore::NearbyMarker>& out, size_t maxCount) {
+    const auto nearer = [](const MapDataStore::NearbyMarker& a, const MapDataStore::NearbyMarker& b) {
+        if (a.collected != b.collected) return !a.collected;
+        return a.dist != b.dist ? a.dist < b.dist : a.progressKey < b.progressKey;
+    };
+    if (out.size() > maxCount) {
+        std::nth_element(out.begin(), out.begin() + static_cast<std::ptrdiff_t>(maxCount), out.end(), nearer);
+        out.resize(maxCount);
+    }
+    std::sort(out.begin(), out.end(), nearer);
+}
+
 void MapDataStore::selectBlips(MapSource activeSource, double wx, double wy, double maxDist,
                               size_t maxCount, std::vector<NearbyMarker>& out, bool includeCollected) const {
     out.clear();
@@ -950,23 +974,9 @@ void MapDataStore::selectBlips(MapSource activeSource, double wx, double wy, dou
                 ? &ds->groups[cat.groupIndex] : nullptr;
             out.push_back({m.progressKey, sx, sy, dist, &cat, group, vague(m), wideToUtf8(m.displayTitle()), m.collectedCached});
         };
-        if (maxDist == std::numeric_limits<double>::infinity()) {
-            // No spatial culling for the world map. Never convert infinite bounds to grid indices.
-            for (const Marker& m : ds->markers) append(m);
-        } else {
-            ds->queryWorldRect(wx - maxDist, wy - maxDist, wx + maxDist, wy + maxDist, candidates);
-            for (int idx : candidates) append(ds->markers[idx]);
-        }
+        visitBlipCandidates(*ds, wx, wy, maxDist, candidates, append);
     }
-    const auto nearer = [](const NearbyMarker& a, const NearbyMarker& b) {
-        if (a.collected != b.collected) return !a.collected;
-        return a.dist != b.dist ? a.dist < b.dist : a.progressKey < b.progressKey;
-    };
-    if (out.size() > maxCount) {
-        std::nth_element(out.begin(), out.begin() + static_cast<std::ptrdiff_t>(maxCount), out.end(), nearer);
-        out.resize(maxCount);
-    }
-    std::sort(out.begin(), out.end(), nearer);
+    keepNearestBlips(out, maxCount);
 }
 
 MarkerRef MapDataStore::nearestUncollectedRef(MapSource activeSource, double wx, double wy, MapSource onlySource,

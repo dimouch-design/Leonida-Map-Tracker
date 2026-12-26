@@ -33,15 +33,21 @@ struct FindGameCtx {
     LONG bestArea = 0;
 };
 
+#ifdef _WIN32
+static bool canSamplePauseRail(HWND game, RECT& cr) {
+    DWORD pid = 0;
+    return game && GetForegroundWindow() == game && GetWindowThreadProcessId(game, &pid) &&
+           pid == GetCurrentProcessId() && GetClientRect(game, &cr) && cr.bottom >= 270;
+}
+#endif
+
 // The pause-map camera does not report the filter list's width. Inspect only
 // the left edge of our foreground game client while that map is open. No
 // desktop DC, layered windows, retained frames or disk capture.
 static PauseRail samplePauseRail(HWND game) {
 #ifdef _WIN32
-    DWORD pid = 0;
     RECT cr{};
-    if (!game || GetForegroundWindow() != game || !GetWindowThreadProcessId(game, &pid) ||
-        pid != GetCurrentProcessId() || !GetClientRect(game, &cr) || cr.bottom < 270) return {};
+    if (!canSamplePauseRail(game, cr)) return {};
     constexpr int w = PauseRail::width, h = PauseRail::height;
     const int sw = MulDiv(cr.bottom, w * PauseRail::step, 1080);
     const int sh = MulDiv(cr.bottom, h * PauseRail::step, 1080);

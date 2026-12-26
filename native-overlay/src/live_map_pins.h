@@ -63,11 +63,15 @@ struct LiveMapPool {
         return {};
     }
 
+    bool stillCurrent() const {
+        return address && *address == pool &&
+               *reinterpret_cast<uint8_t* const volatile*>(pool) == slots &&
+               *reinterpret_cast<const uint32_t* const volatile*>(pool + 0x28) == flags;
+    }
+
     uint8_t* owned(uint32_t handle, uint32_t style) const {
         const uint32_t i = handle >> 8;
-        if (!handle || !style || i >= count || !address || *address != pool ||
-            *reinterpret_cast<uint8_t* const volatile*>(pool) != slots ||
-            *reinterpret_cast<const uint32_t* const volatile*>(pool + 0x28) != flags) return nullptr;
+        if (!handle || !style || i >= count || !stillCurrent()) return nullptr;
         const uint32_t f = static_cast<const volatile uint32_t*>(flags)[i];
         if ((mask & ~f) || (f >> 31) || (f >> 24) != (handle & 255)) return nullptr;
         auto* p = slots + stride * i;
@@ -151,90 +155,135 @@ struct LiveMapPin {
         return actual == bits(x, y) || (slot && actual == registeredXY);
     }
 
+    bool validView(const MapPinView& view) const {
+        return style && std::isfinite(view.dx) && std::isfinite(view.dy) &&
+               std::abs(view.dx) <= 500 && std::abs(view.dy) <= 500 && view.scale > 0 && view.scale <= 4;
+    }
+
+    struct Display {
+        uintptr_t picture;
+        uint32_t key;
+        Bits scales;
+    };
+
+    // Both fields identify the same image. Never substitute another theme
+    // or leak a collected marker onto the radar if a variant is missing.
+    bool selectPicture(const MapPinView& view, bool done, bool verified, Display& next, bool& checked) const {
+        if (!verified || view.atlas >= IconFamily::sheets) return false;
+        const int index = 2 * std::clamp(view.fade, 0, 3) + int(done);
+        if (view.atlas == art->initial && !index) return true;
+        const auto& choice = art->pictureFor(view.atlas, index);
+        if (!choice.revision || !matches(choice.record, choice.key)) return false;
+        next.picture = choice.record;
+        next.key = choice.key;
+        checked = done;
+        return true;
+    }
+
+    // A single handle can belong to both layers. The radar always shows
+    // the uncollected selection, even when the pause overlay is disabled.
+    static bool visibleOnEitherMap(const MapPinView& view, bool done, bool nearest) {
+        return done ? (view.visible && view.showCollected) : (view.visible || nearest);
+    }
+
+    bool hasValidArt() const {
+        return art && art->baseKey == originalKey && originalKey - 0x4D535052u < 64 &&
+               validBase(originalSprite, art->pictures[0].revision);
+    }
+
+    bool prepareDisplay(MapPinView view, bool done, bool nearest, Display& next, const char** why) const {
+        const auto size = std::bit_cast<Pair>(original);
+        const bool full = view.visible;
+        if (!full) view.fade = 0;
+        view.visible = visibleOnEitherMap(view, done, nearest);
+        next.picture = originalSprite;
+        next.key = originalKey;
+        bool checked = false;
+        const bool verified = hasValidArt();
+        if (why) *why = "art";
+        if (sprite != originalSprite && !verified) return false;
+        if (view.visible && full && view.useOverlayAlpha) {
+            view.visible = false;
+        } else if (view.visible && view.atlas >= 0) {
+            view.visible = selectPicture(view, done, verified, next, checked);
+        }
+        const float ratio = view.scale / requested * (done && !checked ? .65f : 1.f);
+        next.scales = view.visible ? bits(size.a * ratio, size.b * ratio) : bits(0, 0);
+        return true;
+    }
+
+    // Called within applyDisplay's exception guard. Recheck ownership around
+    // writes because the game may recycle a handle between operations.
+    uint8_t* checkedSlot(const LiveMapPool& pool, int handle, const char** why) const {
+        if (why) *why = "ownership";
+        auto* p = pool.owned(handle, style);
+        if (!p || reinterpret_cast<uintptr_t>(p) != slot) return nullptr;
+        if (why) *why = "image";
+        if (*reinterpret_cast<const uintptr_t*>(p + 0xE0) != sprite ||
+            *reinterpret_cast<const uint32_t*>(p + 0x100) != imageKey) return nullptr;
+        if (why) *why = "scale";
+        if (load(p + 0xE8) != current) return nullptr;
+        return p;
+    }
+
+    bool updatePicture(const LiveMapPool& pool, int handle, uint8_t* p, Bits xy, const Display& next) {
+        // The game stores both the image ID (+100) and the resolved
+        // picture (+E0). Changing just the latter leaves the old ID live.
+        if (sprite == next.picture && next.key == imageKey) return true;
+        auto* key = reinterpret_cast<volatile LONG*>(p + 0x100);
+        if (pool.owned(handle, style) != p || load(p + 0xD0) != xy ||
+            !replace(p + 0xE0, static_cast<Bits>(sprite), static_cast<Bits>(next.picture))) return false;
+        if (pool.owned(handle, style) != p) return false;
+        if (uint32_t(InterlockedCompareExchange(key, LONG(next.key), LONG(imageKey))) != imageKey) {
+            if (pool.owned(handle, style) == p)
+                replace(p + 0xE0, static_cast<Bits>(next.picture), static_cast<Bits>(sprite));
+            return false;
+        }
+        sprite = next.picture;
+        imageKey = next.key;
+        return true;
+    }
+
+    bool updateScales(const LiveMapPool& pool, int handle, uint8_t* p, Bits xy, Bits next) {
+        if (pool.owned(handle, style) != p || load(p + 0xD0) != xy ||
+            *reinterpret_cast<const uintptr_t*>(p + 0xE0) != sprite ||
+            *reinterpret_cast<const uint32_t*>(p + 0x100) != imageKey || !replace(p + 0xE8, current, next)) return false;
+        current = next;
+        return true;
+    }
+
+    bool applyDisplay(const LiveMapPool& pool, int handle, float& x, float& y, float nx, float ny,
+                      const Display& next, const char** why) {
+        __try {
+            auto* p = checkedSlot(pool, handle, why);
+            if (!p) return false;
+            if (why) *why = "position";
+            const auto prior = load(p + 0xD0);
+            const auto xy = bits(nx, ny);
+            if (!knownXY(prior, x, y) || !replace(p + 0xD0, prior, xy)) return false;
+            if (why) *why = "concurrent edit";
+            // Keep the tracker in sync even if a separate scale change was rejected.
+            x = nx;
+            y = ny;
+            if (!updatePicture(pool, handle, p, xy, next)) return false;
+            if (!updateScales(pool, handle, p, xy, next.scales)) return false;
+            if (why) *why = nullptr;
+            return true;
+        } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    }
+
     bool update(const LiveMapPool& pool, int handle, float& x, float& y, MapPinView view,
                 bool done = false, bool nearest = false, const char** why = nullptr) {
         if (why) *why = "view";
-        if (!style || !std::isfinite(view.dx) || !std::isfinite(view.dy) ||
-            std::abs(view.dx) > 500 || std::abs(view.dy) > 500 || !(view.scale > 0 && view.scale <= 4)) return false;
+        if (!validView(view)) return false;
         // ADD can return before the entry is published. Only retry the exact
         // original registration, never rebind a previously accepted pin.
         if (why) *why = "publication";
         if (!slot && !bind(pool, handle, style, x, y, baseX, baseY, requested)) return false;
         const float nx = static_cast<float>(baseX + view.dx), ny = static_cast<float>(baseY + view.dy);
-        const auto size = std::bit_cast<Pair>(original);
-        // A single handle can belong to both layers. The radar always shows
-        // the uncollected selection, even when the pause overlay is disabled.
-        const bool full = view.visible;
-        if (!full) view.fade = 0;
-        view.visible = done ? (view.visible && view.showCollected) : (view.visible || nearest);
-        uintptr_t picture = originalSprite;
-        auto desiredKey = originalKey;
-        bool checked = false;
-        const bool verified = art && art->baseKey == originalKey && originalKey - 0x4D535052u < 64 &&
-                              validBase(originalSprite, art->pictures[0].revision);
-        if (why) *why = "art";
-        if (sprite != originalSprite && !verified) return false;
-        // Switch both fields together. A missing image must never show the
-        // wrong theme or leak a collected marker onto the radar.
-        if (view.visible && full && view.useOverlayAlpha) {
-            view.visible = false;
-        } else if (view.visible && view.atlas >= 0) {
-            if (!verified || view.atlas >= IconFamily::sheets) {
-                view.visible = false;
-            } else {
-                const int index = 2 * std::clamp(view.fade, 0, 3) + int(done);
-                if (view.atlas != art->initial || index) {
-                    const auto& choice = art->pictureFor(view.atlas, index);
-                    if (choice.revision && matches(choice.record, choice.key)) {
-                        picture = choice.record;
-                        desiredKey = choice.key;
-                        checked = done;
-                    } else {
-                        view.visible = false;
-                    }
-                }
-            }
-        }
-        const float ratio = view.scale / requested * (done && !checked ? .65f : 1.f);
-        const Bits next = view.visible ? bits(size.a * ratio, size.b * ratio) : bits(0, 0);
-        __try {
-            if (why) *why = "ownership";
-            auto* p = pool.owned(handle, style);
-            if (!p || reinterpret_cast<uintptr_t>(p) != slot) return false;
-            if (why) *why = "image";
-            if (*reinterpret_cast<const uintptr_t*>(p + 0xE0) != sprite ||
-                *reinterpret_cast<const uint32_t*>(p + 0x100) != imageKey) return false;
-            if (why) *why = "scale";
-            if (load(p + 0xE8) != current) return false;
-            if (why) *why = "position";
-            const auto prior = load(p + 0xD0);
-            if (!knownXY(prior, x, y) || !replace(p + 0xD0, prior, bits(nx, ny))) return false;
-            if (why) *why = "concurrent edit";
-            // Keep the tracker in sync even if a separate scale change was rejected.
-            x = nx;
-            y = ny;
-            // The game stores both the image ID (+100) and the resolved
-            // picture (+E0). Changing just the latter leaves the old ID live.
-            if (sprite != picture || desiredKey != imageKey) {
-                auto* key = reinterpret_cast<volatile LONG*>(p + 0x100);
-                if (pool.owned(handle, style) != p || load(p + 0xD0) != bits(nx, ny) ||
-                    !replace(p + 0xE0, static_cast<Bits>(sprite), static_cast<Bits>(picture))) return false;
-                if (pool.owned(handle, style) != p) return false;
-                if (uint32_t(InterlockedCompareExchange(key, LONG(desiredKey), LONG(imageKey))) != imageKey) {
-                    if (pool.owned(handle, style) == p)
-                        replace(p + 0xE0, static_cast<Bits>(picture), static_cast<Bits>(sprite));
-                    return false;
-                }
-                sprite = picture;
-                imageKey = desiredKey;
-            }
-            if (pool.owned(handle, style) != p || load(p + 0xD0) != bits(nx, ny) ||
-                *reinterpret_cast<const uintptr_t*>(p + 0xE0) != sprite ||
-                *reinterpret_cast<const uint32_t*>(p + 0x100) != imageKey || !replace(p + 0xE8, current, next)) return false;
-            current = next;
-            if (why) *why = nullptr;
-            return true;
-        } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+        Display next;
+        if (!prepareDisplay(view, done, nearest, next, why)) return false;
+        return applyDisplay(pool, handle, x, y, nx, ny, next, why);
     }
 };
 #else
