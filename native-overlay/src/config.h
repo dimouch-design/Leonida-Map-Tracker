@@ -24,6 +24,11 @@ enum class MinimapSize { Normal, Large };
 // Who draws on the minimap: the game's blips (minimap_blips), the mod's own icons, or nobody
 enum class MinimapMode : int { Game, Mod, Off };
 
+// Only one renderer owns the gameplay minimap. A readable radar camera does
+// not tell us whether the HUD is visible. VISE can give the game our sprites
+// so its own HUD handles fading and composition with the clock.
+enum class MinimapRenderer { None, Overlay, Game, GameWithIcons };
+
 enum class KeyAction : int { Menu, Overlay, Collect, Teleport, Source, Route, Photo, Count };
 constexpr int kKeyActions = static_cast<int>(KeyAction::Count);
 
@@ -84,6 +89,21 @@ struct Config {
     // The game's minimap on a view of viewW x viewH (any unit), set by hand or from its size
     void minimapFrame(float viewW, float viewH, float& x, float& y, float& w, float& h) const;
     float minimapIconScale = 0.78f;  // the mod's icons on the minimap
+    bool liveWorldPins(bool viseReady, bool supported) const {
+        // A radius blip uses a different game record. Leave those to the script.
+        // The pause map is independent of the selected HUD minimap mode.
+        return supported && viseReady && viseIcons && cursorProbe < 3 &&
+               searchCircleM == 0;
+    }
+    MinimapRenderer minimapRenderer(bool viseReady, bool supported = false) const {
+        if (minimapMode == MinimapMode::Game)
+            return minimapBlips > 0 ? MinimapRenderer::Game : MinimapRenderer::None;
+        if (minimapMode != MinimapMode::Mod) return MinimapRenderer::None;
+        if (liveWorldPins(viseReady, supported)) return MinimapRenderer::GameWithIcons;
+        if (!overlayEnabled) return MinimapRenderer::None;
+        // Keep the original calibration path for non-VISE builds and research.
+        return MinimapRenderer::Overlay;
+    }
     // Part of the radar's 994 x 624 target the HUD frame shows, 0..1 (measured in game against the game's own blips)
     // (only its size is used while the player is read: the HUD keeps the arrow at minimapAnchor of the frame)
     float minimapViewX0 = 0.0866f, minimapViewY0 = 0.0937f, minimapViewX1 = 0.874f, minimapViewY1 = 0.881f;

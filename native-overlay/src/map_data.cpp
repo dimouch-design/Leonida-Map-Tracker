@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <sstream>
 
@@ -365,6 +366,7 @@ int MapDataStore::loadOwnIcons(const std::filesystem::path& path) {
 }
 
 bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
+    ++collectionRevision;
     progressPath = baseDir / "progress.json";
     const ProgressLoad read = progress.load(progressPath);
     if (read == ProgressLoad::Damaged) {
@@ -735,6 +737,7 @@ bool MapDataStore::toggleCollected(const MarkerRef& ref) {
     const Marker* m = getMarker(ref);
     if (!m) return false;
     bool nowCollected = progress.toggle(m->progressKey);
+    ++collectionRevision;
     auto& ds = datasetFor(ref.source);
     if (ref.index >= 0 && ref.index < static_cast<int>(ds.markers.size())) {
         ds.markers[ref.index].collectedCached = nowCollected;
@@ -751,6 +754,7 @@ bool MapDataStore::saveProgress(int tries) {
     std::lock_guard<std::mutex> lk(m_saveMtx);
     const bool saved = progress.save(progressPath, tries);
     if (progress.takeMerged()) {
+        ++collectionRevision;
         for (Dataset* ds : {&gamersky, &mapgenie}) ds->recountCollected(progress);
     }
     if (saved && m_saveFailures > 0) vh::log("Progress: saved again");
@@ -768,6 +772,7 @@ bool MapDataStore::restoreProgress(const ProgressCopy& copy, const std::string& 
         return false;
     }
     for (Dataset* ds : {&gamersky, &mapgenie}) ds->recountCollected(progress);
+    ++collectionRevision;
     m_saveFailures = 0;
     m_progressUnsaved = false;
     vh::log("Progress: copy %s restored, %zu marker(s)", copy.stamp.c_str(), progress.collected.size());
@@ -846,6 +851,7 @@ void MapDataStore::applyEdits(const MarkerEdits& edits) {
             gridOf[ref.source == MapSource::MapGenie ? 1 : 0] = true;
         }
     }
+    if (gridOf[0] || gridOf[1]) ++collectionRevision;
     if (gridOf[0]) gamersky.buildWorldGrid();
     if (gridOf[1]) mapgenie.buildWorldGrid();
 }
@@ -854,7 +860,10 @@ bool MapDataStore::applyEdit(const std::string& key, const MarkerEdit* edit) {
     const MarkerRef ref = refOf(key);
     if (!ref.valid()) return false;
     Dataset& ds = datasetFor(ref.source);
-    if (setEdit(ds.markers[static_cast<size_t>(ref.index)], edit)) ds.buildWorldGrid();
+    if (setEdit(ds.markers[static_cast<size_t>(ref.index)], edit)) {
+        ds.buildWorldGrid();
+        ++collectionRevision;
+    }
     return true;
 }
 
@@ -913,29 +922,31 @@ std::string MapDataStore::nearestKeyAlong(const std::vector<std::string>& keys,
     return best;
 }
 
+void MapDataStore::worldBlips(MapSource activeSource, double wx, double wy, std::vector<NearbyMarker>& out,
+                              bool includeCollected) const {
+    selectBlips(activeSource, wx, wy, std::numeric_limits<double>::infinity(), out.max_size(), out, includeCollected);
+}
+
 void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double wy, double maxDist,
                                       size_t maxCount, std::vector<NearbyMarker>& out) const {
-    out.clear();
-    if (maxCount == 0) return;
-    std::vector<int> candidates;
-    for (const Dataset* ds : {&gamersky, &mapgenie}) {
-        if (!ds->loaded || (activeSource != MapSource::Both && activeSource != ds->source)) continue;
-        // World grid: only markers within the maxDist square can qualify.
-        ds->queryWorldRect(wx - maxDist, wy - maxDist, wx + maxDist, wy + maxDist, candidates);
-        for (int idx : candidates) {
-            const Marker& m = ds->markers[idx];
-            if (m.collectedCached || !shown(*ds, m)) continue;
-            double sx = 0.0, sy = 0.0;
-            shownPos(m, sx, sy);
-            const double dist = std::hypot(sx - wx, sy - wy);
-            if (dist > maxDist) continue;
-            const Category& cat = ds->categories[m.catIndex];
-            const CategoryGroup* group = cat.groupIndex >= 0 && cat.groupIndex < static_cast<int>(ds->groups.size())
-                ? &ds->groups[cat.groupIndex] : nullptr;
-            out.push_back({m.progressKey, sx, sy, dist, &cat, group, vague(m), wideToUtf8(m.displayTitle())});
-        }
+    selectBlips(activeSource, wx, wy, maxDist, maxCount, out, false);
+}
+
+template <class Append>
+static void visitBlipCandidates(const Dataset& ds, double wx, double wy, double maxDist,
+                                std::vector<int>& candidates, const Append& append) {
+    if (maxDist == std::numeric_limits<double>::infinity()) {
+        // No spatial culling for the world map. Never convert infinite bounds to grid indices.
+        for (const Marker& m : ds.markers) append(m);
+    } else {
+        ds.queryWorldRect(wx - maxDist, wy - maxDist, wx + maxDist, wy + maxDist, candidates);
+        for (int idx : candidates) append(ds.markers[idx]);
     }
-    const auto nearer = [](const NearbyMarker& a, const NearbyMarker& b) {
+}
+
+static void keepNearestBlips(std::vector<MapDataStore::NearbyMarker>& out, size_t maxCount) {
+    const auto nearer = [](const MapDataStore::NearbyMarker& a, const MapDataStore::NearbyMarker& b) {
+        if (a.collected != b.collected) return !a.collected;
         return a.dist != b.dist ? a.dist < b.dist : a.progressKey < b.progressKey;
     };
     if (out.size() > maxCount) {
@@ -943,6 +954,29 @@ void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double 
         out.resize(maxCount);
     }
     std::sort(out.begin(), out.end(), nearer);
+}
+
+void MapDataStore::selectBlips(MapSource activeSource, double wx, double wy, double maxDist,
+                              size_t maxCount, std::vector<NearbyMarker>& out, bool includeCollected) const {
+    out.clear();
+    if (maxCount == 0) return;
+    std::vector<int> candidates;
+    for (const Dataset* ds : {&gamersky, &mapgenie}) {
+        if (!ds->loaded || (activeSource != MapSource::Both && activeSource != ds->source)) continue;
+        const auto append = [&](const Marker& m) {
+            if ((!includeCollected && m.collectedCached) || !shown(*ds, m)) return;
+            double sx = 0.0, sy = 0.0;
+            shownPos(m, sx, sy);
+            const double dist = std::hypot(sx - wx, sy - wy);
+            if (!std::isfinite(dist) || dist > maxDist) return;
+            const Category& cat = ds->categories[m.catIndex];
+            const CategoryGroup* group = cat.groupIndex >= 0 && cat.groupIndex < static_cast<int>(ds->groups.size())
+                ? &ds->groups[cat.groupIndex] : nullptr;
+            out.push_back({m.progressKey, sx, sy, dist, &cat, group, vague(m), wideToUtf8(m.displayTitle()), m.collectedCached});
+        };
+        visitBlipCandidates(*ds, wx, wy, maxDist, candidates, append);
+    }
+    keepNearestBlips(out, maxCount);
 }
 
 MarkerRef MapDataStore::nearestUncollectedRef(MapSource activeSource, double wx, double wy, MapSource onlySource,
@@ -1004,6 +1038,7 @@ int MapDataStore::markCollectedKeys(const std::vector<std::string>& keys, bool s
         }
         ++added;
     }
+    if (added > 0) ++collectionRevision;
     if (added > 0 && saveToDisk) saveProgress();
     return added;
 }
