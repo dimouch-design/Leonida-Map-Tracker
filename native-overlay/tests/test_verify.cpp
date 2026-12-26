@@ -238,6 +238,42 @@ int testViseThemes() {
     return 0;
 }
 
+static int checkHiddenHover(lmap::OverlayAppState& st, const lmap::PlayerTelemetry& tel,
+                            lmap::MarkerRef pinned, lmap::MarkerRef other) {
+    lmap::TeleportRequest tp;
+    lmap::InputController toggle;
+    lmap::SharedBridge commands;
+    const auto hits = st.visiblePins;
+    st.menuOpen = false;
+    toggle.onMouseMove(st, 900.f, 400.f);
+    CHECK(st.hoveredMarker == other && st.activeDetailMarker() == other);
+    st.mapPadHolding = 1;
+    st.mapPadProgress = .5f;
+    commands.toggleOverlayRequested = true;
+    commands.quickTeleportRequested = true;
+    toggle.updateFrame(st, commands, tel, nullptr, 96.f, .016);
+    CHECK(!st.cfg.overlayEnabled && !st.hoveredMarker.valid() && st.visiblePins.empty());
+    CHECK(!st.mapPadHolding && !st.mapPadProgress && !commands.takeTeleport(tp));
+    st.visiblePins = hits;  // queued input before the next draw
+    st.menuOpen = true;
+    toggle.onMouseMove(st, 900.f, 400.f);
+    toggle.onLButtonDown(st, commands, tel, 900.f, 400.f);
+    CHECK(!st.hoveredMarker.valid() && !st.pinnedMarker.valid());
+    st.pinnedMarker = pinned;
+    CHECK(st.activeDetailMarker() == pinned);
+    st.menuOpen = false;
+    CHECK(!st.activeDetailMarker().valid());
+    st.pinnedMarker = {};
+    st.menuOpen = true;
+    toggle.onKeyDown(st, commands, tel, st.cfg.overlayToggleKey);
+    CHECK(st.cfg.overlayEnabled);
+    toggle.onMouseMove(st, 900.f, 400.f);
+    CHECK(st.hoveredMarker == other);
+    st.hoveredMarker = {};
+    std::puts("[PASS] Overlay OFF clears hover, clicks and controller holds without losing menu selections");
+    return 0;
+}
+
 int main(int argc, char** argv) {
     SetConsoleOutputCP(CP_UTF8);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -5137,6 +5173,8 @@ int main(int argc, char** argv) {
         st.mapMask = {};
         st.visiblePins.resize(2);
         std::printf("[PASS] Pause panels exclude hidden targets and pointers while preserving search pins\n");
+
+        CHECK(checkHiddenHover(st, tel, pinned, other) == 0);
 
         input.onLButtonDown(st, bridge, tel, 600.0f, 400.0f);
         CHECK(st.pinnedMarker == pinned && closed == 0);

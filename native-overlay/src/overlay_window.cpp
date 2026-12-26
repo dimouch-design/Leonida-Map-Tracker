@@ -1088,7 +1088,8 @@ void OverlayWindow::threadMain() {
         const bool canEdit = m_bridge && m_bridge->liveSupported.load(std::memory_order_acquire);
         const auto renderer = m_state.cfg.minimapRenderer(m_state.viseFound, canEdit);
         m_state.liveWorld = m_state.cfg.liveWorldPins(m_state.viseFound, canEdit);
-        const bool fullMap = m_state.nativeMap.active && m_state.cfg.overlayEnabled && m_state.liveWorld;
+        const bool liveMapOpen = m_state.nativeMap.active && m_state.liveWorld;
+        const bool fullMap = liveMapOpen && m_state.cfg.overlayEnabled;
         const auto& cfg = m_state.cfg;
         const auto radar = m_state.radarSelection(renderer);
         const MapPinView view{fullMap,
@@ -1096,7 +1097,8 @@ void OverlayWindow::threadMain() {
                               fullMap ? cfg.iconScale : radar.scale,
                               fullMap && !m_state.hidingCollected(),
                               fullMap ? PinArt::fadeStep(m_state.pinFade) : 0,
-                              cfg.iconAtlas(), fullMap && (m_state.nativeMap.inInterior || cfg.overlayOpacity != initialOpacity)};
+                              cfg.iconAtlas(), fullMap && (m_state.nativeMap.inInterior || cfg.overlayOpacity != initialOpacity),
+                              liveMapOpen};
         const bool progressChanged = m_state.liveWorld &&
             (!hadLiveWorld || lastCollection != m_state.data.collectionRevision);
         if (fullMap) {

@@ -120,6 +120,8 @@ public:
 private:
     MarkerRef pickProjectedPinNear(const OverlayAppState& st, float sx, float sy, float radiusDip,
                                    MarkerRef currentHover = {}) const;
+    void resetMapPointer(OverlayAppState& st);
+    void toggleOverlay(OverlayAppState& st);
     void executeButton(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int btnId, int dir = 1);
     void activateMenuRow(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int rowIdx, bool toggleGroupBox, int dir = 1);
     void saveNamedPreset(OverlayAppState& st);

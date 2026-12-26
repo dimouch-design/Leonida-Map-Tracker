@@ -117,7 +117,7 @@ int RaisedSpotCache::pick(const OverlayAppState& st, float& height) {
 
 MarkerRef InputController::pickProjectedPinNear(const OverlayAppState& st, float sx, float sy, float radiusDip,
                                                MarkerRef currentHover) const {
-    if (st.mapMask.contains(sx, sy)) return {};
+    if (!st.cfg.overlayEnabled || st.mapMask.contains(sx, sy)) return {};
     MarkerRef best{};
     float bestD2 = radiusDip * radiusDip;
     const float releaseRadius = radiusDip + 4.0f;
@@ -598,6 +598,30 @@ static void clickProgressCopy(OverlayAppState& st, int idx) {
     st.showToast(buf, 4.0);
 }
 
+void InputController::resetMapPointer(OverlayAppState& st) {
+    st.hoveredMarker = {};
+    m_padSelector = false;
+    m_haveSelectorRef = false;
+    m_mapPadHold = {};
+    st.mapPadHolding = 0;
+    st.mapPadProgress = 0.0f;
+}
+
+void InputController::toggleOverlay(OverlayAppState& st) {
+    st.cfg.overlayEnabled = !st.cfg.overlayEnabled;
+    if (!st.cfg.overlayEnabled) {
+        // Mouse and keyboard messages can arrive before the next draw.
+        // Drop the map hit list now, keeping explicit menu selections.
+        st.visiblePins.clear();
+        if (st.hoveredMarker.valid() && !st.pinnedMarker.valid()) st.detailScroll = 0.0f;
+        resetMapPointer(st);
+    }
+    st.saveConfig();
+    st.showToast(st.cfg.overlayEnabled
+        ? tr(st, "input.native_map_overlay_on")
+        : tr(st, "input.native_map_overlay_hidden"));
+}
+
 void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int btnId, int dir) {
     constexpr int kPresets = static_cast<int>(MapDataStore::kMaxPresets);
     const int del = btnId - BTN_USER_PRESET_DEL_0;
@@ -927,11 +951,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             break;
         }
         case SET_OVERLAY_ENABLED:
-            st.cfg.overlayEnabled = !st.cfg.overlayEnabled;
-            st.saveConfig();
-            st.showToast(st.cfg.overlayEnabled
-                ? tr(st, "input.native_map_overlay_on")
-                : tr(st, "input.native_map_overlay_hidden"));
+            toggleOverlay(st);
             break;
         case SET_DETAIL_ON_HOVER:
             st.cfg.showDetailOnHover = !st.cfg.showDetailOnHover;
@@ -1416,12 +1436,7 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         st.mapPadHolding = static_cast<int>(m_mapPadHold.holding());
         st.mapPadProgress = m_mapPadHold.progress();
     } else if (!st.nativeMap.active) {
-        st.hoveredMarker = {};
-        m_padSelector = false;
-        m_haveSelectorRef = false;
-        m_mapPadHold = {};
-        st.mapPadHolding = 0;
-        st.mapPadProgress = 0.0f;
+        resetMapPointer(st);
     }
 
     if (!(ourProcFg && st.nativeMap.active && st.cfg.overlayEnabled && !st.menuOpen && gameHwnd)) {

@@ -1,6 +1,7 @@
 // Offline regression tests. Route the production tracker through a fake ViceHook
 // with owner-only existence/removal and game-wide coordinate lookup.
 #include "../src/blip_tracker.h"
+#include "../src/coords.h"
 #include "../src/pin_art.h"
 #include "../src/vise_icons.h"
 #include "../src/world_blips.h"
@@ -256,6 +257,169 @@ void checkPinPixels() {
     std::puts("[PASS] Normal and checked art preserve RGB and transparency through all four fade levels");
 }
 
+// A coordinate blip has a separate world position. The game refreshes the
+// displayed XY from this object even when no script tick or view edit runs.
+struct alignas(16) TestLocation {
+    static constexpr uintptr_t fixedTable = 0x10000;
+    uintptr_t table = fixedTable;
+    uint64_t tag = 0x168;
+    lmap::LiveMapPin::Bits xy = 0;
+    float z = 42.f, w = 0.f;
+
+    void attach(uint8_t* slot) {
+        auto* self = this;
+        std::memcpy(slot + 0xB0, &self, sizeof(self));
+        xy = lmap::LiveMapPin::load(slot + 0xD0);
+    }
+
+    void refresh(uint8_t* slot) const {
+        std::memcpy(slot + 0xD0, &xy, sizeof(xy));
+        CHECK(table == fixedTable && tag == 0x168 && z == 42.f && w == 0.f);
+    }
+};
+
+void checkOffsetRefresh(const lmap::LiveMapPool& pool, uint32_t style, TestLocation& location) {
+    using Pin = lmap::LiveMapPin;
+    constexpr float x = .25f, y = -5000.5f;
+    lmap::BlipTracker single;
+    single.track(111, 77, {x, y, 42}, 1, 0, style, Pin::pending(style, x, y, .78f));
+    lmap::MapPinView view{true, 0, 0, .78f};
+    view.pauseMap = true;
+    size_t skipped = 0;
+    for (double offset : {-1.66, 8.34, 18.34, -1.66, 0.0}) {
+        view.dx = offset;
+        view.dy = offset == 0 ? 0 : -1.56;
+        CHECK(single.present(pool, view, skipped) == 1 && !skipped);
+        const auto expected = Pin::bits(float(x + view.dx), float(y + view.dy));
+        CHECK(Pin::load(pool.slots + 0xD0) == expected);
+        location.refresh(pool.slots);
+        CHECK(Pin::load(pool.slots + 0xD0) == expected);
+        const auto pins = single.gamePins();
+        CHECK(pins.size() == 1 && Pin::bits(pins[0].x, pins[0].y) == expected);
+    }
+    std::puts("[PASS] Two 10 m edits and reset survive game refresh without another view change or script tick");
+}
+
+void checkLocationGuards(const lmap::LiveMapPool& pool, uint32_t style, TestLocation& location) {
+    using Pin = lmap::LiveMapPin;
+    float x = .25f, y = -5000.5f;
+    const auto initial = Pin::bits(x, y);
+    auto pin = Pin::pending(style, x, y, .78f);
+    auto* p = pool.slots;
+    lmap::MapPinView view{true, 10, -10, 1};
+    const auto rejectMove = [&] {
+        const auto before = location.xy;
+        CHECK(!pin.update(pool, 1, x, y, view));
+        CHECK(location.xy == before && Pin::bits(x, y) == initial);
+        CHECK(Pin::load(p + 0xD0) == initial && Pin::load(p + 0xE8) == Pin::bits(.78f, .78f));
+    };
+    location.table ^= 8;
+    rejectMove();
+    location.table = TestLocation::fixedTable;
+    location.xy ^= 1;
+    rejectMove();
+    CHECK(!pin.slot);
+    location.xy = initial;
+    CHECK(pin.bind(pool, 1, style, x, y, x, y, .78f));
+    location.table ^= 8;
+    rejectMove();
+    location.table = TestLocation::fixedTable;
+    location.xy ^= 1;
+    rejectMove();
+    location.xy = initial;
+    TestLocation replacement;
+    replacement.attach(p);
+    rejectMove();
+    CHECK(replacement.xy == initial);
+    location.attach(p);
+    CHECK(pin.update(pool, 1, x, y, view));
+    CHECK(location.xy == Pin::bits(10.25f, -5010.5f));
+    CHECK(pin.update(pool, 1, x, y, {true, 0, 0, .78f}));
+    CHECK(location.xy == initial);
+    std::puts("[PASS] Invalid, moved or replaced location objects block edits even when display XY still matches");
+}
+
+bool outsidePauseMap(uint8_t* slot) {
+    using Pin = lmap::LiveMapPin;
+    const auto xy = std::bit_cast<Pin::Pair>(Pin::load(slot + 0xD0));
+    double u = 0, v = 0;
+    lmap::Calibration{}.worldToTile01(xy.a, xy.b, u, v);
+    return std::isfinite(u) && std::isfinite(v) && (u < 0 || u > 1 || v < 0 || v > 1);
+}
+
+void checkHiddenTarget(const lmap::LiveMapPool& pool, uint32_t style, const TestLocation& location) {
+    using Pin = lmap::LiveMapPin;
+    constexpr int handle = 1;
+    const vh::Vector3 add{.25f, -5000.5f, 42};
+    auto* p = pool.slots;
+    auto pin = Pin::pending(style, add.x, add.y, .78f);
+    auto pos = add;
+    lmap::MapPinView view{false, 0, 0, .78f};
+    view.pauseMap = true;
+    CHECK(pin.update(pool, handle, pos.x, pos.y, view));
+    CHECK(Pin::load(p + 0xE8) == 0);
+    location.refresh(p);
+    CHECK(outsidePauseMap(p));
+    lmap::BlipTracker single;
+    single.track(111, 77, pos, handle, 0, style, pin);
+    size_t skipped = 0;
+    CHECK(single.present(pool, view, skipped) == 1 && single.gamePins().empty());
+    // Both GET_BLIP_COORDS responses must remain valid during and after a hide.
+    world[handle] = {script, add};
+    CHECK(!single.validateSome(1) && single.handleCount() == 1);
+    world[handle].pos = pos;
+    CHECK(!single.validateSome(1) && single.handleCount() == 1);
+    world[handle].pos = add;
+    view.dx = 13;
+    view.dy = -2;
+    const auto moved = Pin::bits(add.x + 13, add.y - 2);
+    CHECK(single.present(pool, view, skipped, {}, {111}) == 1);
+    location.refresh(p);
+    CHECK(Pin::load(p + 0xD0) == moved && single.gamePins().size() == 1);
+    CHECK(single.present(pool, view, skipped, {111}, {111}) == 1 && outsidePauseMap(p));
+    view.visible = true;
+    view.useOverlayAlpha = true;
+    CHECK(single.present(pool, view, skipped) == 1);
+    CHECK(Pin::load(p + 0xD0) == moved && Pin::load(p + 0xE8) == 0);
+    view.useOverlayAlpha = false;
+    const std::unordered_set<uint64_t> none;
+    CHECK(single.present(pool, view, skipped, {}, {}, nullptr, &none) == 1 && outsidePauseMap(p));
+    CHECK(single.present(pool, view, skipped) == 1 && Pin::load(p + 0xD0) == moved);
+    CHECK(Pin::load(p + 0xE8) == Pin::bits(.78f, .78f));
+    view.visible = false;
+    CHECK(single.present(pool, view, skipped) == 1 && outsidePauseMap(p));
+    auto gameplay = view;
+    gameplay.pauseMap = false;
+    CHECK(gameplay != view);
+    CHECK(single.present(pool, gameplay, skipped) == 1);
+    location.refresh(p);
+    CHECK(Pin::load(p + 0xD0) == moved && Pin::load(p + 0xE8) == 0);
+    CHECK(single.present(pool, view, skipped) == 1 && outsidePauseMap(p));
+    single.retireAll();
+    CHECK(single.retryRemovals());
+    CHECK(single.empty() && world.empty() && removes == 1);
+    coordReads.clear();
+    removes = checks = 0;
+    std::puts("[PASS] Hidden native targets leave the pause map, nearest pins stay selectable and resume restores XY");
+}
+
+void refreshLocations(const lmap::LiveMapPool& pool, const std::vector<TestLocation>& locations) {
+    for (unsigned i = 0; i < pool.count; ++i) {
+        auto* p = pool.slots + i * lmap::LiveMapPool::stride;
+        const auto xy = lmap::LiveMapPin::load(p + 0xD0);
+        locations[i].refresh(p);
+        CHECK(lmap::LiveMapPin::load(p + 0xD0) == xy);
+    }
+}
+
+void checkHiddenSlots(const lmap::LiveMapPool& pool) {
+    for (unsigned i = 0; i < pool.count; ++i) {
+        auto* p = pool.slots + i * lmap::LiveMapPool::stride;
+        CHECK(outsidePauseMap(p));
+        CHECK(lmap::LiveMapPin::load(p + 0xE8) == 0);
+    }
+}
+
 void checkCollectedPin(const lmap::LiveMapPool& pool, uint32_t style) {
     using Pin = lmap::LiveMapPin;
     using Art = lmap::PinArt;
@@ -450,6 +614,7 @@ int main() {
         using Pool = lmap::LiveMapPool;
         constexpr unsigned n = 1770, style = 0x4D53544C;
         std::vector<uint8_t> slots(n * Pool::stride);
+        std::vector<TestLocation> locations(n);
         std::vector<uint32_t> flags(n, 0x01000001);
         alignas(8) uint8_t header[0x38]{};
         const uint8_t* addr = header;
@@ -457,7 +622,7 @@ int main() {
         auto* flagsPtr = flags.data();
         std::memcpy(header, &slotsPtr, 8);
         std::memcpy(header + 0x28, &flagsPtr, 8);
-        Pool pool{&addr, header, slotsPtr, flagsPtr, n, 1};
+        Pool pool{&addr, header, slotsPtr, flagsPtr, n, 1, TestLocation::fixedTable};
         CHECK(!Pool::supported(nullptr, lmap::kKnownGameBuild));
         CHECK(!Pool::supported(header, 0) && !Pool::open(header, lmap::kKnownGameBuild).slots);
         lmap::BlipTracker tracker;
@@ -472,6 +637,7 @@ int main() {
             p[0x114] = 1;
             std::memcpy(p + 0xD0, &xy, 8);
             std::memcpy(p + 0xE8, &scale, 8);
+            locations[i].attach(p);
             Pin pin;
             CHECK(!pin.bind(pool, h, style + 1, x, y, x, y, .78f));
             CHECK(!pin.bind(pool, h, style, x + 1, y, x, y, .78f));
@@ -480,6 +646,11 @@ int main() {
             targets.push_back(target(i, i + 99));
         }
         const auto initial = slots;
+        checkOffsetRefresh(pool, style, locations.front());
+        checkLocationGuards(pool, style, locations.front());
+        checkHiddenTarget(pool, style, locations.front());
+        std::memcpy(slotsPtr, initial.data(), Pool::stride);
+        locations.front().attach(slotsPtr);
         checkCollectedPin(pool, style);
         std::memcpy(slotsPtr, initial.data(), Pool::stride);
         CHECK(initial == slots);
@@ -519,9 +690,13 @@ int main() {
             std::puts("[PASS] Independent nearest and full-map switches while paused, no duplicate handles");
         }
         for (int j = 0; j < 20; ++j) {
-            CHECK(tracker.present(pool, {false, 0, 0, .78f}, skipped) == n && skipped == 0);
-            CHECK(Pin::load(slotsPtr + 0xE8) == 0 && Pin::load(slotsPtr + (n-1)*Pool::stride + 0xE8) == 0);
+            lmap::MapPinView hidden{false, 0, 0, .78f};
+            hidden.pauseMap = true;
+            CHECK(tracker.present(pool, hidden, skipped) == n && skipped == 0);
+            refreshLocations(pool, locations);
+            checkHiddenSlots(pool);
             CHECK(tracker.present(pool, {true, 0, 0, .78f}, skipped) == n && initial == slots);
+            refreshLocations(pool, locations);
             CHECK(tracker.handleCount() == n && tracker.liveCount() == n);
         }
         std::puts("[PASS] 1770 retained pins: 20 pause OFF/ON cycles restore every byte without a script tick");
@@ -533,12 +708,14 @@ int main() {
             CHECK(tracker.present(pool, {false, dx, dy, .78f}, skipped) == n);
             CHECK(Pin::load(slotsPtr + 0xE8) == 0);
             CHECK(tracker.present(pool, {true, dx, dy, .78f * 1.5f}, skipped) == n);
+            refreshLocations(pool, locations);
             CHECK(Pin::load(slotsPtr + 0xD0) == Pin::bits(float(playerX), float(playerY)));
             CHECK(Pin::load(slotsPtr + 0xE8) == Pin::bits(.78f * 1.5f, .78f * 1.5f));
             const auto pins = tracker.gamePins();
             CHECK(pins.size() == n && pins[0].x == float(playerX) && pins[0].y == float(playerY));
             tracker.refresh(targets, 0);
             CHECK(tracker.liveCount() == n && tracker.present(pool, {true, 0, 0, .78f}, skipped) == n);
+            refreshLocations(pool, locations);
             CHECK(initial == slots);
         }
         std::puts("[PASS] Manual offsets, align to player while hidden, scale and reset stay in sync with hit targets");
@@ -548,7 +725,7 @@ int main() {
             CHECK(!std::memcmp(before.data(), slotsPtr, Pool::stride));
             CHECK(tracker.present(pool, {true, 0, 0, .78f}, skipped) == n - 1 && slots == before);
         };
-        for (const int off : {0x88, 0xD0, 0xE0, 0xE8, 0x114, 0x140, 0x14A}) {
+        for (const int off : {0x88, 0xB0, 0xD0, 0xE0, 0xE8, 0x114, 0x140, 0x14A}) {
             slots[off] ^= 1;
             rejectEdit();
             slots[off] ^= 1;

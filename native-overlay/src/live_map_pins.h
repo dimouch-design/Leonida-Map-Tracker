@@ -10,7 +10,7 @@
 namespace lmap {
 
 // Script ticks stop in the pause menu. Retain the game's coordinate blips and
-// change only display fields of our own VISE pins. Never call natives
+// change only the position and appearance of our own VISE pins. Never call natives
 // from the window thread or change a slot's allocation, style or publication.
 struct MapPinView {
     // Full pause-map layer only. Nearby gameplay blips have a separate set.
@@ -21,6 +21,7 @@ struct MapPinView {
     int fade = 0;
     int atlas = -1;
     bool useOverlayAlpha = false;
+    bool pauseMap = false;  // the map can be open with the full marker layer off
     bool operator==(const MapPinView&) const = default;
 };
 
@@ -28,11 +29,22 @@ struct MapPinView {
 struct LiveMapPool {
     static constexpr uintptr_t rva = 0x7BC6828;
     static constexpr size_t stride = 0x150;
+    static constexpr uintptr_t fixedTableRva = 0x66E0090;
     const uint8_t* const volatile* address = nullptr;
     const uint8_t* pool = nullptr;
     uint8_t* slots = nullptr;
     const uint32_t* flags = nullptr;
     uint32_t count = 0, mask = 0;
+    uintptr_t fixedTable = 0;
+
+    // On 1.0.2.1, BLIP_ADD_FOR_COORDS constructs a fixed location. Its
+    // GET/SET_BLIP_COORDS methods read/write the vector at location + 0x10.
+    // Entity and radius blips have different location types.
+    static bool fixedLayout(uintptr_t image) {
+        const auto table = image + fixedTableRva;
+        return *reinterpret_cast<const uintptr_t*>(table + 0x28) == image + 0x427C50 &&
+               *reinterpret_cast<const uintptr_t*>(table + 0x60) == image + 0x584A5A0;
+    }
 
     static bool supported(void* image, uint32_t version) {
         if (!image || version != kKnownGameBuild) return false;
@@ -41,7 +53,8 @@ struct LiveMapPool {
             if (dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew < 0x40 || dos->e_lfanew > 0x1000) return false;
             const auto* pe = reinterpret_cast<const IMAGE_NT_HEADERS64*>(static_cast<const uint8_t*>(image) + dos->e_lfanew);
             return pe->Signature == IMAGE_NT_SIGNATURE && pe->FileHeader.Machine == IMAGE_FILE_MACHINE_AMD64 &&
-                   pe->FileHeader.TimeDateStamp == 0x6AF783D4 && pe->OptionalHeader.SizeOfImage == 184995840;
+                   pe->FileHeader.TimeDateStamp == 0x6AF783D4 && pe->OptionalHeader.SizeOfImage == 184995840 &&
+                   fixedLayout(reinterpret_cast<uintptr_t>(image));
         } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
 
@@ -51,6 +64,7 @@ struct LiveMapPool {
         if (!supported(image, version)) return {};
         __try {
             LiveMapPool a;
+            a.fixedTable = reinterpret_cast<uintptr_t>(image) + fixedTableRva;
             a.address = reinterpret_cast<const uint8_t* const volatile*>(static_cast<uint8_t*>(image) + rva);
             a.pool = *a.address;
             if (!a.pool || *reinterpret_cast<const uint32_t*>(a.pool + 8) != stride) return {};
@@ -67,6 +81,13 @@ struct LiveMapPool {
         return address && *address == pool &&
                *reinterpret_cast<uint8_t* const volatile*>(pool) == slots &&
                *reinterpret_cast<const uint32_t* const volatile*>(pool + 0x28) == flags;
+    }
+
+    // Called only for an owned slot, inside the caller's exception guard.
+    uint8_t* fixedXY(uint8_t* p) const {
+        auto* loc = *reinterpret_cast<uint8_t* const volatile*>(p + 0xB0);
+        if (!fixedTable || !loc || (reinterpret_cast<uintptr_t>(loc) & 15)) return nullptr;
+        return *reinterpret_cast<const volatile uintptr_t*>(loc) == fixedTable ? loc + 0x10 : nullptr;
     }
 
     uint8_t* owned(uint32_t handle, uint32_t style) const {
@@ -95,6 +116,7 @@ struct LiveMapPin {
     double baseX = 0, baseY = 0;
     uint32_t style = 0;
     uintptr_t slot = 0, sprite = 0;
+    uint8_t* sourceXY = nullptr;
     uintptr_t originalSprite = 0;
     uint32_t imageKey = 0, originalKey = 0;
     std::shared_ptr<const PinArt> art;
@@ -112,19 +134,22 @@ struct LiveMapPin {
     }
 
     // Only the custom style returned by this plugin for this ADD is eligible.
-    // 1.0.2.1 holds world XY at +D0 and the map/radar scales at +E8.
+    // Check both the fixed location and the map's cached XY against ADD.
     bool bind(const LiveMapPool& pool, int handle, uint32_t ourStyle, float x, float y,
               double wx, double wy, float iconScale) {
         __try {
             auto* p = pool.owned(handle, ourStyle);
             if (!p || load(p + 0xD0) != bits(x, y) || !std::isfinite(wx) || !std::isfinite(wy) ||
                 !(iconScale >= 0.5f && iconScale <= 2.0f)) return false;
+            auto* source = pool.fixedXY(p);
+            if (!source || load(source) != bits(x, y)) return false;
             const auto scales = load(p + 0xE8);
             const auto s = std::bit_cast<Pair>(scales);
             if (!(s.a > 0 && s.a <= 8 && s.b > 0 && s.b <= 8)) return false;
             baseX = wx;
             baseY = wy;
             slot = reinterpret_cast<uintptr_t>(p);
+            sourceXY = source;
             sprite = originalSprite = *reinterpret_cast<const uintptr_t*>(p + 0xE0);
             imageKey = originalKey = *reinterpret_cast<const uint32_t*>(p + 0x100);
             original = current = scales;
@@ -149,10 +174,14 @@ struct LiveMapPin {
         return revision && revision <= 256 && matches(record, 0x4D535092u + revision - 1);
     }
 
-    // On resume the engine can publish the original position again. Accept
-    // exactly that pair or the last edit, never a partial or arbitrary move.
+    // The display cache may still hold ADD's XY. The fixed location must
+    // match our last edit exactly, even if the cached pair looks right.
     bool knownXY(Bits actual, float x, float y) const {
         return actual == bits(x, y) || (slot && actual == registeredXY);
+    }
+
+    bool sameLocation(const LiveMapPool& pool, uint8_t* p, float x, float y) const {
+        return sourceXY && pool.fixedXY(p) == sourceXY && load(sourceXY) == bits(x, y);
     }
 
     bool validView(const MapPinView& view) const {
@@ -164,7 +193,16 @@ struct LiveMapPin {
         uintptr_t picture;
         uint32_t key;
         Bits scales;
+        bool park;
     };
+
+    // Scale zero hides the artwork but leaves the game's named selector
+    // target at the same XY. While the map is open, keep hidden targets
+    // beyond the calibrated map tile. Use distinct finite points per slot.
+    static Pair hiddenPosition(uint32_t handle) {
+        const auto index = handle >> 8;
+        return {24576.f + 32.f * (index % 64), 24576.f + 32.f * (index / 64)};
+    }
 
     // Both fields identify the same image. Never substitute another theme
     // or leak a collected marker onto the radar if a variant is missing.
@@ -202,13 +240,15 @@ struct LiveMapPin {
         const bool verified = hasValidArt();
         if (why) *why = "art";
         if (sprite != originalSprite && !verified) return false;
-        if (view.visible && full && view.useOverlayAlpha) {
+        const bool overlayDrawn = view.visible && full && view.useOverlayAlpha;
+        if (overlayDrawn) {
             view.visible = false;
         } else if (view.visible && view.atlas >= 0) {
             view.visible = selectPicture(view, done, verified, next, checked);
         }
         const float ratio = view.scale / requested * (done && !checked ? .65f : 1.f);
         next.scales = view.visible ? bits(size.a * ratio, size.b * ratio) : bits(0, 0);
+        next.park = view.pauseMap && !view.visible && !overlayDrawn;
         return true;
     }
 
@@ -252,19 +292,32 @@ struct LiveMapPin {
         return true;
     }
 
+    // The game refreshes +D0 from the fixed location even in pause. Move
+    // the source first, preserving Z/W, then catch the cache up if needed.
+    bool movePin(const LiveMapPool& pool, int handle, uint8_t* p, float& x, float& y, float nx, float ny) {
+        const auto cached = load(p + 0xD0);
+        const auto xy = bits(nx, ny);
+        if (!knownXY(cached, x, y) || !sameLocation(pool, p, x, y)) return false;
+        if (cached == xy && xy == bits(x, y)) return true;
+        if (pool.owned(handle, style) != p || pool.fixedXY(p) != sourceXY ||
+            !replace(sourceXY, bits(x, y), xy)) return false;
+        // GET_BLIP_COORDS now returns this pair, even if the cache or an
+        // artwork change needs a retry. Keep validation and cleanup in sync.
+        x = nx;
+        y = ny;
+        if (pool.owned(handle, style) != p || !sameLocation(pool, p, x, y)) return false;
+        return replace(p + 0xD0, cached, xy) || load(p + 0xD0) == xy;
+    }
+
     bool applyDisplay(const LiveMapPool& pool, int handle, float& x, float& y, float nx, float ny,
                       const Display& next, const char** why) {
         __try {
             auto* p = checkedSlot(pool, handle, why);
             if (!p) return false;
             if (why) *why = "position";
-            const auto prior = load(p + 0xD0);
-            const auto xy = bits(nx, ny);
-            if (!knownXY(prior, x, y) || !replace(p + 0xD0, prior, xy)) return false;
+            if (!movePin(pool, handle, p, x, y, nx, ny)) return false;
             if (why) *why = "concurrent edit";
-            // Keep the tracker in sync even if a separate scale change was rejected.
-            x = nx;
-            y = ny;
+            const auto xy = bits(nx, ny);
             if (!updatePicture(pool, handle, p, xy, next)) return false;
             if (!updateScales(pool, handle, p, xy, next.scales)) return false;
             if (why) *why = nullptr;
@@ -280,10 +333,11 @@ struct LiveMapPin {
         // original registration, never rebind a previously accepted pin.
         if (why) *why = "publication";
         if (!slot && !bind(pool, handle, style, x, y, baseX, baseY, requested)) return false;
-        const float nx = static_cast<float>(baseX + view.dx), ny = static_cast<float>(baseY + view.dy);
         Display next;
         if (!prepareDisplay(view, done, nearest, next, why)) return false;
-        return applyDisplay(pool, handle, x, y, nx, ny, next, why);
+        const Pair xy = next.park ? hiddenPosition(handle)
+                                  : Pair{static_cast<float>(baseX + view.dx), static_cast<float>(baseY + view.dy)};
+        return applyDisplay(pool, handle, x, y, xy.a, xy.b, next, why);
     }
 };
 #else

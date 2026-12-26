@@ -456,7 +456,8 @@ struct OverlayAppState {
     // The marker the card, and the keys to tick it or go there, are about. With the menu open the pinned one
     // stays, so that the mouse can reach the card; closed, the pin under the mouse comes first (#7).
     MarkerRef activeDetailMarker() const {
-        const bool hover = cfg.showDetailOnHover && hoveredMarker.valid();
+        if (!cfg.overlayEnabled && nativeMap.active && !menuOpen) return {};
+        const bool hover = cfg.overlayEnabled && cfg.showDetailOnHover && hoveredMarker.valid();
         if (pinnedMarker.valid() && (menuOpen || !hover)) return pinnedMarker;
         return hover ? hoveredMarker : MarkerRef{};
     }

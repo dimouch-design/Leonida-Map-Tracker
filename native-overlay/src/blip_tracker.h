@@ -25,8 +25,7 @@ class BlipTracker {
     };
     struct Entry {
         uint64_t marker, appearance;
-        // GET_BLIP_COORDS can keep reporting ADD's position after the map
-        // slot has moved. Only the displayed pair changes with calibration.
+        // Keep ADD's coordinates separate from the current calibrated pair.
         const float addX, addY;
         float displayX, displayY;
         Handle pin, area;
@@ -90,13 +89,14 @@ class BlipTracker {
     // Either XY is plausible after a display edit, but only for the same
     // published pin. The cached pool may have gone away since present().
     bool confirmMovedPin(Handle& h, const Entry& e) {
-        if (e.displayX == e.addX && e.displayY == e.addY) return true;
+        if (!e.live.slot) return true;
 #ifdef _WIN32
         const auto id = static_cast<uint32_t>(h.id);
         const auto& pool = lastPool;
         __try {
             if (auto* p = pool.owned(id, e.live.style)) {
                 return reinterpret_cast<uintptr_t>(p) == e.live.slot &&
+                       e.live.sameLocation(pool, p, e.displayX, e.displayY) &&
                        e.live.knownXY(LiveMapPin::load(p + 0xD0), e.displayX, e.displayY);
             }
             if (slotReused(pool, id, e)) release(h);
@@ -170,7 +170,17 @@ public:
         if (area == pin) area = 0;
         if (pin) detachReused(pin);
         if (area) detachReused(area);
-        entries.push_back({marker, appearance, pos.x, pos.y, pos.x, pos.y, {pin}, {area}});
+        // A live pin can already be hidden on its first update. The native
+        // coordinate query can still return the original ADD position.
+        float addX = pos.x, addY = pos.y;
+#ifdef _WIN32
+        if (pin && !area && live.slot) {
+            const auto added = std::bit_cast<LiveMapPin::Pair>(live.registeredXY);
+            addX = added.a;
+            addY = added.b;
+        }
+#endif
+        entries.push_back({marker, appearance, addX, addY, pos.x, pos.y, {pin}, {area}});
         const auto it = std::prev(entries.end());
         it->style = ownStyle;
         if (pin && !area) it->live = live;
@@ -178,6 +188,13 @@ public:
         if (pin) handles.emplace(pin, it);
         if (area) handles.emplace(area, it);
         if (!pin) retire(it);
+    }
+
+    // A pin can be moved or hidden at ADD, before the first present().
+    void rememberPool(const LiveMapPool& pool) {
+#ifdef _WIN32
+        if (pool.address && pool.pool && pool.flags && pool.slots) lastPool = pool;
+#endif
     }
 
     // No script calls, allocation or changes to the handle lists.
@@ -192,9 +209,7 @@ public:
                    const std::unordered_set<uint64_t>* filtered = nullptr) {
         size_t updated = 0;
         skipped = 0;
-#ifdef _WIN32
-        if (pool.address && pool.pool && pool.flags && pool.slots) lastPool = pool;
-#endif
+        rememberPool(pool);
         for (auto& e : entries) {
             if (!e.pin.id || !e.live.style) continue;
             const bool done = collected.contains(e.marker);

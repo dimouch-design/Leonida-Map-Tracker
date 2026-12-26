@@ -1393,6 +1393,7 @@ void scriptLoop() {
             const auto view = g_bridge.liveView;
             const auto livePool = worldBlips && remaining && nextBlip < blipTargets.size()
                 ? lmap::LiveMapPool::open(g_bridge.gameBase, g_bridge.gameVersion) : lmap::LiveMapPool{};
+            g_blips.rememberPool(livePool);
             while (nextBlip < blipTargets.size() && remaining) {
                 const auto& target = blipTargets[nextBlip++];
                 if (g_blips.occupied(target.markerId)) continue;
