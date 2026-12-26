@@ -1,14 +1,20 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <deque>
+#include <iterator>
+#include <list>
+#include <unordered_map>
 #include <vector>
 #include "shared_state.h"
 #include "vicehook_dyn.h"
 
 namespace lmap {
 
-// Script-thread only. VISE can dispatch successive ticks under different game scripts.
+// Only present() may run on the overlay thread, serialized with the script's
+// blip section. VISE can dispatch successive ticks under different game scripts.
 // As in VISE's game_ui.luau, GET_BLIP_COORDS works across scripts but both
 // DOES_BLIP_EXIST and REMOVE_BLIP are scoped to the script that created the blip.
 class BlipTracker {
@@ -19,13 +25,80 @@ class BlipTracker {
     };
     struct Entry {
         uint64_t marker, appearance;
-        float x, y;
+        // GET_BLIP_COORDS can keep reporting ADD's position after the map
+        // slot has moved. Only the displayed pair changes with calibration.
+        const float addX, addY;
+        float displayX, displayY;
         Handle pin, area;
-        bool leaving;
-        uint32_t style;  // the mod's own (vise_icons.h), or 0
+        bool leaving = false;
+        bool areaFirst = false;
+        LiveMapPin live;
+        uint32_t style = 0;
     };
-    std::vector<Entry> entries;
+    // Keep references stable across additions and removals. The two indexes
+    // avoid a scan per ADD, even when replacing a full map's worth of pins.
+    using Iterator = std::list<Entry>::iterator;
+    std::list<Entry> entries;
+    Iterator nextCheck = entries.end();
+    std::deque<Iterator> pending;
+    std::unordered_map<int, Iterator> handles;
+    std::unordered_map<uint64_t, size_t> reservations;
+    LiveMapPool lastPool{};
     unsigned deferredLogs = 0, clearedLogs = 0, reusedLogs = 0;
+
+    void retire(Iterator it) {
+        if (it->leaving) return;
+        pending.push_back(it);
+        it->leaving = true;
+    }
+
+    void release(Handle& h) {
+        handles.erase(h.id);
+        h.id = 0;
+    }
+
+    // ADD can recycle a handle during a save change, even at the same XY.
+    // Cancel only that handle. The other half may still need removal.
+    void detachReused(int id) {
+        auto found = handles.find(id);
+        if (found == handles.end()) return;
+        auto it = found->second;
+        if (it->pin.id == id) {
+            release(it->pin);
+            retire(it);
+        } else {
+            release(it->area);
+        }
+    }
+
+    // Either XY is plausible after a display edit, but only for the same
+    // published pin. The cached pool may have gone away since present().
+    bool confirmMovedPin(Handle& h, const Entry& e) {
+        if (e.displayX == e.addX && e.displayY == e.addY) return true;
+#ifdef _WIN32
+        const auto id = static_cast<uint32_t>(h.id);
+        const auto i = id >> 8;
+        const auto& pool = lastPool;
+        __try {
+            if (auto* p = pool.owned(id, e.live.style)) {
+                return reinterpret_cast<uintptr_t>(p) == e.live.slot &&
+                       e.live.knownXY(LiveMapPin::load(p + 0xD0), e.displayX, e.displayY);
+            }
+            // Only abandon a reservation on positive evidence of reuse.
+            // A missing pool or interrupted publication gets another tick.
+            if (!pool.address || *pool.address != pool.pool || i >= pool.count ||
+                *reinterpret_cast<uint8_t* const volatile*>(pool.pool) != pool.slots ||
+                *reinterpret_cast<const uint32_t* const volatile*>(pool.pool + 0x28) != pool.flags) return false;
+            const auto flags = static_cast<const volatile uint32_t*>(pool.flags)[i];
+            if ((flags >> 31) || (pool.mask & ~flags)) return false;
+            const auto* p = pool.slots + i * LiveMapPool::stride;
+            const auto style = *reinterpret_cast<const volatile uint32_t*>(p + 0x88);
+            if ((flags >> 24) != (id & 255) || (style != e.live.style && pool.owned(id, style)))
+                release(h);
+        } __except (EXCEPTION_EXECUTE_HANDLER) {}
+#endif
+        return false;
+    }
 
     // A nonzero handle is still reserved on an inconclusive read. Only a
     // confirmed match may be removed. These are stationary coordinate blips.
@@ -42,23 +115,26 @@ class BlipTracker {
                 h.missed = false;
                 // A failed coordinate call may also return the origin. Keep
                 // a known live pin until its position can be verified.
-                return e.x == 0 && e.y == 0;
+                return e.addX == 0 && e.addY == 0 && confirmMovedPin(h, e);
             }
             // ViceHook also returns zeros on a failed native call. Confirm
             // absence on a second tick before releasing the marker slot.
-            if (h.missed) h.id = 0;
+            if (h.missed) release(h);
             h.missed = true;
             return false;
         }
         h.missed = false;
-        if (std::abs(pos.x - e.x) > 1.0f || std::abs(pos.y - e.y) > 1.0f) {
+        const auto matches = [&](float x, float y) {
+            return std::abs(pos.x - x) <= 1.0f && std::abs(pos.y - y) <= 1.0f;
+        };
+        if (!matches(e.addX, e.addY) && !matches(e.displayX, e.displayY)) {
             if (reusedLogs++ < 2)
                 vh::log("Minimap blips: handle %d changed XY (%.1f, %.1f) -> (%.1f, %.1f), leaving it alone",
-                        h.id, e.x, e.y, pos.x, pos.y);
-            h.id = 0;  // handle reassigned elsewhere, never remove its new owner
+                        h.id, e.addX, e.addY, pos.x, pos.y);
+            release(h);  // handle reassigned elsewhere, never remove its new owner
             return false;
         }
-        return true;
+        return confirmMovedPin(h, e);
     }
 
     void remove(Handle& h, const Entry& e) {
@@ -68,7 +144,7 @@ class BlipTracker {
         if (slot[0] == 0) {
             if (h.deferred && clearedLogs++ < 3)
                 vh::log("Minimap blips: removal of %d succeeded on retry", h.id);
-            h.id = 0;
+            release(h);
         } else if (!h.deferred) {
             if (deferredLogs++ < 3)
                 vh::log("Minimap blips: removal of %d deferred until owner runs", h.id);
@@ -77,53 +153,167 @@ class BlipTracker {
     }
 
 public:
+    BlipTracker() = default;
+    BlipTracker(const BlipTracker&) = delete;
+    BlipTracker& operator=(const BlipTracker&) = delete;
+
     void track(uint64_t marker, uint64_t appearance, const vh::Vector3& pos, int pin, int area = 0,
-               uint32_t ownStyle = 0) {
+               uint32_t ownStyle = 0, LiveMapPin live = {}) {
         if (!pin && !area) return;
-        // ADD can recycle a handle during a save change. Cancel obsolete
-        // removals even when the new marker happens to be at the same spot.
+        if (area == pin) area = 0;
+        if (pin) detachReused(pin);
+        if (area) detachReused(area);
+        entries.push_back({marker, appearance, pos.x, pos.y, pos.x, pos.y, {pin}, {area}});
+        const auto it = std::prev(entries.end());
+        it->style = ownStyle;
+        if (pin && !area) it->live = live;
+        ++reservations[marker];
+        if (pin) handles.emplace(pin, it);
+        if (area) handles.emplace(area, it);
+        if (!pin) retire(it);
+    }
+
+    // No script calls, allocation or changes to the handle lists.
+    struct DisplayCounts {
+        size_t visible = 0, checks = 0, alternate = 0;
+        const char* firstMiss = nullptr;
+    };
+    size_t present(const LiveMapPool& pool, MapPinView view, size_t& skipped,
+                   const std::unordered_set<uint64_t>& collected = {},
+                   const std::unordered_set<uint64_t>& nearest = {},
+                   DisplayCounts* counts = nullptr,
+                   const std::unordered_set<uint64_t>* filtered = nullptr) {
+        size_t updated = 0;
+        skipped = 0;
+#ifdef _WIN32
+        if (pool.address && pool.pool && pool.flags && pool.slots) lastPool = pool;
+#endif
         for (auto& e : entries) {
-            if (e.pin.id && (e.pin.id == pin || e.pin.id == area)) {
-                e.pin = {};
-                e.leaving = true;
-            }
-            if (e.area.id == pin || e.area.id == area) e.area = {};
+            if (!e.pin.id || !e.live.style) continue;
+            const bool done = collected.contains(e.marker);
+            auto selected = view;
+            if (e.leaving || (view.visible && filtered && !filtered->contains(e.marker))) selected.visible = false;
+            const bool nearby = !e.leaving && !view.visible && nearest.contains(e.marker);
+            if (e.live.update(pool, e.pin.id, e.displayX, e.displayY, selected, done, nearby,
+                              counts && !counts->firstMiss ? &counts->firstMiss : nullptr)) {
+                ++updated;
+                if (counts && e.live.current) {
+                    ++counts->visible;
+                    if (e.live.imageKey != e.live.originalKey) {
+                        ++counts->alternate;
+                        if (done) ++counts->checks;
+                    }
+                }
+            } else ++skipped;
         }
-        entries.push_back({marker, appearance, pos.x, pos.y, {pin}, {area}, !pin, ownStyle});
+        return updated;
+    }
+
+    // Both callers hold liveMapMtx. In gameplay only the script applies edits.
+    // If publication is delayed or the pool is rebuilding, retry without an
+    // extra click. Never relax the handle or data checks on a retry.
+    bool flushView(SharedBridge& bridge, uint64_t now) {
+        if (!bridge.livePending.load() || now < bridge.liveRetryMs) return false;
+        const auto pool = LiveMapPool::open(bridge.gameBase, bridge.gameVersion);
+        const auto view = bridge.liveView;
+        size_t skipped = 0;
+        DisplayCounts counts;
+        const auto changed = present(pool, view, skipped, bridge.liveCollected, bridge.liveNearest, &counts,
+                                     &bridge.liveFiltered);
+        if ((changed || skipped) && (!skipped || !bridge.liveRetryMs) &&
+            (view.fade == 0 || view.fade == 3) && now >= nextViewLog) {
+            vh::log("World map: full %s, nearest %zu, visible %zu, checked IDs %zu, alternate IDs %zu, fade %d, skipped %zu, sheet %d%s%s",
+                    view.visible ? "on" : "off", bridge.liveNearest.size(), counts.visible, counts.checks,
+                    counts.alternate, view.fade, skipped, view.atlas,
+                    counts.firstMiss ? ", first miss: " : "", counts.firstMiss ? counts.firstMiss : "");
+            nextViewLog = now + (view.visible ? 500 : 3000);
+        }
+        bridge.liveRetryMs = skipped ? now + (bridge.liveRetryMs ? 1000 : 100) : 0;
+        bridge.livePending.store(skipped != 0);
+        return changed != 0;
     }
 
     void retireAll() {
-        for (auto& e : entries) e.leaving = true;
+        for (auto it = entries.begin(); it != entries.end(); ++it) retire(it);
     }
 
     // Once per publication, including the empty list sent when switched off.
-    void refresh(const std::vector<SharedBridge::MinimapTarget>& targets) {
-        for (auto& e : entries) {
-            if (e.leaving) continue;
-            e.leaving = std::none_of(targets.begin(), targets.end(), [&](const auto& t) {
-                return t.markerId == e.marker && t.id == e.appearance;
-            });
-            if (!e.leaving) {
-                locate(e.pin, e);
-                if (!e.pin.id) e.leaving = true;  // e.g. the game loaded another save
-            }
+    void refresh(const std::vector<SharedBridge::MinimapTarget>& targets, size_t maxChecks = SIZE_MAX) {
+        if (targets.empty()) return retireAll();
+        std::unordered_multimap<uint64_t, uint64_t> wanted;
+        wanted.reserve(targets.size());
+        for (const auto& t : targets) wanted.emplace(t.markerId, t.id);
+        for (auto it = entries.begin(); it != entries.end(); ++it) {
+            if (it->leaving) continue;
+            const auto [first, last] = wanted.equal_range(it->marker);
+            if (std::none_of(first, last, [&](const auto& t) { return t.second == it->appearance; })) retire(it);
         }
+        validateSome(maxChecks);
     }
 
-    // Run every valid tick, even with no new list, in catalog mode or after
-    // creation was disabled. A search circle has its own removal result.
-    void retryRemovals() {
-        for (auto& e : entries) {
-            if (!e.leaving) continue;
-            remove(e.pin, e);
-            remove(e.area, e);
+    // The cursor survives publications. Visit each live pin at most once per
+    // call so one failed coordinate read never counts as two misses.
+    bool validateSome(size_t maxChecks) {
+        size_t remaining = std::min(maxChecks, entries.size() - pending.size());
+        bool lost = false;
+        while (remaining) {
+            if (nextCheck == entries.end()) nextCheck = entries.begin();
+            const auto it = nextCheck++;
+            if (it->leaving) continue;
+            --remaining;
+            locate(it->pin, *it);
+            if (!it->pin.id) {
+                retire(it);
+                lost = true;
+            }
         }
-        std::erase_if(entries, [](const Entry& e) { return !e.pin.id && !e.area.id; });
+        return lost;
+    }
+
+    // Run every valid tick, even with no new list. Budget individual handles.
+    // Cycle blocked owners to the back, without retrying twice on one tick.
+    bool retryRemovals(size_t limit = SIZE_MAX) {
+        bool pinCleared = false;
+        for (size_t left = pending.size(); left && limit; --left) {
+            const auto it = pending.front();
+            pending.pop_front();
+            auto attempt = [&](Handle& h) {
+                if (!h.id || !limit) return;
+                --limit;
+                remove(h, *it);
+            };
+            const bool hadPin = it->pin.id != 0;
+            attempt(it->areaFirst ? it->area : it->pin);
+            attempt(it->areaFirst ? it->pin : it->area);
+            if (hadPin && !it->pin.id) pinCleared = true;
+            if (it->pin.id || it->area.id) {
+                it->areaFirst = !it->areaFirst;
+                pending.push_back(it);
+            } else {
+                const auto r = reservations.find(it->marker);
+                if (--r->second == 0) reservations.erase(r);
+                if (nextCheck == it) ++nextCheck;
+                entries.erase(it);
+            }
+        }
+        return pinCleared;
     }
 
     bool occupied(uint64_t marker) const {
         // A pending removal blocks re-creation even across theme changes.
-        return std::any_of(entries.begin(), entries.end(), [marker](const Entry& e) { return e.marker == marker; });
+        return reservations.contains(marker);
+    }
+
+    size_t handleCount() const { return handles.size(); }
+
+    // Include pending removal until the pin disappears, but never a lone area.
+    std::vector<SharedBridge::GamePin> gamePins() const {
+        std::vector<SharedBridge::GamePin> pins;
+        pins.reserve(entries.size());
+        for (const auto& e : entries) {
+            if (e.pin.id && !(e.live.slot && !e.live.current)) pins.push_back({e.marker, e.displayX, e.displayY});
+        }
+        return pins;
     }
 
     // A pin that draws this style may still be on the map, even one waiting for its removal.
@@ -133,12 +323,12 @@ public:
 
     // The pause map only hides its own icons when the game has active pins.
     int liveCount() const {
-        return static_cast<int>(std::count_if(entries.begin(), entries.end(), [](const Entry& e) {
-            return !e.leaving && e.pin.id != 0;
-        }));
+        return static_cast<int>(entries.size() - pending.size());
     }
 
     bool empty() const { return entries.empty(); }
+private:
+    uint64_t nextViewLog = 0;
 };
 
 }  // namespace lmap

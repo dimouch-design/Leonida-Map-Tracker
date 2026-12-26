@@ -63,6 +63,22 @@ int pickRaisedSpot(const NativeMapSnapshot& map, float viewW, float viewH, float
                    const std::vector<std::pair<double, double>>& spots, float minDown, float maxUp, float sideDip,
                    float* heightOut = nullptr);
 
+// Cache only the geometry query. Panel coverage, hover hysteresis and
+// collection filtering are still checked against the current frame.
+class RaisedSpotCache {
+public:
+    bool matches(const OverlayAppState& st) const;
+    int pick(const OverlayAppState& st, float& height);
+
+private:
+    const OverlayAppState* m_owner = nullptr;
+    uint64_t m_revision = 0;
+    NativeMapSnapshot m_map{};
+    float m_viewW = 0, m_viewH = 0, m_sx = 0, m_sy = 0;
+    int m_spot = -1;
+    float m_height = 0;
+};
+
 enum class MapPointer { Windows, GameCursor, PadSelector };
 MapPointer chooseMapPointer(bool& padSelector, bool windowsCursorMoved, bool gameCursorSteered, bool gameCursorMoved,
                             bool mapPanned);
@@ -148,6 +164,7 @@ private:
     bool m_steeredLogged = false;
     bool m_padSelectorLogged = false;
     bool m_raisedLogged = false;
+    RaisedSpotCache m_raisedSpot;
     POINT m_lastMouseScreen{};
     float m_lastTargetX = 0.0f;
     float m_lastTargetY = 0.0f;

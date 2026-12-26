@@ -6,6 +6,8 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
+#include <unordered_set>
 #include <string>
 #include <vector>
 #include "config.h"
@@ -17,6 +19,7 @@
 #include "minimap_cam.h"
 #include "native_map_cam.h"
 #include "pad_menu.h"
+#include "pause_map_mask.h"
 #include "shared_state.h"
 #include "ui_strings.h"
 
@@ -216,6 +219,8 @@ struct OverlayAppState {
 
     // Live native world map camera snapshot (updated at display refresh rate)
     NativeMapSnapshot nativeMap;
+    PauseMapMask mapMask;
+    bool mapMaskChanged = false;
     int autoSyncDelayMs = 40;  // measured delay, never written over the player's own setting
 
     int syncDelayMs() const { return cfg.autoSync ? autoSyncDelayMs : cfg.syncDelayMs; }
@@ -231,19 +236,32 @@ struct OverlayAppState {
 
     // Projected pins cached each frame for instant hover picking
     std::vector<ProjectedPin> visiblePins;
-    // Where the game draws a blip for one of the mod's markers (minimap_mode=game): world x, y. On its 3D map the
+    // Where the game draws a blip for one of the mod's markers: world x, y. On its 3D map the
     // game lifts a blip to the height of what stands there, off the mod's pin (pickRaisedSpot).
     std::vector<std::pair<double, double>> gameBlipSpots;
-    bool gameBlipsLive = false;  // the game did make them
+    uint64_t gameBlipRevision = 0;
+    std::unordered_set<uint64_t> gamePinIds;
+    bool liveWorld = false;
+    bool drawMissingPins = false;
+    bool nativeOnly() const { return liveWorld && !drawMissingPins; }
+    bool liveDrawDistricts = false;
+    void setGamePins(const std::vector<SharedBridge::GamePin>& pins) {
+        ++gameBlipRevision;
+        gamePinIds.clear();
+        gameBlipSpots.clear();
+        gamePinIds.reserve(pins.size());
+        gameBlipSpots.reserve(pins.size());
+        for (const auto& pin : pins) {
+            gamePinIds.insert(pin.markerId);
+            gameBlipSpots.emplace_back(pin.x, pin.y);
+        }
+    }
     // The game shows its own blip for this marker: on its map the mod's pin under it would be a second icon
     bool underGameBlip(const Marker& m) const {
-        if (!gameBlipsLive || gameBlipSpots.empty()) return false;
-        double wx = 0.0, wy = 0.0;
-        data.shownPos(m, wx, wy);
-        for (const auto& spot : gameBlipSpots) {
-            if (std::fabs(spot.first - wx) < 1.0 && std::fabs(spot.second - wy) < 1.0) return true;
-        }
-        return false;
+        // The game owns both collection states in live mode, even while the script
+        // is registering them. Never flash the old topmost layer in a gap.
+        return nativeOnly() ||
+               (!gamePinIds.empty() && gamePinIds.contains(std::hash<std::string>{}(m.progressKey)));
     }
 
     // Control Menu & Interaction State (pure Keyboard & Mouse)
@@ -280,6 +298,24 @@ struct OverlayAppState {
     int minimapPinsDrawn = 0;      // icons the last picture put on the minimap
     // The minimap shows about 300 m around the player: markers farther than this are not looked at
     static constexpr double kMinimapIconRange = 350.0;
+    // Transport (native or overlay) must not change the gameplay selection.
+    // Native Mod icons keep the configured nearest set when the full layer is hidden.
+    struct Radar {
+        int count, range;
+        double dx, dy;
+        float scale;
+    };
+    Radar radarSelection(MinimapRenderer mode) const {
+        if (mode == MinimapRenderer::Game)
+            return {cfg.minimapBlips, cfg.minimapBlipRange, 0., 0., 1.f};
+        if (mode == MinimapRenderer::GameWithIcons && !cfg.overlayEnabled)
+            return {cfg.minimapBlips, cfg.minimapBlipRange, cfg.offsetWx, cfg.offsetWy, cfg.minimapIconScale};
+        if (mode == MinimapRenderer::GameWithIcons || mode == MinimapRenderer::Overlay)
+            return {nativeMap.active || menuOpen || !cfg.overlayEnabled ? 0 : 40,
+                    int(kMinimapIconRange), cfg.offsetWx, cfg.offsetWy,
+                    cfg.minimapIconScale};
+        return {0, 0, 0., 0., 1.f};
+    }
     // Whether a marker to find is near enough for the minimap. Without one the mod's icons draw nothing, and
     // a player on the move need not have the overlay drawn again at every frame. Looked up four times a
     // second, a little farther than the icons go: what the player can cover meanwhile.

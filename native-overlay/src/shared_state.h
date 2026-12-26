@@ -7,12 +7,16 @@
 #include <mutex>
 #include <string>
 #include <utility>
+#include <unordered_set>
 #include <vector>
 #include "game_progress.h"
 #include "game_sync.h"
 #include "icon_pixels.h"
+#include "live_map_pins.h"
 
 namespace lmap {
+
+class BlipTracker;
 
 struct PlayerTelemetry {
     bool valid = false;
@@ -170,25 +174,66 @@ struct SharedBridge {
         float radius = 0.0f;  // anti-spoiler: wx, wy are the centre of a search circle of this many metres; 0: none
         // The mod's own icon, under VISE only (vise_icons.h): its name there and its pixels. None: the rule's.
         std::string iconName;
+        float iconScale = 1.0f;
         std::shared_ptr<const IconPixels> icon;
+        std::shared_ptr<const IconFamily> family;
+        bool live = false;
+        double baseX = 0, baseY = 0;
     };
-    std::atomic<int> liveBlips{0};       // set by the script thread: the blips the game has for the mod's markers
+    // Actual handles can outlive a publication (pause or owner-only removal).
+    // Keep the map's duplicate suppression and raised hit targets in sync.
+    struct GamePin {
+        uint64_t markerId;
+        float x, y;
+        bool operator==(const GamePin&) const = default;
+    };
+    std::vector<GamePin> gamePins;
+    bool pinsChanged = false;
     std::atomic<bool> viseIcons{false};  // set by the script thread: VISE is there, targets carry their icon
+    // Serializes the script's registration / cleanup with paused display edits.
+    // Never hold minimapMtx when entering this lock.
+    std::mutex liveMapMtx;
+    BlipTracker* liveTracker = nullptr;
+    MapPinView liveView{false}; // wait for the first overlay selection
+    std::unordered_set<uint64_t> liveCollected; // guarded by liveMapMtx
+    std::unordered_set<uint64_t> liveNearest;   // independent of the pause overlay
+    std::unordered_set<uint64_t> liveFiltered;  // map membership while the script sleeps
+    std::atomic<bool> liveSupported{false};
+    std::atomic<bool> livePending{false};
+    uint64_t liveRetryMs = 0;
     std::mutex minimapMtx;
     std::vector<MinimapTarget> minimapTargets;
+    bool worldTargets = false;
     uint64_t minimapVersion = 0;
 
-    void setMinimapTargets(std::vector<MinimapTarget>&& targets) {
+    void setGamePins(std::vector<GamePin>&& pins) {
+        std::lock_guard<std::mutex> lk(minimapMtx);
+        if (gamePins == pins) return;
+        gamePins = std::move(pins);
+        pinsChanged = true;
+    }
+
+    bool takeGamePins(std::vector<GamePin>& out) {
+        std::lock_guard<std::mutex> lk(minimapMtx);
+        if (!pinsChanged) return false;
+        out = gamePins;
+        pinsChanged = false;
+        return true;
+    }
+
+    void setMinimapTargets(std::vector<MinimapTarget>&& targets, bool world = false) {
         std::lock_guard<std::mutex> lk(minimapMtx);
         minimapTargets = std::move(targets);
+        worldTargets = world;
         ++minimapVersion;
     }
 
     // True (and out filled) when the list changed since seenVersion.
-    bool takeMinimapTargets(uint64_t& seenVersion, std::vector<MinimapTarget>& out) {
+    bool takeMinimapTargets(uint64_t& seenVersion, std::vector<MinimapTarget>& out, bool* world = nullptr) {
         std::lock_guard<std::mutex> lk(minimapMtx);
         if (seenVersion == minimapVersion) return false;
         seenVersion = minimapVersion;
+        if (world) *world = worldTargets;
         out = minimapTargets;
         return true;
     }

@@ -15,6 +15,7 @@ class UiRenderer {
 public:
     bool init(ID2D1Factory1* d2dFactory, ID2D1DeviceContext* dc);
     void shutdown();
+    void updateLiveHits(OverlayAppState& st, float w, float h, bool force);
 
     void render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                 const PlayerTelemetry& tel, float viewW, float viewH);
@@ -105,6 +106,13 @@ private:
 
     // Scratch buffer for grid query results in renderNativeMapPins (reused per frame).
     std::vector<int> m_candidatesScratch;
+    NativeMapSnapshot m_hitCamera{};
+    uint64_t m_hitRevision = 0, m_hitProgress = 0;
+    float m_hitW = 0, m_hitH = 0;
+    double m_hitX = 0, m_hitY = 0;
+    MapSource m_hitSource{};
+    int m_hitDistrict = -1;
+    bool m_hitHide = false, m_haveHits = false;
     std::vector<MapDataStore::NearbyMarker> m_minimapNear;
     std::vector<MapDataStore::NearbyMarker> m_padNearby;  // the controller menu's count of those close by
     static constexpr double kPadNearbyM = 200.0;

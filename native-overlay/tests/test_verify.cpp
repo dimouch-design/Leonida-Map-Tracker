@@ -90,6 +90,8 @@ static void saveShot(ID2D1DeviceContext* dc, ID2D1Bitmap1* from, const std::stri
 // A stand-in for VISE's game UI table: what the mod asks of it, and what it answers.
 namespace fakevise {
 std::vector<std::string> calls;
+std::vector<float> styleScales;  // 0 when the caller leaves the size to the game
+bool rejectScale = false;
 vise_status_t spriteAnswer = VISE_OK;
 vise_status_t styleAnswer = VISE_OK;
 std::string refuseName;  // out of names from this one on
@@ -105,6 +107,9 @@ vise_status_t VISE_CALL spriteAdd(void*, const vise_gameui_map_sprite_v1* s, uin
 vise_status_t VISE_CALL spriteRemove(void*, uint32_t h) { calls.push_back("sprite- " + std::to_string(h)); return VISE_OK; }
 vise_status_t VISE_CALL styleAdd(void*, const vise_gameui_map_style_v1* s, uint32_t* out) {
     calls.push_back(std::string("style+ ") + s->name + " sprite " + std::to_string(s->sprite));
+    const bool scaled = (s->flags & VISE_GAMEUI_MAP_STYLE_SCALE) != 0;
+    styleScales.push_back(scaled ? s->scale : 0.0f);
+    if (scaled && rejectScale) return VISE_ERR_NOT_SUPPORTED;
     if (styleAnswer != VISE_OK) return styleAnswer;
     *out = 0x10000000u + next++;
     return VISE_OK;
@@ -190,7 +195,7 @@ int testViseThemes() {
     lmap::IconPixels cell;
     cell.width = cell.height = 1;
     cell.rgba.assign(4, 255);
-    CHECK(icons.attachTo(fakevise::getApi));
+    CHECK(icons.attachTo(fakevise::getApi) && !icons.nativeVariants());
     const auto free = [](uint32_t) { return false; };
     fakevise::calls.clear();
     const char* themes[] = {"neon", "arcade", "stickers", "ember"};
@@ -290,6 +295,36 @@ int main(int argc, char** argv) {
         CHECK(fakevise::calls.size() == 2u * lmap::ViseMapIcons::kMaxNames && fakevise::calls[0].rfind("style- ", 0) == 0 &&
               fakevise::calls[1].rfind("sprite- ", 0) == 0 && icons.namesUsed() == 0);
 
+        // Mod icons -> Game blips: one sprite, a single outstanding style hold, native size restored.
+        fakevise::calls.clear();
+        fakevise::styleScales.clear();
+        const auto liveStyle = [&](float scale) {
+            return icons.styleForLive(a, cell, scale, [](uint32_t) { return false; });
+        };
+        const auto smallStyle = liveStyle(0.78f);
+        CHECK(smallStyle != 0 && liveStyle(0.78f) == smallStyle && fakevise::calls.size() == 2);
+        const auto normal = liveStyle(1.0f);
+        CHECK(normal != 0 && liveStyle(1.0f) == normal && icons.namesUsed() == 1);
+        CHECK(fakevise::styleScales.size() == 2 && fakevise::styleScales[0] == 0.78f && fakevise::styleScales[1] == 0.0f);
+        CHECK(fakevise::calls.size() == 4 && fakevise::calls[1] == fakevise::calls[2] &&
+              fakevise::calls[3] == "style- " + std::to_string(smallStyle));
+        icons.releaseAll();
+        CHECK(fakevise::calls.size() == 6 && fakevise::calls[4] == "style- " + std::to_string(normal) &&
+              fakevise::calls[5].rfind("sprite- ", 0) == 0);
+
+        // Without VISE sizing support the artwork stays on the native layer. Cache the fallback, too.
+        fakevise::calls.clear();
+        fakevise::styleScales.clear();
+        fakevise::rejectScale = true;
+        const auto fallback = liveStyle(0.78f);
+        CHECK(fallback != 0 && icons.ready() && liveStyle(0.78f) == fallback);
+        CHECK(fakevise::styleScales.size() == 2 && fakevise::styleScales[0] == 0.78f && fakevise::styleScales[1] == 0.0f);
+        CHECK(fakevise::calls.size() == 3 && fakevise::calls[1] == fakevise::calls[2]);
+        fakevise::rejectScale = false;
+        icons.releaseAll();
+        CHECK(fakevise::calls.size() == 5 && fakevise::calls[3] == "style- " + std::to_string(fallback) &&
+              fakevise::calls[4].rfind("sprite- ", 0) == 0);
+
         // A refused style gives the sprite back, and the name is not asked for again
         fakevise::calls.clear();
         fakevise::styleAnswer = VISE_ERR_OUT_OF_MEMORY;
@@ -327,6 +362,200 @@ int main(int argc, char** argv) {
 
     if (testViseLink() != 0) return 1;
     if (testViseThemes() != 0) return 1;
+
+    {
+        using lmap::MinimapMode;
+        using lmap::MinimapRenderer;
+        lmap::Config c;
+        c.minimapMode = MinimapMode::Mod;
+        c.minimapBlips = 0;
+        CHECK(c.minimapRenderer(true, true) == MinimapRenderer::GameWithIcons);
+        CHECK(c.minimapRenderer(true) == MinimapRenderer::Overlay);  // VISE without the variant export
+        CHECK(c.minimapRenderer(false) == MinimapRenderer::Overlay);
+        c.viseIcons = false;
+        CHECK(c.minimapRenderer(true, true) == MinimapRenderer::Overlay);
+        c.viseIcons = true;
+        c.cursorProbe = 3;
+        CHECK(c.minimapRenderer(true, true) == MinimapRenderer::Overlay);
+        c.cursorProbe = 0;
+        c.overlayEnabled = false;
+        CHECK(c.minimapRenderer(true) == MinimapRenderer::None && c.minimapRenderer(false) == MinimapRenderer::None);
+        CHECK(c.minimapRenderer(true, true) == MinimapRenderer::GameWithIcons);
+        CHECK(c.minimapRenderer(false, true) == MinimapRenderer::None);
+        c.searchCircleM = 30;
+        CHECK(c.minimapRenderer(true, true) == MinimapRenderer::None);
+        c.searchCircleM = 0;
+        {
+            const auto view = std::make_unique<lmap::OverlayAppState>();
+            lmap::Marker m;
+            view->liveWorld = true;
+            CHECK(view->underGameBlip(m));
+            m.collectedCached = true;
+            CHECK(view->underGameBlip(m));
+            view->liveWorld = false;
+            CHECK(!view->underGameBlip(m));
+            m.collectedCached = false;
+            CHECK(!view->underGameBlip(m));
+        }
+        std::puts("[PASS] Live OFF keeps native ownership and ON cannot flash legacy icons");
+        {
+            auto view = std::make_unique<lmap::OverlayAppState>();
+            auto layer = std::make_unique<lmap::UiRenderer>();
+            view->liveWorld = true;
+            view->nativeMap.active = true;
+            auto& m = view->nativeMap.fullComposite;
+            m.c[0][0] = m.c[1][1] = m.c[3][3] = 1.f;
+            auto& ds = view->data.mapgenie;
+            view->cfg.source = ds.source = lmap::MapSource::MapGenie;
+            view->cfg.offsetWx = view->cfg.offsetWy = 0;
+            ds.loaded = true;
+            ds.categories.resize(1);
+            ds.categories.front().enabled = true;
+            auto& pin = ds.markers.emplace_back();
+            pin.source = ds.source;
+            pin.progressKey = "mg:1";
+            pin.ox = pin.wx = 480;
+            pin.oy = pin.wy = 270;
+            pin.catIndex = 0;
+            ds.buildWorldGrid();
+            auto update = [&] { layer->updateLiveHits(*view, 1920, 1080, false); };
+            update();
+            CHECK(view->visiblePins.empty());  // no hit before the game publishes this pin
+            view->setGamePins({{std::hash<std::string>{}(pin.progressKey), 480.f, 270.f}});
+            update();
+            CHECK(view->visiblePins.size() == 1 && view->visiblePins.front().sx == 480);
+            // A survey can move a marker while the pause camera stays still.
+            lmap::MarkerEdits edits;
+            auto& moved = edits.edit(pin.progressKey);
+            moved.hasPlace = true;
+            moved.x = 576;
+            moved.y = pin.oy;
+            view->data.applyEdits(edits);
+            update();
+            CHECK(view->visiblePins.size() == 1 && view->visiblePins.front().sx == 576);
+            std::vector<lmap::MapDataStore::NearbyMarker> targets;
+            view->data.worldBlips(ds.source, 0, 0, targets);
+            CHECK(targets.size() == 1 && targets.front().wx == moved.x);
+            CHECK(view->data.applyEdit(pin.progressKey, nullptr));
+            update();
+            CHECK(view->visiblePins.size() == 1 && view->visiblePins.front().sx == 480);
+            m.c[3][0] = 480;
+            update();
+            CHECK(view->visiblePins.size() == 1 && view->visiblePins.front().sx == 960);
+            view->cfg.hideCollected = true;
+            pin.collectedCached = true;
+            ++view->data.collectionRevision;
+            update();
+            CHECK(view->visiblePins.empty());
+            view->cfg.hideCollected = false;
+            update();
+            CHECK(view->visiblePins.size() == 1);
+            m.c[3][0] = 2000;
+            update();
+            CHECK(view->visiblePins.empty());
+            std::puts("[PASS] Native hits follow survey edits, pans, marking and visibility without an overlay draw");
+        }
+        {
+            // A paused map retains both handles across a tick and an undo.
+            // The one-slot nearest list must immediately switch between them.
+            const auto temp = tmpIni.parent_path() / ("leonida-live-progress-" + std::to_string(GetCurrentProcessId())
+                                                      + "-" + std::to_string(GetTickCount64()));
+            CHECK(std::filesystem::create_directory(temp));
+            const auto data = std::make_unique<lmap::MapDataStore>();
+            data->progressPath = temp / "progress.json";
+            auto& ds = data->mapgenie;
+            ds.source = lmap::MapSource::MapGenie;
+            ds.loaded = true;
+            ds.categories.resize(1);
+            ds.categories[0].enabled = true;
+            ds.categories[0].totalCount = 2;
+            for (int i = 1; i <= 2; ++i) {
+                auto& pin = ds.markers.emplace_back();
+                pin.source = ds.source;
+                pin.catIndex = 0;
+                pin.progressKey = "mg:" + std::to_string(i);
+                pin.wx = i * 10.;
+            }
+            ds.buildWorldGrid();
+            const lmap::MarkerRef first{ds.source, 0};
+            std::vector<lmap::MapDataStore::NearbyMarker> pins;
+            const auto before = data->collectionRevision;
+            CHECK(data->toggleCollected(first) && data->collectionRevision > before);
+            data->worldBlips(ds.source, 0, 0, pins, true);
+            CHECK(pins.size() == 2 && pins[0].progressKey == "mg:2" && !pins[0].collected &&
+                  pins[1].progressKey == "mg:1" && pins[1].collected);
+            data->nearestUncollected(ds.source, 0, 0, 50, 1, pins);
+            CHECK(pins.size() == 1 && pins[0].progressKey == "mg:2" && !pins[0].collected);
+            const auto ticked = data->collectionRevision;
+            CHECK(!data->toggleCollected(first) && data->collectionRevision > ticked);
+            data->worldBlips(ds.source, 0, 0, pins, true);
+            CHECK(pins.size() == 2 && pins[0].progressKey == "mg:1" && !pins[0].collected &&
+                  pins[1].progressKey == "mg:2" && !pins[1].collected);
+            data->nearestUncollected(ds.source, 0, 0, 50, 1, pins);
+            CHECK(pins.size() == 1 && pins[0].progressKey == "mg:1" && !pins[0].collected);
+            const auto undone = data->collectionRevision;
+            CHECK(data->markCollectedKeys({"mg:1"}, false) == 1 && data->collectionRevision > undone);
+            const auto synced = data->collectionRevision;
+            CHECK(data->markCollectedKeys({"mg:1"}, false) == 0 && data->collectionRevision == synced);
+            std::filesystem::remove_all(temp);
+        }
+        std::puts("[PASS] Live collection, undo and game sync retain pins and update the nearest uncollected list");
+        c.minimapMode = MinimapMode::Game;
+        CHECK(c.minimapRenderer(true) == MinimapRenderer::None);
+        c.minimapBlips = 10;
+        CHECK(c.minimapRenderer(true) == MinimapRenderer::Game && c.minimapRenderer(false) == MinimapRenderer::Game);
+        c.overlayEnabled = true;
+        c.minimapMode = MinimapMode::Off;
+        CHECK(c.minimapRenderer(true) == MinimapRenderer::None && c.minimapRenderer(false) == MinimapRenderer::None);
+        auto screen = std::make_unique<lmap::OverlayAppState>();
+        auto& cfg = screen->cfg;
+        cfg.viseIcons = true;
+        cfg.minimapBlips = 5;
+        cfg.minimapBlipRange = 475;
+        cfg.offsetWx = 18.;
+        cfg.offsetWy = -7.;
+        const auto choice = [&] { return screen->radarSelection(cfg.minimapRenderer(true, true)); };
+        for (const bool overlay : {true, false}) {
+            cfg.overlayEnabled = overlay;
+            for (const bool pause : {true, false}) {
+                screen->nativeMap.active = pause;
+                cfg.minimapMode = MinimapMode::Game;
+                CHECK(cfg.liveWorldPins(true, true) && cfg.minimapRenderer(true, true) == MinimapRenderer::Game);
+                CHECK(choice().count == 5 && choice().range == 475 && choice().dx == 0 && choice().dy == 0);
+                cfg.minimapBlips = 0;
+                CHECK(choice().count == 0);
+                cfg.minimapMode = MinimapMode::Mod;
+                CHECK(choice().count == (pause || !overlay ? 0 : 40) && choice().range == (overlay ? 350 : 475));
+                CHECK(choice().dx == 18. && choice().dy == -7.);
+                cfg.minimapBlips = 5;
+                CHECK(choice().count == (overlay ? (pause ? 0 : 40) : 5));
+                CHECK(choice().range == (overlay ? 350 : 475) && choice().scale == cfg.minimapIconScale);
+                CHECK(choice().dx == 18. && choice().dy == -7.);
+                screen->menuOpen = true;
+                CHECK(choice().count == (overlay ? 0 : 5));
+                screen->menuOpen = false;
+                cfg.minimapMode = MinimapMode::Off;
+                CHECK(choice().count == 0 && cfg.liveWorldPins(true, true));
+            }
+        }
+        std::puts("[PASS] Switching Game, Mod and Off while paused or playing preserves each mode's own selection");
+        for (int theme = 0; theme < lmap::Config::kIconStyles; ++theme) {
+            cfg.iconStyle = theme;
+            for (int icons : {0, 1, 2, 3, 0}) {
+                cfg.iconSet = icons;
+                CHECK(cfg.iconAtlas() == (icons == 0 ? theme : icons == 1 ? 4 : icons == 2 ? 5 : 3));
+            }
+        }
+        screen->liveWorld = true;
+        screen->drawMissingPins = true;
+        lmap::Marker a, b;
+        a.progressKey = "a";
+        b.progressKey = "b";
+        screen->setGamePins({{std::hash<std::string>{}("a"), 1.f, 2.f}});
+        CHECK(screen->underGameBlip(a) && !screen->underGameBlip(b));
+        std::puts("[PASS] Four themes, three separate icon overrides and no duplicate fallback over a native pin");
+    }
+    std::printf("[PASS] Minimap renderer selection and native icon sizing with and without VISE support\n");
 
     // 1. Config INI, ui_language & sync_delay_ms round-trip tests (pure KB/M, no gamepad)
     lmap::Config cfg;
@@ -1407,7 +1636,9 @@ int main(int argc, char** argv) {
     std::printf("[PASS] Overlay window: the mouse wheel goes to the game, to the menu while it is open (copy mode too)\n");
 
     // 4. Load Gamersky + MapGenie datasets
-    lmap::OverlayAppState st;
+    // Keep the long-lived overlay fixture off this test runner's stack.
+    const auto overlayState = std::make_unique<lmap::OverlayAppState>();
+    auto& st = *overlayState;
     st.baseDir = assetsDir;
     st.cfg = cfg;
     st.nativeMap = snap;
@@ -1925,6 +2156,12 @@ int main(int argc, char** argv) {
             CHECK(n.vague && std::fabs(n.wx + st.cfg.offsetWx - wx) < 1e-6 && std::fabs(n.wy + st.cfg.offsetWy - wy) < 1e-6);
         }
         CHECK(seen);
+        st.data.worldBlips(st.cfg.source, m.wx, m.wy, nearby);
+        const auto circle = std::find_if(nearby.begin(), nearby.end(), [&](const auto& n) {
+            return n.progressKey == m.progressKey;
+        });
+        CHECK(circle != nearby.end() && circle->vague && std::fabs(circle->wx + st.cfg.offsetWx - wx) < 1e-6 &&
+              std::fabs(circle->wy + st.cfg.offsetWy - wy) < 1e-6);
         // A route goes to the circle's centre; reached anywhere in the circle on a tour
         const bool savedMap = st.nativeMap.active, savedMenu = st.menuOpen;
         st.nativeMap.active = false;
@@ -2564,16 +2801,41 @@ int main(int argc, char** argv) {
                 st.data.nearestUncollected(lmap::MapSource::MapGenie, target->wx, target->wy, 300.0, 5, nearby);
                 CHECK(!nearby.empty() && nearby.size() <= 5 && nearby.front().progressKey == target->progressKey);
                 for (size_t i = 1; i < nearby.size(); ++i) CHECK(nearby[i - 1].dist <= nearby[i].dist && nearby[i].dist <= 300.0);
+                std::vector<lmap::MapDataStore::NearbyMarker> world;
+                st.data.worldBlips(lmap::MapSource::MapGenie, target->wx, target->wy, world);
+                const auto expected = std::count_if(ds.markers.begin(), ds.markers.end(), [&](const auto& m) {
+                    return !m.collectedCached && st.data.shown(ds, m);
+                });
+                CHECK(world.size() == static_cast<size_t>(expected) && world.size() > 40 && world.back().dist > 350.0);
+                for (size_t i = 0; i < nearby.size(); ++i) {
+                    CHECK(world[i].progressKey == nearby[i].progressKey && world[i].category == nearby[i].category &&
+                          world[i].group == nearby[i].group && world[i].title == nearby[i].title);
+                }
+                for (size_t i = 1; i < world.size(); ++i) {
+                    CHECK(world[i - 1].dist < world[i].dist || (world[i - 1].dist == world[i].dist &&
+                          world[i - 1].progressKey < world[i].progressKey));
+                }
+                const size_t mgCount = world.size();
+                st.data.worldBlips(lmap::MapSource::Gamersky, target->wx, target->wy, world);
+                for (const auto& n : world) CHECK(n.category->source == lmap::MapSource::Gamersky);
+                const size_t gsCount = world.size();
+                st.data.worldBlips(lmap::MapSource::Both, target->wx, target->wy, world);
+                CHECK(world.size() == mgCount + gsCount);
                 st.data.nearestUncollected(lmap::MapSource::Gamersky, target->wx, target->wy, 300.0, 5, nearby);
                 for (const auto& n : nearby) CHECK(n.progressKey != target->progressKey);
                 ds.categories[target->catIndex].enabled = false;
                 st.data.nearestUncollected(lmap::MapSource::MapGenie, target->wx, target->wy, 300.0, 5, nearby);
                 for (const auto& n : nearby) CHECK(n.progressKey != target->progressKey);
+                st.data.worldBlips(lmap::MapSource::MapGenie, target->wx, target->wy, world);
+                for (const auto& n : world) CHECK(n.category != &ds.categories[target->catIndex]);
                 ds.categories[target->catIndex].enabled = true;
                 st.data.progress.collected.insert(target->progressKey);
                 st.data.mapgenie.recountCollected(st.data.progress);
                 st.data.nearestUncollected(lmap::MapSource::MapGenie, target->wx, target->wy, 300.0, 5, nearby);
                 for (const auto& n : nearby) CHECK(n.progressKey != target->progressKey);
+                st.data.worldBlips(lmap::MapSource::MapGenie, target->wx, target->wy, world);
+                CHECK(world.size() + 1 == mgCount);
+                for (const auto& n : world) CHECK(n.progressKey != target->progressKey);
                 st.data.progress.collected.erase(target->progressKey);
                 st.data.mapgenie.recountCollected(st.data.progress);
                 ds.categories[target->catIndex].enabled = wasEnabled;
@@ -3503,6 +3765,140 @@ int main(int argc, char** argv) {
             return px;
         };
 
+        // Draw one missing cell, one live native pin and one pin underneath
+        // the expanded menu. Check actual output, not just the atlas index.
+        {
+            auto view = std::make_unique<lmap::OverlayAppState>();
+            auto& settings = view->cfg;
+            settings.showTracker = settings.showMapBanner = settings.showDistricts = settings.hideCollected = false;
+            settings.overlayEnabled = true;
+            settings.overlayOpacity = 1.f;
+            settings.offsetWx = settings.offsetWy = 0;
+            view->liveWorld = view->drawMissingPins = view->nativeMap.active = true;
+            auto& m = view->nativeMap.fullComposite;
+            m.c[0][0] = m.c[1][1] = m.c[3][3] = 1.f;
+            auto& ds = view->data.mapgenie;
+            settings.source = ds.source = lmap::MapSource::MapGenie;
+            ds.loaded = true;
+            for (const auto& c : st.data.mapgenie.categories) {
+                if (c.ownRect.valid() && c.iconRect.valid()) { ds.categories.push_back(c); break; }
+            }
+            CHECK(!ds.categories.empty());
+            ds.categories.front().enabled = true;
+            for (const double x : {30., 80., 130.}) {
+                auto& pin = ds.markers.emplace_back();
+                pin.wx = x;
+                pin.wy = 120.;
+                pin.catIndex = 0;
+                pin.progressKey = std::to_string(x);
+            }
+            ds.buildWorldGrid();
+            view->setGamePins({{std::hash<std::string>{}(ds.markers[1].progressKey), 80.f, 120.f}});
+            view->mapMask = lmap::PauseMapMask::layout(1920,1080,{60,621});
+            auto target = makeTarget();
+            d2dCtx->SetTarget(target.Get());
+            std::vector<std::vector<uint8_t>> samples;
+            const auto paint = [&]() {
+                ui.render(d2dCtx.Get(), *view, icons, tel, 1920.f, 1080.f);
+                ui.render(d2dCtx.Get(), *view, icons, tel, 1920.f, 1080.f);
+                const auto px = readPixels(target.Get());
+                if (px.size() != 160*160*4) return -1;
+                int left = 0, middle = 0, right = 0;
+                for (int y = 110; y < 131; ++y) for (int i = -10; i <= 10; ++i) {
+                    left += px[(y*160 + 30+i)*4+3];
+                    middle += px[(y*160 + 80+i)*4+3];
+                    right += px[(y*160 + 130+i)*4+3];
+                }
+                if (left || middle || !right) return -1;
+                samples.push_back(px);
+                return right;
+            };
+            for (int a = 0; a < 6; ++a) {
+                settings.iconSet = a < 4 ? 0 : a-3;
+                settings.iconStyle = a < 4 ? a : 0;
+                CHECK(paint() > 0);
+                for (int b = 0; b < a; ++b) CHECK(samples[a] != samples[b]);
+            }
+            settings.iconStyle = settings.iconSet = 0;
+            const auto plain = paint();
+            CHECK(samples[0] == samples.back());
+            // Measure the actual vertical centre when a sheet has no native
+            // resting image and the clipped renderer owns the full fade.
+            for (int a = 0; a < 6; ++a) {
+                settings.iconSet = a < 4 ? 0 : a-3;
+                settings.iconStyle = a < 4 ? a : 0;
+                double centre = 0;
+                int previous = 0;
+                for (float alpha : {1.f, .71f, .41f, .12f}) {
+                    view->pinFade = alpha;
+                    const int total = paint();
+                    CHECK(total > 0 && (!previous || total < previous));
+                    int moment = 0;
+                    for (int y = 110; y < 131; ++y) for (int x = 120; x <= 140; ++x)
+                        moment += y * samples.back()[(y*160 + x)*4+3];
+                    const double cy = double(moment) / total;
+                    if (!previous) centre = cy;
+                    CHECK(std::abs(cy - centre) < .25);
+                    previous = total;
+                }
+            }
+            settings.iconStyle = settings.iconSet = 0;
+            view->pinFade = 1.f;
+            std::puts("[PASS] All six masked uncollected icons fade within a quarter pixel of their original vertical centre");
+            ds.markers.back().collectedCached = true;
+            const auto done = paint();
+            view->pinFade = .12f;
+            const auto faded = paint();
+            CHECK(plain > done && done > faded && faded > 0);
+            d2dCtx->SetTarget(rt.Get());
+            std::puts("[PASS] Six distinct rendered icons, switch back, collected fade, menu clipping and native deduplication");
+        }
+
+        // Full-map occlusion. Sample a real WARP render target across panel edges,
+        // including a pin centred just outside the rail with part of it underneath.
+        {
+            using Rail = lmap::PauseRail;
+            using Mask = lmap::PauseMapMask;
+            const auto full = Mask::layout(3840.f, 2160.f);
+            CHECK(full.contains(1279.f, 156.f) && full.contains(1905.f, 114.f));
+            CHECK(full.contains(102.f, 744.f) && full.contains(123.f, 1005.f));
+            CHECK(!full.contains(290.f, 738.f) && !full.contains(703.f, 228.f));
+            const auto ultra = Mask::layout(2000.f, 835.f);
+            CHECK(ultra.contains(37.f, 40.f) && ultra.contains(1690.f, 60.f) && !ultra.contains(1800.f, 60.f));
+            CHECK(ultra.contains(1901.f, 111.f) && ultra.contains(1748.f, 764.f));
+            CHECK(!ultra.contains(1900.f, 230.f));
+            CHECK(Mask::layout(3840.f / 1.75f, 2160.f / 1.75f).contains(143.f / 1.75f, 594.f / 1.75f));
+            std::vector<uint32_t> sample(Rail::width * Rail::height, 0x222230u);
+            CHECK(Rail::detect(nullptr) == Rail{} && Rail::detect(sample.data()) == Rail{});
+            std::fill(sample.begin(), sample.end(), 0xB4C7DDu);
+            for (int y = 0; y < 175; ++y) {
+                for (int x = 1; x < 97; ++x) {
+                    if (y % 12 > 2 || x % 17 < 3) sample[y * Rail::width + x] = 0x35384Au;
+                }
+            }
+            const auto expanded = Mask::layout(1920.f, 1080.f, Rail::detect(sample.data()));
+            CHECK(expanded.contains(380, 780) && !expanded.contains(410, 780));
+            const auto mask = Mask::layout(1920.f, 1080.f);
+            CHECK(!mask.contains(380, 780));
+            auto cut = makeTarget();
+            CHECK(cut != nullptr);
+            d2dCtx->SetTarget(cut.Get());
+            for (float backdrop : {0.0f, 1.0f / 255.0f}) {
+                d2dCtx->BeginDraw();
+                d2dCtx->Clear(D2D1::ColorF(1, 0, 0, 1));
+                mask.clearPanels(d2dCtx.Get(), backdrop);
+                CHECK(SUCCEEDED(d2dCtx->EndDraw()));
+                const auto px = readPixels(cut.Get());
+                CHECK(px.size() == 160 * 160 * 4);
+                const auto alpha = [&](int x, int y) { return px[4 * (160 * y + x) + 3]; };
+                const int cleared = backdrop == 0 ? 0 : 1;
+                CHECK(alpha(125, 92) == cleared && alpha(125, 93) == 255);
+                CHECK(alpha(79, 120) == cleared && alpha(80, 120) == 255 && alpha(45, 99) == 255);
+            }
+            d2dCtx->SetTarget(rt.Get());
+            std::printf("[PASS] Pause map: header, filter panels, cash, hints, DPI, ultrawide and pixel clipping\n");
+        }
+
         // Direct drawing of a collected pin (alpha 1: body at 0.40, badge at 0.96)
         Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
         CHECK(SUCCEEDED(d2dCtx->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 1), &brush)));
@@ -4287,6 +4683,9 @@ int main(int argc, char** argv) {
                 std::vector<lmap::MapDataStore::NearbyMarker> around;
                 st.data.nearestUncollected(st.cfg.source, away.wx, away.wy, 1000.0, 50, around);
                 CHECK(around.empty());
+                st.data.worldBlips(st.cfg.source, away.wx, away.wy, around);
+                CHECK(!around.empty() && around.front().dist > 1000.0 &&
+                      static_cast<int>(around.size()) == st.districtCounts()[beach].left);
 
                 // Another district, then a second click: the player's own filters
                 CHECK(clickDistrict(keys) && st.data.districtFilter == keys);
@@ -4569,6 +4968,39 @@ int main(int argc, char** argv) {
             const std::vector<std::pair<double, double>> line{{100.0, -100.0}, {100.0, 0.0}};
             CHECK(lmap::pickRaisedSpot(tilt, 1920.0f, 1080.0f, 1060.0f, 520.0f, line, 30.0f, 150.0f, 18.0f, &h) == 1);
             CHECK(std::fabs(h - 40.0f) < 1.0f);
+
+            auto view = std::make_unique<lmap::OverlayAppState>();
+            view->nativeMap = tilt;
+            view->viewW = 1920;
+            view->viewH = 1080;
+            view->mouseX = 1060;
+            view->mouseY = 500;
+            std::vector<lmap::SharedBridge::GamePin> pins(1994, {1, -300, 0});
+            pins.back() = {2, 100, 0};
+            view->setGamePins(pins);
+            lmap::RaisedSpotCache cache;
+            CHECK(!cache.matches(*view));
+            CHECK(cache.pick(*view, h) == 1993 && std::fabs(h - 80.0f) < 1.0f);
+            for (int i = 0; i < 250; ++i) {
+                h = 0;
+                CHECK(cache.matches(*view) && cache.pick(*view, h) == 1993 && std::fabs(h - 80.0f) < 1.0f);
+            }
+            view->mouseX += 40;
+            CHECK(!cache.matches(*view) && cache.pick(*view, h) == -1 && cache.matches(*view));
+            view->nativeMap.fullComposite.c[3][0] += 40;
+            CHECK(!cache.matches(*view) && cache.pick(*view, h) == 1993);
+            view->nativeMap.zPlane = 40;
+            CHECK(!cache.matches(*view) && cache.pick(*view, h) == 1993 && std::fabs(h - 40.0f) < 1.0f);
+            view->viewW /= 2;
+            CHECK(!cache.matches(*view) && cache.pick(*view, h) == -1);
+            view->nativeMap.vpW /= 2;
+            CHECK(!cache.matches(*view) && cache.pick(*view, h) == 1993);
+            std::swap(pins.front(), pins.back());
+            view->setGamePins(pins);
+            CHECK(!cache.matches(*view) && cache.pick(*view, h) == 0);
+            view->setGamePins({});
+            CHECK(!cache.matches(*view) && cache.pick(*view, h) == -1);
+            std::printf("[PASS] Raised blip picks reuse stationary hits and misses until projection, cursor or pins change\n");
         }
         std::printf("[PASS] Map cursor of the game: followed only when it is the one the mouse moves\n");
     }
@@ -4674,6 +5106,38 @@ int main(int argc, char** argv) {
         st.pinnedMarker = {};
         st.menuOpen = true;
 
+        // The native pause menu can move over the last draw's hit list.
+        st.visiblePins.push_back({other, 77.0f, 300.0f, false});
+        st.visiblePins.push_back({pinned, 700.0f, 100.0f, false});
+        input.onMouseMove(st, 85.0f, 300.0f);
+        CHECK(st.hoveredMarker == other);
+        st.mapMask = lmap::PauseMapMask::layout(1920.0f, 1080.0f);
+        st.mapMaskChanged = true;
+        st.menuOpen = false;
+        st.pinnedMarker = pinned;  // the queued key must not fall through to this card
+        bridge.quickTeleportRequested = true;
+        input.updateFrame(st, bridge, tel, nullptr, 96.0f, 0.016);
+        lmap::TeleportRequest tp;
+        CHECK(!st.mapMaskChanged && !st.hoveredMarker.valid() && !bridge.takeTeleport(tp));
+        CHECK(st.pinnedMarker == pinned);
+        st.pinnedMarker = {};
+        st.menuOpen = true;
+        input.onMouseMove(st, 85.0f, 300.0f);  // cursor outside, pin behind the left rail
+        CHECK(!st.hoveredMarker.valid());
+        input.onMouseMove(st, 700.0f, 100.0f);
+        CHECK(st.hoveredMarker == pinned);
+        input.onMouseMove(st, 700.0f, 88.0f);  // cursor behind the header, pin outside
+        CHECK(!st.hoveredMarker.valid());
+        input.onLButtonDown(st, bridge, tel, 700.0f, 88.0f);
+        CHECK(!st.pinnedMarker.valid() && closed == 0);
+        st.pinnedMarker = pinned;
+        input.onLButtonDown(st, bridge, tel, 77.0f, 300.0f);
+        CHECK(st.pinnedMarker == pinned && closed == 0);
+        st.pinnedMarker = {};
+        st.mapMask = {};
+        st.visiblePins.resize(2);
+        std::printf("[PASS] Pause panels exclude hidden targets and pointers while preserving search pins\n");
+
         input.onLButtonDown(st, bridge, tel, 600.0f, 400.0f);
         CHECK(st.pinnedMarker == pinned && closed == 0);
         input.onMouseMove(st, 900.0f, 400.0f);  // menu open: the mouse may cross pins on its way to the card
@@ -4707,6 +5171,52 @@ int main(int argc, char** argv) {
         st.cfg.showDetailOnHover = oldHover;
         st.nativeMap = oldMap;
         std::printf("[PASS] Pinned card: left by a click on the empty map, or by hovering with the menu closed\n");
+    }
+
+    {
+        // Native pins are updated separately from the overlay. Camera motion
+        // still affects district labels and cards. Banner counts track panning.
+        auto view = std::make_unique<lmap::OverlayAppState>();
+        view->nativeMap.active = true;
+        view->liveWorld = true;
+        view->cfg.showMapBanner = false;
+        lmap::RedrawGate gate;
+        double now = 100.0;
+        auto ask = [&] { now += .004; return gate.needed(now, *view, tel, 3840, 2160); };
+        CHECK(ask() && !ask());
+        for (int i = 0; i < 250; ++i) {
+            view->nativeMap.fullComposite.c[3][0] += 1.f;
+            view->nativeMap.camZoom += .01f;
+            view->pinFade = 1.f - i * .003f;
+            CHECK(!ask());
+        }
+        view->liveDrawDistricts = true;
+        CHECK(ask() && !ask());
+        view->nativeMap.camCenterX += 1.f;
+        CHECK(ask() && !ask());
+        view->pinFade = .12f;
+        CHECK(!ask());
+        view->liveDrawDistricts = false;
+        CHECK(ask() && !ask());
+        view->cfg.showMapBanner = true;
+        CHECK(ask() && !ask());
+        view->nativeMap.camCenterX += 1.f;
+        CHECK(!ask());
+        view->visiblePins.push_back({});
+        CHECK(ask() && !ask());
+        view->hoveredMarker = {lmap::MapSource::MapGenie, 3};
+        CHECK(ask() && !ask());
+        view->nativeMap.fullComposite.c[3][0] += 2.f;
+        CHECK(ask() && !ask());
+        view->mapPadHolding = 1;
+        CHECK(ask() && ask());
+        view->mapPadHolding = 0;
+        view->hoveredMarker = {};
+        view->liveWorld = false;
+        CHECK(ask() && !ask());
+        view->pinFade = .5f;
+        CHECK(ask() && !ask());
+        std::printf("[PASS] Native pan and fade skip Direct2D redraws while labels, banner, hover and holds stay live\n");
     }
 
     {
@@ -5539,6 +6049,13 @@ int main(int argc, char** argv) {
         radar.playerWy = tel.wy;
         auto drawn = [&] { ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f); return st.minimapPinsDrawn; };
         st.cfg.minimapMode = lmap::MinimapMode::Mod;
+        CHECK(drawn() > 0);
+        st.viseFound = true;
+        CHECK(drawn() > 0);  // the old GameUI table alone keeps the original Mod icon renderer
+        st.liveWorld = true;
+        CHECK(drawn() == 0);  // the HUD owns Mod icons even while the old radar camera is still readable
+        st.liveWorld = false;
+        st.viseFound = false;
         CHECK(drawn() > 0);
         st.cfg.minimapMode = lmap::MinimapMode::Game;
         CHECK(drawn() == 0);

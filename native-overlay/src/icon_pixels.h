@@ -1,6 +1,8 @@
 #pragma once
 // One icon of an atlas as plain pixels, for the game's blips drawn with the mod's icons (vise_icons.h).
 #include <algorithm>
+#include <array>
+#include <memory>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -14,6 +16,14 @@ struct IconPixels {
     std::vector<uint8_t> rgba;
     int width = 0;
     int height = 0;
+};
+
+// Each artwork sheet has the same layout. A world pin identifies a cell,
+// not the sheet that happened to be selected when it was first registered.
+struct IconFamily {
+    static constexpr int sheets = 6;
+    int initial = 0;
+    std::array<std::shared_ptr<const IconPixels>, sheets> cells{};
 };
 
 // Cuts the rectangle (x, y, w, h) of a tight RGBA picture of atlasW x atlasH. False when it does not fit.
