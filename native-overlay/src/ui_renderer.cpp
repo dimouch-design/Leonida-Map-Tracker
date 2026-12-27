@@ -49,11 +49,6 @@ const wchar_t* tr(const OverlayAppState& st, const char* key) {
     return st.texts.text(key);
 }
 
-const wchar_t* kQuickTagsZh[5] = {L"收藏卡", L"火烈鸟", L"改款武器", L"藏身处", L"出众载具"};
-const wchar_t* kQuickTagsEn[5] = {L"Card", L"Mural", L"Stunt", L"Safehouse", L"ATM"};
-// Labels of the quick tags, translated; the term searched stays the one of the data (above)
-const char* kQuickTagLabelsEn[5] = {"search.tag.en.0", "search.tag.en.1", "search.tag.en.2", "search.tag.en.3", "search.tag.en.4"};
-const char* kQuickTagLabelsZh[5] = {"search.tag.zh.0", "search.tag.zh.1", "search.tag.zh.2", "search.tag.zh.3", "search.tag.zh.4"};
 }  // namespace
 
 D2D1_COLOR_F UiRenderer::raw(uint32_t rgb, float a) {
@@ -777,7 +772,7 @@ void UiRenderer::renderNativeMapBanner(ID2D1DeviceContext* dc, OverlayAppState& 
     st.data.totalsFor(st.cfg.source, coll, total);
 
     const wchar_t* srcLbl = (st.cfg.source == MapSource::MapGenie)
-        ? (st.cfg.isChinese() ? L"MapGenie" : L"MapGenie EN")
+        ? ((st.cfg.sourceChoice() && !st.cfg.isChinese()) ? L"MapGenie EN" : L"MapGenie")
         : (st.cfg.source == MapSource::Both
             ? tr(st, "ui.gamersky_mapgenie")
             : tr(st, "ui.gamersky_zh"));
@@ -915,7 +910,7 @@ void UiRenderer::renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAt
     const int columns = choices.size() > 18 ? 3 : choices.size() > 4 ? 2 : 1;
     const int rows = keys ? 4 : static_cast<int>((choices.size() + columns - 1) / columns);
     constexpr float kW = 620.0f, kPad = 34.0f, kTop = 112.0f, kFoot = 92.0f;
-    const float kRow = filter ? 34.0f : 42.0f, kGap = filter ? 6.0f : 9.0f;
+    const float kRow = filter ? (rows > 9 ? 30.0f : 34.0f) : 42.0f, kGap = filter ? 6.0f : 9.0f;
     const float kTextH = filter ? 100.0f : 96.0f;
     const float h = std::min(st.viewH - 40.0f, kTop + kTextH + std::max(4, rows) * (kRow + kGap) + kFoot);
     const float left = (st.viewW - kW) * 0.5f, top = (st.viewH - h) * 0.5f;
@@ -1094,7 +1089,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
 
     // Tab-specific top controls
     if (st.activeTab == MenuTab::Filters) {
-        // Three groups of buttons, each under its title
+        // Groups of buttons, each under its title
         const auto heading = [&](const char* key) {
             const std::wstring text = tr(st, key);
             m_brush->SetColor(rgba(0xC8D6EA, 1.0f));
@@ -1102,16 +1097,18 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                          D2D1::RectF(x0 + 2.0f, y, x1, y + 17.0f), m_brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
             y += 19.0f;
         };
-        heading("ui.filters.source");
-        float sw = (x1 - x0 - 10.0f) / 3.0f;
-        auto sbtn = [&](int idx, int id, const std::wstring& lbl, MapSource s, uint32_t acc) {
-            D2D1_RECT_F r = D2D1::RectF(x0 + idx * (sw + 5.0f), y, x0 + idx * (sw + 5.0f) + sw, y + 26.0f);
-            drawPillButton(dc, st, id, r, lbl, st.cfg.source == s, ptIn(r, st.mouseX, st.mouseY), acc);
-        };
-        sbtn(0, BTN_SRC_GAMERSKY, tr(st, "ui.gamersky"), MapSource::Gamersky, 0xFF4DA6);
-        sbtn(1, BTN_SRC_MAPGENIE, L"MapGenie",                        MapSource::MapGenie, 0x38E8FF);
-        sbtn(2, BTN_SRC_BOTH,     tr(st, "ui.merged"),  MapSource::Both,     0xC070FF);
-        y += 34.0f;
+        if (st.cfg.sourceChoice()) {
+            heading("ui.filters.source");
+            float sw = (x1 - x0 - 10.0f) / 3.0f;
+            auto sbtn = [&](int idx, int id, const std::wstring& lbl, MapSource s, uint32_t acc) {
+                D2D1_RECT_F r = D2D1::RectF(x0 + idx * (sw + 5.0f), y, x0 + idx * (sw + 5.0f) + sw, y + 26.0f);
+                drawPillButton(dc, st, id, r, lbl, st.cfg.source == s, ptIn(r, st.mouseX, st.mouseY), acc);
+            };
+            sbtn(0, BTN_SRC_GAMERSKY, tr(st, "ui.gamersky"), MapSource::Gamersky, 0xFF4DA6);
+            sbtn(1, BTN_SRC_MAPGENIE, L"MapGenie",                        MapSource::MapGenie, 0x38E8FF);
+            sbtn(2, BTN_SRC_BOTH,     tr(st, "ui.merged"),  MapSource::Both,     0xC070FF);
+            y += 34.0f;
+        }
 
         heading("ui.filters.quick");
         float pw = (x1 - x0 - 16.0f) / 5.0f;
@@ -1150,12 +1147,9 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
 
         // Quick tags row
         float tw = (x1 - x0 - 16.0f) / 5.0f;
-        bool useEnTags = (st.cfg.source == MapSource::MapGenie) || (st.cfg.source == MapSource::Both && !st.cfg.isChinese());
-        const wchar_t* const* tags = useEnTags ? kQuickTagsEn : kQuickTagsZh;
-        const char* const* labelKeys = useEnTags ? kQuickTagLabelsEn : kQuickTagLabelsZh;
         for (int i = 0; i < 5; ++i) {
             D2D1_RECT_F r = D2D1::RectF(x0 + i * (tw + 4.0f), y, x0 + i * (tw + 4.0f) + tw, y + 24.0f);
-            drawPillButton(dc, st, BTN_QUICK_TAG_0 + i, r, tr(st, labelKeys[i]), st.searchW == tags[i],
+            drawPillButton(dc, st, BTN_QUICK_TAG_0 + i, r, st.quickTagLabel(i), st.searchW == st.quickTagTerm(i),
                            ptIn(r, st.mouseX, st.mouseY), 0x38E8FF);
         }
         y += 30.0f;
@@ -1732,6 +1726,25 @@ void UiRenderer::renderNoteBox(ID2D1DeviceContext* dc, OverlayAppState& st, cons
     dc->PopAxisAlignedClip();
 }
 
+float UiRenderer::textHeight(const std::wstring& text, IDWriteTextFormat* font, float width) const {
+#ifdef _MSC_VER
+    Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
+    DWRITE_TEXT_METRICS all{};
+    if (SUCCEEDED(m_dwrite->CreateTextLayout(text.c_str(), static_cast<UINT32>(text.size()), font, width, 20000.0f, &layout)) &&
+        SUCCEEDED(layout->GetMetrics(&all))) return all.height;
+#endif
+    // No measure on PengVIn: the lines counted, on the long side (m_fontDesc)
+    (void)font;
+    const size_t perLine = static_cast<size_t>(std::max(8.0f, width / 6.6f));
+    size_t lines = 0;
+    for (size_t at = 0; at <= text.size();) {
+        const size_t end = std::min(text.find(L'\n', at), text.size());
+        lines += 1 + (end - at) / perLine;
+        at = end + 1;
+    }
+    return static_cast<float>(lines) * 17.0f;
+}
+
 void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                                   const PlayerTelemetry& tel) {
     MarkerRef ref = st.activeDetailMarker();
@@ -1757,6 +1770,23 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
         photoH = std::min(photoH, std::max(0.0f, room - least - 8.0f));
         cardH = std::min(cardH + photoH + 8.0f, std::max(cardH, room));
     }
+    // The card grows with its text, then widens: over the game's map the wheel zooms, the rest could not be read
+    const auto& description = m->displayDescription();
+    const std::wstring body = description.empty() ? tr(st, "ui.no_extra_guide_text_for_this") : description;
+    float bodyH = 0.0f;
+    bool grown = false;
+    if (!writing && !vague) {
+        const float around = 96.0f + bottomReserved + (photoH >= 60.0f ? photoH + 8.0f : 0.0f) + (m->wnoteOwn.empty() ? 0.0f : 18.0f) + 4.0f;
+        const float most = std::max(cardH, room);
+        bodyH = textHeight(body, m_fontDesc.Get(), cardW - 28.0f);
+        if (around + bodyH > most) {
+            cardW = std::max(cardW, std::min(560.0f, st.viewW * 0.36f));
+            bodyH = textHeight(body, m_fontDesc.Get(), cardW - 28.0f);
+        }
+        const float wanted = std::clamp(around + bodyH, cardH, most);
+        grown = wanted > cardH;
+        cardH = wanted;
+    }
     st.detailRect = D2D1::RectF(st.viewW - cardW - 22.0f, 58.0f, st.viewW - 22.0f, 58.0f + cardH);
     // Keep the card beside the collection tracker instead of on top of it.
     const auto& tk = st.trackerRect;
@@ -1766,6 +1796,13 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
         st.detailRect.left = right - cardW;
         st.detailRect.right = right;
     }
+    // A tall card over the marker pointed at: on the other side
+    if (grown && !st.menuOpen && ptIn(st.detailRect, st.mouseX, st.mouseY)) {
+        const bool trackerThere = tk.right > tk.left && tk.left < cardW + 22.0f && tk.top < st.detailRect.bottom && tk.bottom > st.detailRect.top;
+        st.detailRect.left = trackerThere ? tk.right + 10.0f : 22.0f;
+        st.detailRect.right = st.detailRect.left + cardW;
+    }
+    st.detailMaxScroll = 0.0f;
 
     drawPanel(dc, st.detailRect, 10.0f, 0.94f, cat ? cat->rgb : 0x38E8FF);
 
@@ -1850,14 +1887,19 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
         descClip.top += 18.0f;
     }
     dc->PushAxisAlignedClip(descClip, D2D1_ANTIALIAS_MODE_ALIASED);
-    const auto& description = m->displayDescription();
-    std::wstring body = description.empty()
-        ? tr(st, "ui.no_extra_guide_text_for_this")
-        : description;
+    const float shownH = descClip.bottom - descClip.top;
+    st.detailMaxScroll = std::max(0.0f, bodyH - shownH);
+    st.detailScroll = std::clamp(st.detailScroll, 0.0f, st.detailMaxScroll);
     m_brush->SetColor(description.empty() ? rgba(0x7083A3, 0.90f) : rgba(0xDCE8F8, 0.96f));
     dc->DrawText(body.c_str(), static_cast<UINT32>(body.size()), m_fontDesc.Get(),
-                 D2D1::RectF(descClip.left, descClip.top - st.detailScroll, descClip.right, descClip.top - st.detailScroll + 1200.0f),
+                 D2D1::RectF(descClip.left, descClip.top - st.detailScroll, descClip.right, descClip.top - st.detailScroll + bodyH + 40.0f),
                  m_brush.Get());
+    if (st.detailMaxScroll > 1.0f) {  // there is more: read with the wheel, the menu open
+        const float thumbH = std::max(20.0f, shownH * shownH / bodyH);
+        const float thumbY = descClip.top + st.detailScroll / st.detailMaxScroll * (shownH - thumbH);
+        m_brush->SetColor(rgba(0x38E8FF, 0.45f));
+        dc->FillRoundedRectangle(round(D2D1::RectF(x1 - 3.0f, thumbY, x1, thumbY + thumbH), 2.0f), m_brush.Get());
+    }
     dc->PopAxisAlignedClip();
     }
 

@@ -1,4 +1,5 @@
 #include "map_data.h"
+#include "gamersky_fold.h"
 #include "game_progress.h"
 #include "search_circle.h"
 #include "json_mini.h"
@@ -57,6 +58,16 @@ bool containsAny(const std::string& hay, std::initializer_list<const char*> need
     return false;
 }
 }  // namespace
+
+// MapGenie's texts mark bold with ** and spoilers with ||: the card has neither
+static std::string withoutMarks(const std::string& text) {
+    std::string out;
+    for (size_t i = 0; i < text.size(); ++i) {
+        if (i + 1 < text.size() && text[i] == text[i + 1] && (text[i] == '*' || text[i] == '|')) ++i;
+        else out += text[i];
+    }
+    return out;
+}
 
 bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, const ProgressStore& progress) {
     source = src;
@@ -155,7 +166,7 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
             m.wtitle = MapDataStore::utf8ToWide(m.title);
             m.titleLower = MapDataStore::toLowerAscii(m.title);
             m.desc = jm.getString("desc");
-            m.wdesc = MapDataStore::utf8ToWide(m.desc);
+            m.wdesc = MapDataStore::utf8ToWide(withoutMarks(m.desc));
             m.tx = jm.getNumber("tx");
             m.ty = jm.getNumber("ty");
             m.wx = jm.getNumber("wx");
@@ -387,6 +398,7 @@ bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
     bool ok1 = gamersky.loadFromJson(baseDir / "data" / "gamersky.json", MapSource::Gamersky, progress);
     bool ok2 = mapgenie.loadFromJson(baseDir / "data" / "mapgenie.json", MapSource::MapGenie, progress);
     vh::log("Own icons: %d categories", loadOwnIcons(baseDir / "data" / "arcade_icons.txt"));
+    vh::log("Gamersky: %d markers with MapGenie's texts", loadGamerskyLinks(baseDir / "data" / "gamersky_links.txt"));
     if (!loadDistricts(baseDir / "data" / "districts.txt")) vh::log("Districts: none, no progress by district");
     filtersPath = baseDir / "filters.txt";
     if (loadFilters(filtersPath)) vh::log("Filters restored from filters.txt");
@@ -729,26 +741,59 @@ bool MapDataStore::presetShown(int idx) const {
     return presets[idx].gamersky == shownCategories(gamersky) && presets[idx].mapgenie == shownCategories(mapgenie);
 }
 
-// Names and texts of one source, as a language file gives them
-static void applyTexts(Dataset& ds, const Json& from) {
+// Names and texts of one source, as a language file gives them. onlyMissing: those already there stay
+static void applyTexts(Dataset& ds, const Json& from, bool onlyMissing = false) {
     if (const Json* names = from.get("groups"); names && names->isObject()) {
         for (auto& g : ds.groups) {
-            if (const Json* t = names->get(g.name); t && t->isString()) g.wnameLocal = MapDataStore::utf8ToWide(t->str);
+            if (const Json* t = names->get(g.name); t && t->isString() && !(onlyMissing && !g.wnameLocal.empty())) g.wnameLocal = MapDataStore::utf8ToWide(t->str);
         }
     }
     if (const Json* names = from.get("categories"); names && names->isObject()) {
         for (auto& c : ds.categories) {
-            if (const Json* t = names->get(c.name); t && t->isString()) c.wnameLocal = MapDataStore::utf8ToWide(t->str);
+            if (const Json* t = names->get(c.name); t && t->isString() && !(onlyMissing && !c.wnameLocal.empty())) c.wnameLocal = MapDataStore::utf8ToWide(t->str);
         }
     }
     if (const Json* texts = from.get("markers"); texts && texts->isObject()) {
         for (auto& m : ds.markers) {
             const Json* entry = texts->get(std::to_string(m.id));
             if (!entry || !entry->isObject()) continue;
-            m.wtitleLocal = MapDataStore::utf8ToWide(entry->getString("title"));
-            m.wdescLocal = MapDataStore::utf8ToWide(entry->getString("desc"));
+            if (const Json* t = entry->get("title"); t && !(onlyMissing && !m.wtitleLocal.empty())) {
+                m.wtitleLocal = MapDataStore::utf8ToWide(t->str);
+            }
+            if (const Json* t = entry->get("desc"); t && !(onlyMissing && !m.wdescLocal.empty())) {
+                m.wdescLocal = MapDataStore::utf8ToWide(withoutMarks(t->str));
+                m.hideData = m.source == MapSource::Gamersky;
+            }
         }
     }
+}
+
+static bool readMarkerTexts(const std::filesystem::path& dataDir, const std::string& code, Json& root) {
+    std::ifstream f(dataDir / ("markers." + code + ".json"), std::ios::binary);
+    if (!f.is_open()) return false;
+    std::ostringstream ss;
+    ss << f.rdbuf();
+    if (Json::parse(ss.str(), root) && root.isObject()) return true;
+    vh::log("Failed to parse JSON: markers.%s.json", code.c_str());
+    return false;
+}
+
+int MapDataStore::loadGamerskyLinks(const std::filesystem::path& path) {
+    gamerskyLinks.clear();
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return 0;
+    std::unordered_map<int64_t, int> gs, mg;
+    for (size_t i = 0; i < gamersky.markers.size(); ++i) gs.emplace(gamersky.markers[i].id, static_cast<int>(i));
+    for (size_t i = 0; i < mapgenie.markers.size(); ++i) mg.emplace(mapgenie.markers[i].id, static_cast<int>(i));
+    std::string line;
+    while (std::getline(in, line)) {
+        std::istringstream fields(line);
+        int64_t from = 0, to = 0;
+        if (!(fields >> from >> to)) continue;  // comment or blank line
+        const auto a = gs.find(from), b = mg.find(to);
+        if (a != gs.end() && b != mg.end()) gamerskyLinks.emplace_back(a->second, b->second);
+    }
+    return static_cast<int>(gamerskyLinks.size());
 }
 
 bool MapDataStore::applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code) {
@@ -759,29 +804,42 @@ bool MapDataStore::applyMarkerLanguage(const std::filesystem::path& dataDir, con
         for (auto& m : ds->markers) {
             m.wtitleLocal.clear();
             m.wdescLocal.clear();
+            m.hideData = false;
         }
     }
     applyDistrictLanguage(code);
+    foldGamersky = !code.empty() && code.rfind("zh", 0) != 0;
     if (code.empty()) return false;
-    std::ifstream f(dataDir / ("markers." + code + ".json"), std::ios::binary);
-    if (!f.is_open()) return false;
-    std::ostringstream ss;
-    ss << f.rdbuf();
     Json root;
-    if (!Json::parse(ss.str(), root) || !root.isObject()) {
-        vh::log("Failed to parse JSON: markers.%s.json", code.c_str());
-        return false;
-    }
-    applyTexts(mapgenie, root);
-    // Optional district name translations in markers.<code>.json override the built-in table
-    if (const Json* dNames = root.get("districts"); dNames && dNames->isObject()) {
-        for (auto& d : districts) {
-            if (const Json* t = dNames->get(d.name); t && t->isString()) d.wnameLocal = utf8ToWide(t->str);
+    const bool found = readMarkerTexts(dataDir, code, root);
+    if (found) {
+        applyTexts(mapgenie, root);
+        // Optional district name translations in markers.<code>.json override the built-in table
+        if (const Json* dNames = root.get("districts"); dNames && dNames->isObject()) {
+            for (auto& d : districts) {
+                if (const Json* t = dNames->get(d.name); t && t->isString()) d.wnameLocal = utf8ToWide(t->str);
+            }
         }
     }
+    if (code.rfind("zh", 0) == 0) {
+        if (const Json* part = found ? root.get("gamersky") : nullptr; part && part->isObject()) applyTexts(gamersky, *part);
+        return found;  // Gamersky's own language
+    }
+    // Gamersky is in Chinese (#32). In the other languages, the most precise text first: this language's own,
+    // the one of the same object at MapGenie (gamersky_links.txt), then the English one
+    for (const auto& [from, to] : gamerskyLinks) {
+        Marker& m = gamersky.markers[static_cast<size_t>(from)];
+        const Marker& same = mapgenie.markers[static_cast<size_t>(to)];
+        m.wtitleLocal = same.displayTitle();
+        m.wdescLocal = same.guideText();
+        m.hideData = true;
+    }
     // Some ids exist in both sources: Gamersky has its own part of the file
-    if (const Json* part = root.get("gamersky"); part && part->isObject()) applyTexts(gamersky, *part);
-    return true;
+    if (const Json* part = found ? root.get("gamersky") : nullptr; part && part->isObject()) applyTexts(gamersky, *part);
+    if (Json english; code != "en" && readMarkerTexts(dataDir, "en", english)) {
+        if (const Json* part = english.get("gamersky"); part && part->isObject()) applyTexts(gamersky, *part, true);
+    }
+    return found;
 }
 
 bool MapDataStore::toggleCollected(const MarkerRef& ref) {
@@ -814,7 +872,9 @@ bool MapDataStore::saveProgress(int tries) {
     return saved;
 }
 
-bool MapDataStore::restoreProgress(const ProgressCopy& copy, const std::string& stamp) {
+bool MapDataStore::restoreProgress(const ProgressCopy& from, const std::string& stamp) {
+    ProgressCopy copy = from;
+    foldProgress(*this, copy.collected);  // one of before 1.47
     std::lock_guard<std::mutex> lk(m_saveMtx);
     if (!progress.restore(progressPath, copy, stamp)) {
         vh::log("Progress: the copy %s could not be restored, nothing changed", copy.stamp.c_str());
@@ -1123,6 +1183,11 @@ void MapDataStore::search(MapSource activeSource, const std::string& utf8Query,
 
     auto scanDataset = [&](const Dataset& ds) {
         if (!ds.loaded) return;
+        std::vector<bool> inGroup(ds.categories.size(), false);  // the group's name: found last, with the descriptions
+        for (const auto& g : ds.groups) {
+            if (toLowerAscii(g.name).find(q) == std::string::npos && matchLocal(g.wnameLocal) < 0) continue;
+            for (const int c : g.categoryIndices) inGroup[static_cast<size_t>(c)] = true;
+        }
         for (int i = 0; i < static_cast<int>(ds.markers.size()); ++i) {
             const auto& m = ds.markers[i];
             if (hideCollected && m.collectedCached) continue;
@@ -1135,7 +1200,8 @@ void MapDataStore::search(MapSource activeSource, const std::string& utf8Query,
                                           matchLocal(ds.categories[m.catIndex].wnameLocal) >= 0)) {
                 score = 2;
             } else if ((!m.desc.empty() && toLowerAscii(m.desc).find(q) != std::string::npos) ||
-                       matchLocal(m.wdescLocal) >= 0 || matchLocal(m.wnoteOwn) >= 0) {
+                       matchLocal(m.wdescLocal) >= 0 || matchLocal(m.wnoteOwn) >= 0 ||
+                       (m.catIndex >= 0 && inGroup[static_cast<size_t>(m.catIndex)])) {
                 score = 1;
             }
             if (score > 0) {

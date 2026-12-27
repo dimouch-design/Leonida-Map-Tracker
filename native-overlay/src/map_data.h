@@ -4,6 +4,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 #include "config.h"
 #include "marker_edits.h"
@@ -66,6 +67,7 @@ struct Marker {
     std::string desc;
     std::wstring wdesc;
     std::wstring wdescLocal;
+    bool hideData = false;  // wdescLocal stands even when empty: the data's text is in another language
     double tx = 0.0;       // normalized [0,1] in z=8 tile (127,127)
     double ty = 0.0;
     double wx = 0.0;       // calibrated game world coords
@@ -83,7 +85,7 @@ struct Marker {
 
     const std::wstring& displayTitle() const { return wtitleLocal.empty() ? wtitle : wtitleLocal; }
     const std::wstring& displayDescription() const { return !wnoteOwn.empty() ? wnoteOwn : guideText(); }
-    const std::wstring& guideText() const { return wdescLocal.empty() ? wdesc : wdescLocal; }
+    const std::wstring& guideText() const { return wdescLocal.empty() && !hideData ? wdesc : wdescLocal; }
 };
 
 struct Dataset {
@@ -137,6 +139,8 @@ public:
     // is shown at the centre of a circle of this radius that holds it. Everything the player sees of a marker's
     // place (the map, the minimap, routes, tours, distances) goes through shownPos; 0 = the exact spot.
     int searchCircleM = 0;
+    // Every language but Chinese: what was done with Gamersky's markers goes to MapGenie's (gamersky_fold.h)
+    bool foldGamersky = false;
     bool vague(const Marker& m) const { return searchCircleM > 0 && !m.collectedCached && !m.revealed; }
     void shownPos(const Marker& m, double& wx, double& wy) const;
     // Shows this marker's exact spot from now on (this session); false when it is not one shown in a circle
@@ -199,15 +203,20 @@ public:
 
     bool loadPresets(const std::filesystem::path& path);
     bool savePresets(const std::filesystem::path& path) const;
+    // One of the two is held by another program: not read, never written over
+    bool filtersHeld() const { return m_filtersLocked || m_presetsLocked; }
     // Keeps the current filters under this name; the same name (whatever its case) is replaced.
     PresetStored storePreset(const std::wstring& name);
     bool applyPreset(int idx);
     bool removePreset(int idx);
     bool presetShown(int idx) const;  // the current filters are exactly this preset
     // Texts of the markers in another language, from dataDir/markers.<code>.json: MapGenie's, and
-    // Gamersky's under "gamersky" when the file has them.
+    // Gamersky's under "gamersky" when the file has them, else those of the same object at MapGenie, else English.
     // Clears the previous language first; false when the file is missing or unreadable.
     bool applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code);
+    // data/gamersky_links.txt, "<Gamersky id> <MapGenie id>" per line: the same object in both sources. How many were read.
+    int loadGamerskyLinks(const std::filesystem::path& path);
+    std::vector<std::pair<int, int>> gamerskyLinks;  // index in gamersky.markers -> index in mapgenie.markers
     bool toggleCollected(const MarkerRef& ref);
     // Something to tell the player about progress.json, once
     enum class ProgressNotice { None, Recovered, Restored, Lost, NotSaved };

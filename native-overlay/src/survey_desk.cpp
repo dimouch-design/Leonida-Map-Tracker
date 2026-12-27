@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cwchar>
 #include <unordered_set>
+#include "gamersky_fold.h"
 #include "survey_rules.h"
 #include "vicehook_dyn.h"
 
@@ -30,6 +31,7 @@ bool SurveyDesk::placeBySurvey(OverlayAppState& st, const std::string& key) {
 }
 
 void SurveyDesk::placeAll(OverlayAppState& st) {
+    foldEdits(st.data, st.edits, st.baseDir, ProgressStore::now());
     int placed = 0;
     for (const auto& key : st.surveys.markers()) placed += placeBySurvey(st, key) ? 1 : 0;
     if (placed > 0) st.edits.save();
@@ -45,7 +47,9 @@ void SurveyDesk::openRecorder(OverlayAppState& st) {
 void SurveyDesk::init(OverlayAppState& st, const GameItemMap& items) {
     const auto folder = st.baseDir / "releves";
     st.edits.load(folder / "fiches.json");
-    st.surveys.load(SurveyStore(folder).readAll());
+    auto records = SurveyStore(folder).readAll();
+    foldSurveys(st.data, records);
+    st.surveys.load(records);
     placeAll(st);
     if (!st.edits.all().empty()) vh::log("Cards: %zu changed by the player or a survey", st.edits.all().size());
     std::unordered_set<std::string> keys;

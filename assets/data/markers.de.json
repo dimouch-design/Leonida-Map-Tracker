@@ -38,6 +38,8 @@
   "Demolition Derby": "Demolition-Derby",
   "Donks": "Donks",
   "Driveshaft Famous": "DriveShaft-Stars",
+  "Dunk's Robbery Tip": "Überfalltipp von Dunk",
+  "Easter Egg": "Easter Egg",
   "Ed Universe": "Ed Universe",
   "Electric Charger": "Ladestation",
   "Electronics": "Elektronik",
@@ -61,6 +63,7 @@
   "High-End Jewelry Store": "Edeljuwelier",
   "Hit 'n' Run VC": "Hit 'n' Run VC",
   "Hot Rods": "Hot Rods",
+  "Hunting Spot": "Jagdgebiet",
   "Jack of Hearts": "Jack of Hearts",
   "Jason's Magazine Style": "Jasons Magazinstyles",
   "Kenton's Treasure": "Kentons Schatz",
@@ -86,15 +89,19 @@
   "M7": "M7",
   "Magazine Tattoo": "Tattoos aus Magazinen",
   "Magazine, Book, or Comic": "Magazin, Buch oder Comic",
+  "Main Mission": "Hauptmission",
   "Mattress": "Matratze",
   "Meditation Spot": "Meditationsort",
   "Meteorite": "Meteorit",
   "Mini-Golf Course": "Minigolfplatz",
+  "Missing Tourist": "Vermisster Tourist",
   "Mod Shop": "Tuningwerkstatt",
   "Moses Vehicle": "Fahrzeug für Moses",
   "Mudder": "Dreckschleuder",
   "Nine1Nine": "NINE1NINE",
   "NoFlusher Tag": "Nichtspüler-Tag",
+  "Optional Mission": "Optionale Aufgabe",
+  "Other Find (unverified)": "Weiterer Fund (ungeprüft)",
   "PTT Youngin$": "PTT Youngin$",
   "Pallet": "Palette",
   "Patriot": "Patriotisch",
@@ -103,22 +110,28 @@
   "Payday Loans": "Payday Loans",
   "Pedal Power": "Pedal-Power",
   "Peewee Billboard": "Peewee-Werbetafel",
+  "Player Note": "Hinweis von Spielern",
   "Pool Table": "Billardtisch",
+  "Protest": "Protest",
   "Purchasable Garage": "Kaufbare Garage",
   "Race Bikes": "Rennmotorräder",
   "Racing Challenge": "Rennherausforderung",
   "Racing Introduction": "Einführung ins Rennfahren",
+  "Random Event": "Zufallsereignis",
   "Randy Vehicle": "Fahrzeug für Randy",
   "Rare Vehicle": "Seltenes Fahrzeug",
+  "Real-Life Location": "Reales Vorbild",
   "Rental Vehicle": "Mietfahrzeug",
   "Retro": "Retro",
   "Right Wing: America's Hero": "Right Wing: America's Hero",
   "Ripped & Shredded": "Ripped & Shredded",
   "Safe": "Tresor",
+  "Safehouse": "Safehouse",
   "San4San": "San4San",
   "Sculpture": "Skulptur",
   "Shipwreck": "Schiffswrack",
   "Shooting Range": "Schießstand",
+  "Side Mission": "Nebenmission",
   "Souvenir & Swimwear": "Souvenirs & Badebekleidung",
   "Sportswear": "Sportkleidung",
   "Stock Car": "Stockcar",
@@ -139,6 +152,7 @@
   "Ultra-Luxe": "Ultra-Luxe",
   "Under the Bridge": "Unter der Brücke",
   "Underwater Discoveries": "Unterwasserentdeckungen",
+  "Unique Animal": "Einzigartiges Tier",
   "Unique Clothing": "Einzigartige Kleidung",
   "Unique Playlist": "Einzigartige Playlist",
   "Unique Weapon Variant": "Einzigartige Waffenvariante",
@@ -1431,10 +1445,13 @@
   "AHOL Street Art - Geographies of Trash": "Streetart von Ahol",
   "Activities": "Aktivitäten",
   "Collectible Cards": "Sammelkarten",
+  "Events & Secrets": "Ereignisse & Geheimnisse",
   "Exploration": "Erkundung",
+  "Extras": "Extras",
   "Food & Drink": "Essen & Trinken",
   "Illegal Operations": "Illegale Operationen",
   "Kenton's Treasures": "Kentons Schätze",
+  "Missions": "Missionen",
   "Points of Interest": "Interessante Orte",
   "Racing": "Rennen",
   "Robberies": "Überfälle",
@@ -16144,17 +16161,81 @@
    "desc": "**Ort:** Auf dem Tisch im Esszimmer des verschlossenen Hauses in Port Gellhorn",
    "title": "Hilf mir, dir zu helfen, mir zu helfen: Die Erfolgspyramide"
   },
+  "914940": {
+   "desc": "Dieses Ereignis ist eine Mission der Kategorie Fremde & Freaks, der Reihenklassiker Suche nach Bigfoot; danach erhältst du eine Waffenvariante und Geld.\nAuslöser:\nFinde zuerst Kirks Skunk-Ape-Flyer (taucht zufällig vor Läden und Bars auf) und ruf ihn dann mit dem Handy an. Ablauf:\n1. Geh nachts zur Missionsmarkierung im Sumpf: Kirk steht neben seinem Truck, durch den Kontakt mit Skunk-Ape-Pollen ist er schwer entstellt. 2. Kirk jagt einen Bigfoot, den er „Skunk Ape“ oder „Mr. Mangrove“ nennt. Nachts verfolgt er ihn mit einer Drohne und will deine Hilfe. 3. Folge Kirk durch den Wald und untersuche die Futterstelle in der Mitte des Suchgebiets:\nWildmenschen-Schnitzerei (1/3) Wildmenschen-Schnitzerei (2/3) Wildmenschen-Schnitzerei (3/3)\n4. Am Ende der Missionskette kannst du wählen, ob du den Bigfoot erschießt. Erschießt du ihn, stirbt er; erschießt du ihn nicht, lebt er, aber Kirk stirbt. Beide Entscheidungen haben keine langfristigen Folgen.",
+   "title": "[Fremde & Freaks] Stinkaffe (Skunk Ape)"
+  },
+  "914941": {
+   "desc": "Auslöser:\nZufällig in der Nähe von Hauptstraßen\nAblauf:\nEine Oma auf einem Schneckentempo-Elektrodreirad hält Touristen auf der Straße an und raubt sie aus; greifst du ein, verlangt sie auch von dir Geld. Hat sie es erbeutet, fährt sie auf dem Dreirad davon (weiterhin im Schneckentempo), und die Touristen schimpfen noch über die Sicherheit in den USA ...\nJagst du ihr nach und forderst dein Geld, liefert ihr euch ein Wortgefecht voller Beleidigungen; zückst du die Waffe, lässt sie ihre Geldbörse fallen und rennt weg.",
+   "title": "Oma-Räuberin"
+  },
+  "915671": {
+   "desc": "Auslöser:\nZufällig\nAblauf:\nEin Mann hat falsch getankt; folge seinem Wagen, wenn er wegfährt. Wenn der Wagen explodiert, kommt die Feuerwehr zum Löschen, danach kannst du am Wrack 10 $ einsammeln.",
+   "title": "Mann tankt in die Badewanne"
+  },
+  "915678": {
+   "desc": "Auslöser:\nWenn du im Sumpfgebiet unterwegs bist, kann dir ein abgestürztes, qualmendes Flugzeug begegnen; hinter den Wrackteilen siehst du ein paar Päckchen Pulver. Nimm sie und verschwinde schnell, sonst kommen die Abnehmer und die Polizei; sie sind etwa 900 $ wert! Am besten rennst du sofort los; wenn das Auto beschossen wurde, fahr es in den Fluss und lass es vom Abschleppdienst kostenlos reparieren.\nIm abgestürzten Flugzeug liegen ein Notizbuch und etwas Geld; folge den Hinweisen zur Yacht „Furchtlos“, dort gibt es mehr Geld, und unter Wasser an der Yachtposition liegt eine Maschinenpistole.",
+   "title": "Zufallsereignis: Flugzeugabsturz"
+  },
+  "915697": {
+   "desc": "Auslöser:\nZufallsereignis; fahre auf dem Highway von Süden nach Norden, unterwegs hörst du eine Explosion\nAblauf:\nEin lauter Knall am Himmel, ein Flugzeug mit starrem Flügel zieht dichten schwarzen Rauch hinter sich und stürzt in den Bergen ab.\nDer notgelandete Pilot ist verletzt und hat ein gebrochenes Bein; drei Biker verhören ihn, und wenn du näher kommst, beginnt ein Kampf.\nIm Sterben möchte der Pilot rauchen; bei den drei Bikern findest du Zigaretten.\nNeben der Tasche auf dem Boden gibt es auch eine Pillenschachtel mit Medikamenten.",
+   "title": "Notlandender Pilot"
+  },
+  "915700": {
+   "desc": "Fahre auf der Straße südlich von Hamlet; dort findest du Bigfoot am Straßenrand, wie er den Kadaver eines Hirschs frisst. Nähert man sich, flieht er und stößt laute Grunzlaute aus.\nIn Kirks Auftragsreihe Fremde & Freaks kannst du Bigfoot jagen; Details findest du in der Anleitung unten",
+   "title": "Bigfoot-Easter-Egg"
+  },
+  "915740": {
+   "desc": "Hier hat vermutlich ein Bandenkrieg stattgefunden, aber beide Seiten sind tot.\nDrinnen kannst du aufsammeln:\nAK, Maschinenpistolen und andere automatische Waffen.\nAuf dem Tisch neben dem Bären-Lieferwagen liegt eine Tasche mit 6.000 $.\nIm Raum dahinter liegen im Tresorraum Sammelkarten im Wert von 6.000 $.\nDazu kommt das ganze Geld vom Boden, insgesamt etwa 17.000 $, damit bist du gleich finanziell frei.\nDetails findest du im Video und im Artikel unten. Hier kann man sogar unbegrenzt Geld farmen.",
+   "title": "[Lohnt sich] Zum Start gleich über 10.000 $ einsacken!"
+  },
+  "917793": {
+   "desc": "Zuerst musst du Alien-Easter-Egg-Auslöser 1 abschließen; wenn du den Ort nicht kennst, such ihn auf der Karte.\nGeh in die geheime Untergrundbasis, folge dem Gang tief hinein, und am Ende bekommst du die Überreste eines Aliens; trägst du sie aus der Basis, holt ein riesiges UFO das Alien ab.\nDer Code ist die Kritzelei daneben; es gibt 24 Permutationen von 1234, probiere jede aus, der Code ist bei jedem anders und dynamisch.",
+   "title": "Alien-Easter-Egg, Auslöser 2"
+  },
+  "917802": {
+   "desc": "Das ist die Stadt aus dem geleakten Video, aber außer dass alle nackt herumlaufen, gibt es kein spannenderes Programm.\nSieh es einfach als kleinen Einblick in die Kultur des „Xiangshan-Himmelsleiter-Lagers“.",
+   "title": "Naturisten-Resort"
+  },
+  "917806": {
+   "desc": "Auslöser: Zufällig, aber mit hoher Wahrscheinlichkeit Ablauf: Du kannst einem betrunkenen, verlotterten alten Kapitän begegnen; wenn du ihn ansprichst, will er Geld von dir. Wenn die Anzeige dein ganzes Geld zeigt, lehne entschlossen ab. Dann verlangt er fünf Dollar, die ich ihm gegeben habe.\nDanach pinkelt er am Strand; nutze die Gelegenheit, um die goldene Harpune aufzuheben, die er fallen lässt. Dann folge ihm den ganzen Weg und sprich ihn an, damit er nach Hause geht. Er geht zu seinem Beiboot am Ufer und fällt hinein.\nSteig mit auf das Boot und nimm seine schmutzige Kapitänsmütze; dann steuert er benommen los und schläft beim Fahren ein, und das Boot fährt bis in die gegenüberliegende Gegend.",
+   "title": "Betrunkener alter Seemann"
+  },
   "917808": {
    "desc": "**Ort:** Öffne den Tresor hier. Die Kiste steht im Gebäude darunter; der Marker wurde ein Stück nach oben verschoben, damit er andere Marker nicht verdeckt.",
    "title": "Gelbe Kiste – South Vice Dale County"
+  },
+  "917809": {
+   "desc": "Auslöser:\nIch habe es nach dem Auftrag „Freigang“ mittags im Vorbeifahren ausgelöst; es kann auf allen Straßen auftreten\nAblauf:\nEine schwarze Frau telefoniert; halte an und hör zu, sie erwähnt den Kofferraum.\nBietest du Hilfe an, wird sie abgelehnt; öffne den Kofferraum und nimm Betäubungsmittel im Wert von 1.600 $ mit",
+   "title": "Betäubungsmittel im Kofferraum"
+  },
+  "917812": {
+   "desc": "Auslöser:\nBeim Fahren mit dem Boot auf jedem beliebigen Gewässer mit gewisser Wahrscheinlichkeit\nAblauf:\nUnterwegs begegnest du einem Frachtschiff, das von einem Hai angegriffen wurde und explodiert. Am Schiff siehst du, wie der Hai einen Mann einfach wegschleppt. Du musst unter Haiangriffen sechs Ziegel einsammeln (mit der Harpune am Boot herausfischen); sie sind 1.600 $ wert.",
+   "title": "Boot explodiert, Kampf mit dem Weißen Hai"
   },
   "917823": {
    "desc": "**Ort:** Im Elektrokasten hinter dem Haus, am selben Ort wie ein Autodiebstahl-Job.",
    "title": "Gelbe Kiste – Draper Island"
   },
+  "917831": {
+   "desc": "Der Ort ist sicher nicht fest; laut Netz gibt es das überall, ich habe es beim Fahren auf einer Hochstraße gesehen.\nEs läuft so: Eine Gruppe Tierschützer umringt einen Transporter mit einem Eisbären (Panda?), dann lassen sie den Eisbären aus Versehen frei, und er tötet alle Tierschützer im Nu.\nTötest du den Eisbären dann mit einem Jagdgewehr, kommt die Szene, in der die Hauptfigur den Jäger anruft, und der Jäger überweist dir 10.000 $.",
+   "title": "[10.000 $ möglich] Eisbär gegen Tierschützer"
+  },
+  "917832": {
+   "desc": "Gegen 2 Uhr nachts findest du dort ein verlassenes Auto. Folge der Straße, an der das Auto steht, dann entdeckst du ein UFO.\nDu kannst mit einer von den Außerirdischen zurückgelassenen Frau sprechen; holst du danach ihr Auto ab, wirst du von den Außerirdischen entführt. Nur wenn du diese Begegnung abschließt, bekommst du den Code für Area 51. Da der Inhalt zu lang ist und sich auf der Karte schlecht darstellen lässt, findest du Details im Artikel unten; nach dem Abschluss steigen die Maxima für Gesundheit, Ausdauer und Fokus.",
+   "title": "[Alle Werte höher] Alien-Easter-Egg, Auslöser 1"
+  },
   "917840": {
    "desc": "**Ort:** Klettere aufs Dach, in einer Kiste auf der Treppe.",
    "title": "Gelbe Kiste – Shoeless Keys"
+  },
+  "917841": {
+   "desc": "Hoher Ertrag: Wenn du den Fuchs Nick Fox rettest, hast du die Wahl zwischen 15.000 $ Bargeld und einer SMG als Waffenvariante mit besonderer Lackierung.\nAuslöser:\nWenn du nachts hier vorbeikommst, siehst du mit gewisser Wahrscheinlichkeit, wie die Polizei einen Furry umstellt.\nAblauf:\nEin umstellter Fuchs namens Nick Fox. Du kannst zusehen oder ihm helfen (Hilfe wird belohnt, Zusehen nicht).\nSiehst du zu, wird er auf offener Straße erschossen;\nfährst du an ihn heran, steigt er ein, du bekommst 3 Sterne Fahndungslevel, und wenn du ihn an einen bestimmten Ort bringst und entkommst, gibt es eine große Belohnung zur Auswahl.\nOption 1: 15.000 $ Bargeld\nOption 2: eine Maschinenpistole (SMG) als Waffenvariante mit besonderer Lackierung",
+   "title": "[15.000 $ / Waffenvariante] Polizei umstellt Furry"
+  },
+  "917848": {
+   "desc": "Ein interessantes Zufallsereignis, das du früh im Spiel antriffst; Vorsicht vor dem Tiger im Kofferraum.\nAuslöser:\nZufällig, auf der ganzen Karte.\nAblauf:\nIm Vorbeigehen siehst du Leute, die ein Auto schieben. Du kannst helfen, das Auto abzuschleppen, und bekommst dafür 200 $.\nÖffnest du den Kofferraum, findest du einen Tiger darin, der Menschen frisst. Vorsicht.",
+   "title": "Tiger im Matschauto"
   },
   "917852": {
    "desc": "**Ort:** Eine gelbe Kiste in der Ecke vor dem Haus am Meer. Sie kann auch Bargeld oder Krempel enthalten.",
@@ -16164,6 +16245,22 @@
    "desc": "**Ort:** Unten, neben der Aluminiumleiter.",
    "title": "Gelbe Kiste – Key Lento"
   },
+  "917858": {
+   "desc": "Klettere nach der Ankunft auf diesen Turm. Oben siehst du im Vogelnest ein „Osterei“; wenn du damit interagierst, wirft die Hauptfigur es hinunter.\nNach dem Wurf folgt eine Zwischensequenz, dann trifft das Ei einen Autofahrer.\nDas getroffene Auto ist ein außergewöhnliches Fahrzeug, der Gentrifizierer-Comet. Nimm sofort ein Taxi zu dieser Stelle, dann siehst du ihn und kannst ihn anmelden und einsammeln.",
+   "title": "[Außergewöhnliches Fahrzeug] Osterei"
+  },
+  "917864": {
+   "desc": "Auf der Insel ist aus Krempel ein SOS gelegt; hier liegt ein Handy, nach dem Aufheben siehst du ein Video.\nAus dem Video erfährst du, dass die beiden Personen darin von etwas angegriffen wurden.\nDaneben ist aus Krempel noch die Schrift „SEND BEER“ (Schickt Bier) gelegt.",
+   "title": "Kleine Insel mit Hilferuf-Schriftzug"
+  },
+  "917865": {
+   "desc": "Der Kraken ist ein riesiges verstecktes Easter Egg unter einem Wrack in der Tiefsee; du brauchst Tauchausrüstung, um in den Tiefseebereich zu tauchen und es zu beobachten. Das Easter Egg greift nicht an, du kannst in Ruhe zusehen.",
+   "title": "Kraken, das Seeungeheuer"
+  },
+  "917867": {
+   "desc": "Ein Easter Egg mit Rätselcharakter; nach dem Abschluss bekommst du eine Waffenvariante und viel Geld.\nIm Haus stehen ein unbenutzbarer Computer und ein Tresor, im Schlafzimmer stehen 4 Zeilen Text.\nSuch draußen den Sicherungskasten und schalte den Strom ein, dann gib die 4 Zeilen am Computer ein; so erfährst du, dass hier Krabbenforschung betrieben wird.\nDer Tresorcode ist „doppelter Erfolg“. Im Nachbarhaus auf dem Grundstück liegt das Experimentprotokoll; gelbe Schrift zeigt, dass Experiment Nr. 0036 erfolgreich war, also lautet der Tresorcode 0072. Darin liegen gut 1.000 $.\nDurch die Hintertür kommst du zu einer weiteren Holzhütte (die Hütte am Flussufer hinter dem Zaun dieses Bereichs, nicht die Nachbarhütte); der Code ist 0212. Dort bekommst du die goldene Waffe MP VF5 „Krabbenfang“ und 10.000 $ Beutegeld.",
+   "title": "[Waffenvariante und Bargeld] Mutiertes Krabben-Experiment"
+  },
   "917869": {
    "desc": "**Ort:** Gelbe Kiste neben dem Scharfschützengewehr oben auf dem Turm; sie kann eine zufällige Sammelkarte enthalten.",
    "title": "Gelbe Kiste – Key Lento"
@@ -16172,9 +16269,41 @@
    "desc": "**Ort:** Kleine gelbe Kiste hinter dem Haus.",
    "title": "Gelbe Kiste – Hamlet"
   },
+  "917881": {
+   "desc": "Seltener Horror: Wer es voll erleben will, fährt nach dem Auslösen nicht weg, steigt aus und wieder ein; schaltest du dann das Radio ein, hörst du Weinen, und die Geisterfrau sitzt auf dem Beifahrersitz ...\nAuslöser:\nNachts auf der Landstraße, auf kleinen Straßen ist die Wahrscheinlichkeit hoch.\nAblauf:\nNachts am Steuer triffst du auf dieser Straße mit gewisser Wahrscheinlichkeit auf eine Geisterfrau, die unter einer Straßenlaterne hervor vor dein Auto stürzt und sich an deine Scheibe klammert.\nDiese Geisterfrau hat noch eine Geschichte: Fahr nach der Begegnung nicht weg, sondern steig aus und dann wieder ein. Schaltest du das Radio ein, ertönt ihr Weinen, und die Geisterfrau sitzt auf dem Beifahrersitz ...",
+   "title": "Die Geisterfrau an der Landstraße"
+  },
+  "917883": {
+   "desc": "Dieser Arthur-Morgan-Hut ist nur in Kapitel 2 beim Spielen als Lucia an dem Verkaufsstand in diesem Hof zu sehen. Sowohl Lucia als auch Jason können ihn tragen.",
+   "title": "Arthur-Morgan-Hut"
+  },
+  "917887": {
+   "desc": "Hier siehst du das Ananashaus.",
+   "title": "SpongeBob-Easter-Egg"
+  },
+  "917889": {
+   "desc": "Im Norden von Washington Island, nordöstlich von Vice City, findest du ein Apartmenthaus, das dem Dexter-Apartment aus den frühen Staffeln der Serie ähnelt.\nAn der Seite des Gebäudes siehst du in einer Ecke ein Klimaaußengerät, genau dort, wo der Bay Harbor Butcher die Erinnerungsstücke seiner Opfer versteckt.\nAußerdem heißt das Haus Trinity Apartments, vermutlich eine Hommage an den Trinity-Killer, Dexters Hauptgegner in Staffel 4.\nAuf dem Dach findest du eine Reihe Werkzeuge, die Dexter zum Töten seiner Opfer benutzt. Aus der gelben Werkzeugkiste kannst du ein Messer und Bargeld einsammeln.",
+   "title": "Dexter-Easter-Egg 1"
+  },
+  "917890": {
+   "desc": "Das Boot vor Jasons Haus; klettere hoch und sieh auf das Navi: Es zeigt die Karte von GTA 5. Sehr wahrscheinlich ist das Mikes Boot",
+   "title": "Mikes Boot aus GTA"
+  },
+  "917898": {
+   "desc": "Auslöser:\nIm Vorbeigehen hörst du ein Opfer um Hilfe rufen\nAblauf:\nZwei Biker einer Gang haben einen Mann entführt und verhören ihn ... Rettest du ihn, verrät er dir, dass es in der Stadt einen Stützpunkt der Biker-Gang gibt, den du ausrauben kannst.\nAußerdem liegt im Lager hier Bargeld zum Einsammeln.",
+   "title": "Final Chapter entführt Mann"
+  },
   "917899": {
    "desc": "**Ort:** In der kleinen gelben Kiste auf dem Boden; die Karte, die du bekommst, ist zufällig.",
    "title": "Gelbe Kiste – Key Lento"
+  },
+  "917900": {
+   "desc": "Beschaffung:\nBleib auf Vespucci Island an der ersten Kreuzung stehen und biege links ab; das erste Haus rechts ist dein Einbruchsziel.\nLauf nach dem Betreten sofort zur am weitesten entfernten Wand und deaktiviere die Alarmanlage. An derselben Wand ist auch ein Schalter, der das Garagentor öffnet.\nUm ins Auto zu kommen, musst du die Scheibe einschlagen; später kannst du es in der Tuningwerkstatt oder an einer Tankstelle reparieren lassen. Warte am besten in der Garage, bis der Fahrzeugalarm aus ist, bevor du losfährst, damit die Polizei nicht aufmerksam wird.",
+   "title": "[Paul-Walker-Wagen] Mitsubishi Eclipse"
+  },
+  "917917": {
+   "desc": "Ein niedlicher Hund bringt die Hauptfigur aus der Gefahr, außerdem gibt es etwas Bargeld.\nAuslöser:\nWenn du mit Jasons Boot aufs Meer fährst und das Boot beschädigt und unbrauchbar ist oder du in eine Gefahrenlage gerätst, taucht mit gewisser Wahrscheinlichkeit ein Rettungshund auf einem Jetski auf.\nAblauf:\nSteigst du auf seinen Jetski, übernimmt der Hund das Steuer und bringt dich zu einer kleinen Insel mit weiteren Hunden. Dort liegen Frisbees, Mini-Footballs und anderes Hundespielzeug verstreut.\nUm an das Geld zu kommen, spiel erst eine Weile Apportieren mit ihnen, dann lobe und streichle sie. Schließlich findet der Hund mit der Weste eine Geldbörse mit 1.218 $.\nEs ist noch unklar, ob die Geldbörse zufällig auftaucht; erscheint sie nicht, versuche, die Hunde an der Küste in der Nähe der Höhlenöffnungen neben umgedrehten Kanus zu loben oder zu streicheln.",
+   "title": "Der Jetski-Hund"
   },
   "917947": {
    "desc": "**Ort:** Klettere aufs Dach.",
@@ -16183,6 +16312,50 @@
   "917954": {
    "desc": "**Ort:** In der südöstlichen Ecke.",
    "title": "Gelbe Kiste – Hamlet"
+  },
+  "917969": {
+   "desc": "Auslöser:\nZufällig\nAblauf:\nEin Mann füllt Benzin in die Ladefläche eines Pick-ups, spritzt es auch auf die Hauptfigur und zündet sich zuletzt versehentlich selbst an.\nKümmerst du dich nicht um ihn, biegt er nach dem Tanken rechts ab und kracht kurz darauf gegen den Pfosten des Schilds neben der Tankstelle; der Wagen explodiert.",
+   "title": "Tanken bis zur Explosion"
+  },
+  "917981": {
+   "desc": "Auslöser:\nAm Strand zufällig\nAblauf:\nDu begegnest einem Meermann; du kannst Wasser auf seine Flosse spritzen. Vermutlich gibt es keine Fortsetzung.",
+   "title": "Zufallsereignis: Meermann"
+  },
+  "917982": {
+   "desc": "Sehr schwarzer Humor: Du hilfst beim Beseitigen einer Leiche, der Alte wacht unterwegs auf und droht, kriecht zu Hause aber sofort zu Kreuze und bittet um Fortsetzung; im Nebenschuppen liegt außerdem eine Sammelkarte, am Ende gibt es 3.000 $.\nAuslöser:\nAn einer Kreuzung ruft eine Frau im Bademantel, man solle ihrem Mann helfen. Geh hin, sprich sie an und hilf ihr.\nAblauf:\nStimmst du zu, führt sie dich zu sich nach Hause. Die Szene ist sehr BDSM: Ihr Mann hängt aufgehängt da und sieht tot aus.\nNimm ihn ab und hilf, die Leiche zu beseitigen. Etwa auf halber Strecke wacht der Alte auf und droht, zu Hause seine Frau zur Rede zu stellen,\ndoch kaum zu Hause, kuscht er sofort, und du hilfst ihm, wieder hochgehängt zu werden, damit er weiter genießen kann. Danach überweist er dir 3.000 $.\nPS: Im Schuppen nebenan liegt eine Sammelkarte.",
+   "title": "Das verrückte BDSM-Ehepaar"
+  },
+  "917983": {
+   "desc": "Auslöser:\nAn der Kreuzung zufällig\nAblauf:\nBert beobachtet das Haus mit einem Fernglas; aus dem Haus dröhnt laute Gitarrenmusik. Der Fokus-Modus reagiert auf das Haus; ich weiß nicht, ob man hineinkommt.",
+   "title": "Gitarrenparty"
+  },
+  "917985": {
+   "desc": "Absurder Anfang, harter Schluss: Ein alter Seemann schießt einem Kind mit der Harpune durchs Bein, danach bekommst du seine Harpune.\nAuslöser:\nZufällig beim Vorbeikommen an der Walstatue.\nAblauf:\nTouristen sitzen rittlings auf der Walstatue und bitten dich um ein Foto. Sie machen ununterbrochen unaussprechliche Dinge mit dem Wal.\nDer alte Seemann sieht es, wird wütend und schießt einem Kind mit der Harpune durchs Bein.\nSpäter hast du im Rusty Anchor die Chance, den ruhenden alten Mann zu treffen und seine Harpune zu bekommen.",
+   "title": "Walstatue geschändet, Opa schießt mit Harpune"
+  },
+  "917987": {
+   "desc": "Auslöser:\nIch kam nachts an die Stelle; die Süchtige liegt auf einer Bank an der Wand.\nTagsüber kann es auch vor dem Minimarkt ausgelöst werden.\nAblauf:\nSie spricht dich an und bittet um Geld, nacheinander 1 $, 5 $, 100 $ und 1.000 $, zusammen 1.116 $. Danach steigt dein Verbrecherprofil, und das Wichtigste: Nach dem Ereignis kannst du sie niederschlagen oder ermorden und dir das Geld zurückholen (einen Rat gebe ich dir auch :D).",
+   "title": "Süchtiger Geld geben, 4 Ratschläge"
+  },
+  "917988": {
+   "desc": "Auslöser:\nWird ausgelöst, wenn du an einer Stelle stehst und angelst\nAblauf:\nEs passiert an Cals Angelplatz, sehr leicht zu finden. Ich angelte gerade, als ein etwas größeres Boot heranfuhr; der Mann lachte mich aus, ich sei zu altmodisch, und zeigte mir seinen „Fischklatscher“,\ndas Ding kostet 10.000 $; nimmst du an, wirft er es dir zu. Laut Anleitung wirfst du es ins Wasser; nach dem Einsatz kommen viele Fische hoch, aber auch ein Taucher wird getötet, und später kommt die Wasserpolizei.\nWähle bei der Antwort die Lüge und dann die zweite Option, dann kannst du ungestört gehen; nimm vorher den einzigartigen Hut vom Tisch mit, er kommt dauerhaft in den Kleiderschrank.",
+   "title": "Zufallsereignis: Dynamitfischer"
+  },
+  "917989": {
+   "desc": "Auslöser:\nAuf dem Weg zur Sherwin Boatworks, bei der ersten Fahrt nach Südwind\nAblauf:\nZwei Trucks versperren die Straße, eine Frau mit einer Schrotflinte ballert drauflos",
+   "title": "Verfolgung durch die Kingfishers"
+  },
+  "917992": {
+   "desc": "Auslöser:\nZu jeder Tageszeit möglich, zufällig auf der ganzen Karte; im Vorbeigehen erscheinen Untertitel\nAblauf:\nZwei korrupte Polizisten überfallen einen Dealer, verprügeln ihn auf eigene Faust und nehmen eine Tüte Betäubungsmittel mit; wenn du den Streifenwagen kaperst, findest du sie im Kofferraum.\nDu kannst auch laut „Stopp!“ rufen; dann lassen die Polizisten den unschuldigen Mann in Ruhe, und er fährt weg.\nDu kannst die Polizisten auch verspotten, aber wenn du es dauernd tust, wirst du festgenommen.",
+   "title": "Korrupte Cops überfallen Dealer"
+  },
+  "917993": {
+   "desc": "Beschreibung:\nSprich hier mit ihm, dann trichtert er dir die Lehre der Hohlerdler ein.\nHier kannst du auch ein einzigartiges T-Shirt kaufen.\nAußerdem ist der Spruch auf dem Hintergrundbanner ein englisches Wortspiel:\n„Wir wollen dein Loch sehen“",
+   "title": "Lehre der Hohlerdler"
+  },
+  "917994": {
+   "desc": "Zufallsereignis an mehreren Schauplätzen: Tagsüber ein augenverbundener Mann ans Bett gefesselt (Tresor mit über 1.000 $), nachts wird er zum VR-Typen (Tresor an anderer Stelle), außerdem kannst du sein Itasha-Auto stehlen, und der Ort ist nicht weit entfernt.\nAuslöser:\nGeh durch die Garage hinein und folge den Geräuschen, um den Mann zu finden.\nAblauf:\nAußerhalb des Hauses steht ein Basketballkorb, der Ball liegt in der Garage. Wenn du in der Garage den Ball nimmst, hörst du einen Mann schreien.\nFolge den Geräuschen ins Schlafzimmer: Ein Mann mit verbundenen Augen ist ans Bett gefesselt. Ignoriere ihn und knack direkt den Tresor im Nachttisch, in dem Bargeld liegt (gut 1.000 $).\nGeh hinaus und komm zurück: Der Mann ist weg, den Tresor kannst du erneut knacken (nur 88 $).\nKommst du abends her, sitzt im Wohnzimmer ein Mann, der VR spielt; die Möbel sind anders angeordnet und der Tresor steht an anderer Stelle. Zum Schluss kannst du eines seiner Itasha-Autos stehlen.\nKommst du am nächsten Morgen her, steht vor der Tür ein alter Mann im Tanga, im Haus ist eine nackte ältere Frau, die Einrichtung ist weiterhin wie beim VR-Typen.",
+   "title": "Der BDSM-Typ und der VR-Typ"
   },
   "917997": {
    "desc": "**Ort:** Klettere an der Seite des Hauses ganz nach oben; in der Kiste am Ende.",
@@ -16208,9 +16381,69 @@
    "desc": "**Ort:** Gelber Telefonkasten neben dem Motorrad an der Hintertür; eine zufällige Sammelkarte.",
    "title": "Gelbe Kiste – Port Gellhorn"
   },
+  "918010": {
+   "desc": "Steig in die Hölle hinab und lösche Dämonen aus; besiegst du am Ende Satan, bekommst du eine Waffenvariante, ein besonderes Tattoo und dauerhaft mehr Gesundheit. Beachte: Das Gesundheits-Maximum gibt es erst, wenn die Hauptstory Kapitel 2 erreicht hat.\nAuslöser:\nGeh zwischen 0 und 4 Uhr nachts Spielzeit zu diesem Haus mit offenem Garagentor; vorher musst du das Gangversteck dort ausräumen.\nAblauf:\nIm Haus siehst du ein Pärchen, das Satan anbetet. Nach einem Gespräch steigst du ins Auto und fährst an einen Ort außerhalb der Stadt, wo du ein Spiel erlebst, in dem du mit einer Schrotflinte Dämonen erschießt.\nDu musst zuerst das Schwarze Schaf besiegen, danach erscheint die Lebensleiste des Bosses. Satan ist im Normalzustand unverwundbar. Du musst zuerst die beschworenen Gegner ausschalten und im Zeitfenster, in dem die Lebensleiste rot wird, angreifen, um echten Schaden zu verursachen.\nBesiegst du ihn, erhältst du die versteckte Waffenvariante Schrotflinte Comshot 12 „Höllenbrut“, ein besonderes Tattoo, dauerhaft mehr Gesundheit und weitere Belohnungen;\nselbst wenn du in der Herausforderung scheiterst, kannst du sie über den Thronpilz im Lager erneut starten.",
+   "title": "[Mehr Gesundheit] DOOM"
+  },
+  "918038": {
+   "desc": "Ereignis der Kategorie Fremde & Freaks: Isst du in der zweiten Mission Kyles mutierte Erdbeere, steigt dein Ausdauer-Maximum dauerhaft.\nVoraussetzung: In Kapitel 1 stößt du beim Scrollen im sozialen Netzwerk des Handys auf Kyles Stellenanzeige und löst die Mission aus; nach einer Weile bekommst du eine SMS, die ein Fragezeichen anzeigt. Geh hin, um die Mission zu starten.\nOder in Kapitel 2: Geh nach der Ankunft im Starlet Motel zur Rezeption; draußen siehst du ein Plakat „Piloten gesucht“, über das du Kyles Telefonnummer bekommst. Ruf ihn an, um die Mission auszulösen.\nMissionsablauf: Die erste Mission besteht darin, mit einem Agrarflugzeug die Erdbeerfelder zu besprühen. Folge den Anweisungen.\nDie zweite Mission bekommst du nach dem Besprühen und einigen Spieltagen: Du sollst für Kyle Chemikalien einsammeln. Folge den Anweisungen.\nDie dritte Mission folgt nach dem Einsammeln der Chemikalien: Nach einiger Wartezeit bekommst du von Kyle eine seltsame SMS: „Aua aua aua, tut so weh“. Damit startet Kyles letzte Mission, in der du zu seiner Farm zurückkehren musst. Sag ihm, du seist ein Freund von Kyle, folge ihm dann zum Schutzanzug-Bereich, geh hinter die Scheune, und du siehst einen heftigen Kampf.\nKyle töten oder umarmen: 1. Hilf den Agenten, Kyle zu töten, bekommst ein Kopfgeld und die Mission endet.\n2. Wartest du, bis die Agenten geflohen sind, setzt sich Kyle hin und bittet um eine Umarmung. Lehnst du ab, fliegt Kyle davon und die Mission endet. Nimmst du an, verlierst du etwas Gesundheit und es gibt eine Fortsetzung.\nFortsetzung nach der Umarmung: Kyle verlässt den Ort und bittet dich, ihn zu suchen. Geh schließlich dorthin, wo du bei den Final Chapter die Chemikalien geholt hast: Kyle hat das Versteck bereits aufgeräumt.\nDanach bläst er Benzin in ein Fass, reagiert nicht aufs Grüßen und fliegt wie zuvor an Ort und Stelle davon. Auch dieses Gangversteck kannst du nun gefahrlos plündern.",
+   "title": "[Fremde & Freaks] Red-Hulk-Easter-Egg"
+  },
+  "918047": {
+   "desc": "Auslöser:\nEin Passant mit Autopanne an der Straße; unklar, ob der Ort fest ist\nAblauf:\nAuf der Straße triffst du jemanden mit liegengebliebenem Wagen, der dich bittet, ihn zur Arena für Schlammrennen zu bringen\nDort sollst du mit einem Ball auf die Eier von ihm und seinem Kumpel werfen; wer gewinnt, darf fahren\nAm Ende bekommst du einen Gutschein für Drecksschleuder-Fahrzeuge",
+   "title": "Eierschlacht"
+  },
+  "918049": {
+   "desc": "Ablauf:\nNachts laden eine Frau mittleren Alters und ihre Tochter Diebesgut in einen Kastenwagen. Bedrohst du sie mit einer Waffe, laufen sie weg; im Wagen bleiben 1.500 $ Bargeld zurück.",
+   "title": "Mutter-Tochter-Diebe"
+  },
+  "918056": {
+   "desc": "Nach dem Betreten des Gebäudes erscheint auf dem Boden ein Pentagramm, aber ohne Opfer passiert nichts. Finde zuerst in der Nähe einen NPC und schlage ihn nieder.\nTrage den Körper des NPC dann ins Gebäude und lege ihn auf das Pentagramm. Der Raum wird dunkel, und die Kerzen um das Gebäude herum gehen an. Danach ruft der Partner um Hilfe; du findest ihn oben in einem versiegelten Raum.\nHast du dich um den Partner gekümmert, geh zurück zum Pentagramm und stelle dich dem Dämon. Der Dämon lässt sich nur mit Feuer vernichten; rund um den Raum liegen Molotowcocktails und Benzinfässer bereit. Kugeln und Sprengkörper können ihn nicht töten, du brauchst sie nicht zu verschwenden.",
+   "title": "Böses Ritual"
+  },
+  "918057": {
+   "desc": "In der Garage; nähere dich und brich die Garage auf, um hineinzukommen. Der NPC hier hat offenbar gemerkt, dass er eine Spielfigur ist, und hat in der Garage viele seiner Vermutungen hinterlassen. Er hat entdeckt, dass die Welt voller Bugs ist: Klone, Durchlaufen von Wänden, verschwindende Gegenstände, leere Räume hinter Türen und nicht ein einziges Kind! Er wollte Leonida entkommen, doch Fahrkarten kaufen, Autofahren und ein Boot kaufen sind alle gescheitert.\nZettel an der Wand: 1. THE STORMS ARE MAN MADE → Die Stürme sind menschengemacht 2. WE ARE IN A LOOP → Wir sind in einer Schleife gefangen 3. WAKE UP (viele Male geschrieben) → Wach auf 4. WHO IS CONTROLLING US? → Wer kontrolliert uns? 5. WE DON’T DIE → Wir sterben nicht 6. WHERE ARE ALL THE CHILDREN → Wo sind all die Kinder? Pinnwand (Hinweistafel) 1. IT’S A SIMULATION → Das ist eine Simulation 2. PEOPLE ARE PRETENDING, FAKERS!!! → Die Leute spielen nur etwas vor, alles Fälschungen! 3. IDENTICAL PEOPLE → Völlig identische Leute 4. IT’S THE SAME PERSON → Es ist immer dieselbe Person 5. WHY CAN’T I LEAVE? → Warum kann ich nicht weg? 6. THIS ISN’T REAL → Das ist nicht echt 7. I NEED TO WAKE UP!!! → Ich muss aufwachen!!! 8. HELP → Hilfe 9. NOTHING BEHIND CLOSED DOORS → Hinter geschlossenen Türen ist nichts 10. CARS ARE DISAPPEARING → Autos verschwinden aus dem Nichts 11. THE HOLLOW WOMAN? Zeitungsüberschrift: A WOMAN HAS BEEN SEEN WALKING THROUGH WALLS. → Die hohle Frau? Eine Frau wurde dabei gesehen, wie sie durch Wände ging 12. TWINS EVERYWHERE, IDENTICAL PEOPLE EVERYWHERE → Überall Zwillinge, überall identische Leute 13. THE WORLD IS GLITCHING! → Die Welt hat Fehler (Bugs)! 14. CRIME UP… WHY → Die Kriminalität steigt ... warum? 15. THE DOORS ARE",
+   "title": "Die Truman Show"
+  },
+  "918059": {
+   "desc": "Du fährst Traktor, hörst Geschichten aus der BDSM-Szene, kippst Jauche ums Haus, und die Belohnung ist eine „grüne Mütze“?\nAuslöser:\nAuf der Landstraße begegnet dir ein Traktor, der wild herumfährt, an zufälligen Orten.\nAblauf:\nWarte, bis der Traktor gegen ein Geländer fährt und stehen bleibt, geh hin und sprich ihn an. Er verlangt, dass du den Traktor fährst. Unterwegs erzählt der Fahrer von seinen Erlebnissen mit seiner Chefin, im Kern eine BDSM-Geschichte.\nBei ihrem Haus angekommen, kippst du Jauche rund ums Haus. Danach bekommst du noch eine „grüne Mütze“: die Kappe, Stanley Engines.",
+   "title": "Dem CUCK helfen, den Chef mit Jauche zu rächen"
+  },
+  "918060": {
+   "desc": "Auslöser:\nAn dieser Kreuzung zufällig\nAblauf:\nAn der Kreuzung bittet dich ein alter Mann um Hilfe, seine Frau wiederzufinden; lass ihn einsteigen und fahre zur The Cheeky Mutineer oder zur La Medusa Bar.\nIm Wagen erzählt er seine Geschichte: Die beiden sind aus Liberty City in den Urlaub gekommen, und seine Frau ist heimlich losgezogen, um sich zu amüsieren. In der Bar gibt dir der Barkeeper einen Hinweis auf die Frau; fahre in den Norden der Insel und such den roten Pick-up (Bild 2).\nAuf dem Grundstück siehst du, dass die Frau schon völlig ausgelassen feiert; die Rowdys dort erpressen dich und du bezahlst mit den Fäusten. Danach überweist dir der Alte eine Summe Geld.",
+   "title": "Dem Alten helfen, seine feiernde Frau zu finden"
+  },
   "918061": {
    "desc": "**Ort:** Gelbe Kiste auf dem Boden des Lagerhauses.",
    "title": "Gelbe Kiste – Port Gellhorn"
+  },
+  "918072": {
+   "desc": "Mehrstufiges Zufallsereignis; die Story hat einen Aufhänger, die Qualität ist aber mittelmäßig. Am Ende gibt es eine Waffenvariante.\nAuslöser:\nZufällig im Vorbeigehen, auf der ganzen Karte zufällig.\nAblauf:\nWährend du durch Vice City schlenderst, hörst du vielleicht einen alten Mann, der in einem Müllcontainer hockt und dich ruft. Er will Pillen. Gibst du ihm welche, erteilt er dir Rechtsberatung oder erzählt Lebensgeschichten.\nBeim zweiten Mal musst du gesucht werden (Fahndungslevel halten) und die Müllcontainer in der Umgebung abklappern, bis der Müllcontaineranwalt erscheint. Sprich ihn an, er lässt dich in seinen Container klettern, dann läuft die Story durch.\nBeim dritten Mal musst du einen Juwelier überfallen (offenbar gehen auch andere Läden), die Container in der Nähe abklappern, bis der Müllcontaineranwalt auftaucht, und ihm den Schmuck geben. Er gibt dir dann eine Waffenvariante, eine Automatikpistole (K17 MCD „Container“), die sich sehr gut spielt.",
+   "title": "[Waffenvariante] Müllcontaineranwalt"
+  },
+  "918073": {
+   "desc": "Auslöser:\nIm Vorbeigehen\nAblauf:\nEine Frau vollführt mitten in der Nacht am Wasser ein Ritual und sagt, sie wolle eins mit der Natur werden; es fehle noch ein Tag. Ich habe eine Weile gewartet, aber es gab keine weiteren Dialoge; wahrscheinlich sieht man mehr, wenn man das nächste Mal vorbeikommt.\nEs gibt drei Begegnungen: Die erste ist wie oben beschrieben, bei der zweiten lädt sie Jason ein, Sumpfwasser zu trinken; Jason ekelt sich davor, sie trinkt es und legt sich unter einen Baum, um sich kurz auszuruhen.\nBei der dritten Begegnung ist ihr Körper bereits aufgequollen. Zwischen den Begegnungen sollte jeweils ein Tag liegen.",
+   "title": "Sumpfhexe"
+  },
+  "918074": {
+   "desc": "Auslöser:\nZufällig im Vorbeigehen.\nAblauf:\nEin schwarzer Kumpel wird von Polizisten umringt. Ich habe nur zugesehen, wie er abgeführt wurde, und weiß nicht, was passiert, wenn man ihn rettet; wer ihn gerettet hat, kann ja Bescheid geben.",
+   "title": "Polizei umzingelt schwarzen Kumpel"
+  },
+  "918082": {
+   "desc": "Auslöser:\nAuf einer Brücke streitet sich ein Paar; am besten löst ihr es mit Jason und Lucia gemeinsam aus. Es gibt mehr als einen Auslöseort.\nAblauf:\nAuf der Brücke siehst du einen Mann und eine Frau streiten, ob sie in den Fluss springen (von der Brücke) sollen. Nach dem Sprung wird ihr Wagen weggefahren. Schwimm nach rechts: Dort stehen zwei Motorräder, die du dir schnappen kannst, um sie zu verfolgen.",
+   "title": "Sprung-in-den-Fluss-Challenge"
+  },
+  "918083": {
+   "desc": "Die Handlung nimmt mehrfach überraschende Wendungen, es gibt eine Waffenvariante, die Auslösewahrscheinlichkeit ist hoch. Lohnt sich.\nAuslöser:\nIn der Nähe hörst du einen Schuss; geh in den Fokus und such die Quelle. Auch in anderen Wald- oder Sumpfgebieten kann er auftreten.\nAblauf:\nEin vornehm gekleideter Jäger hat auf einen „Elch“ geschossen. Der „Elch“ ist sein Freund, ein altmodisch gekleideter Jäger, der sich als Elch verkleidet hat, um hier immersiv zu jagen.\nDer vornehme Jäger bittet die Hauptfigur, mit seinem Pick-up den altmodischen Jäger ins Krankenhaus zu bringen. Unterwegs packen die beiden aus: Der altmodische Jäger wirft dem vornehmen vor, ihn zur Verkleidung als Elch angestiftet zu haben, das sei vorsätzlicher Mord, denn er habe mit dessen Frau geschlafen.\nDer vornehme Jäger rastet aus und will ihn erwürgen, wird aber vom altmodischen Jäger erschossen, die Leiche landet am Straßenrand.\nBringst du den altmodischen Jäger erfolgreich ins Krankenhaus, lässt er sein Jagdgewehr zurück: ein goldenes Scharfschützengewehr.",
+   "title": "[Waffenvariante] Der angeschossene „Elch“"
+  },
+  "918084": {
+   "desc": "Auslöser:\nIm Vorbeigehen\nAblauf:\nIn der Nähe hörst du die Schreie des Managers. Einer der Gegner hat eine Pistole.",
+   "title": "M7-Gang foltert Manager"
+  },
+  "918085": {
+   "desc": "Auslöser:\nIm Vorbeigehen.\nAblauf:\nDie Polizei hat einen Hinweis, dass jemand Betäubungsmittel herstellt, und bricht die Tür mit einem Panzerwagen auf. Es stellt sich heraus, dass es echtes Katzenstreu ist; jetzt gibt es wohl eine Klage.\nBetrittst du die abgesperrte Zone, wirst du gesucht; schau lieber aus der Ferne zu. Wenn sie fertig sind, findest du im Haus in einer grünen Kiste 600 $ Bargeld.",
+   "title": "SWAT-Panzerwagen stürmt Katzenstreu-Oma"
   },
   "918087": {
    "desc": "**Ort:** Im Haus; kein Alarm, wenn du durch die Hintertür hineingehst.",
@@ -16236,6 +16469,46 @@
    "desc": "**Ort:** Gelbe Kiste in einem Lagerhaus, das du während des Jobs betrittst, bei dem Jason Medizin besorgt.",
    "title": "Gelbe Kiste – Port Gellhorn"
   },
+  "918110": {
+   "desc": "Auslöser:\nNur Jason, nachts, allein. Im Vorbeigehen hörst du Schüsse; geh hin, dann triffst du ihn.\nAblauf:\nDu triffst einen Veteranen, der Drogendealer jagt. Danach bittet er dich zuerst, eine Waffe zu kaufen, und anschließend, in der Bowlingbahn ein Versteck auszuheben. Am Ende schenkt er dir ein außergewöhnliches Fahrzeug: Sals Chino.",
+   "title": "[Außergewöhnliches Fahrzeug] Veteran Sal"
+  },
+  "918114": {
+   "desc": "Im Auftrag „Freigang“ aus Kapitel 1 gehst du, sobald du die Yachtparty erreichst, zum Heck der Yacht; dort triffst du sie.\nBei der Begegnung folgt ein Dialog: Lucia sagt, die Frau komme ihr sehr bekannt vor; die Frau stellt sich als bekanntes Model vor, worauf Lucia plötzlich versteht und vermutet, sie aus einer Zeitschrift zu kennen.",
+   "title": "Blonde Bikini-Schönheit aus dem Trailer"
+  },
+  "918115": {
+   "desc": "Es gibt derzeit keinen genauen Ort; nach der Beschreibung scheint dies der ähnlichste zu sein; bei Fehlern bitte korrigieren.\nTopfpflanze The Weeknd entdeckte beim Spielen, dass eine Strandvilla im Spiel seinem echten Haus fast aufs Haar gleicht. Rockstar hat nicht bestätigt, dass es ein Easter Egg zur Villa von The Weeknd ist, aber da er bereits musikalisch mit GTA 6 zusammenarbeitet, wirkt das besonders subtil.",
+   "title": "Topfpflanzen-Villa"
+  },
+  "918117": {
+   "desc": "Auslöser:\nAbends, vor der Rusty Anchor Bar\nAblauf:\nEin Betrunkener bedroht dich, damit du ihm Geld gibst; du kannst ablehnen.\nGibst du ihm Geld, geht er pinkeln und lässt seine Harpune auf dem Boden liegen; du kannst sie aufheben.",
+   "title": "Betrunkener will Geld"
+  },
+  "918118": {
+   "desc": "Ein gestrandetes Fracht-U-Boot. Auf dem Boden liegt ein Mann mit Schaum vor dem Mund; öffne die obere Luke, um Betäubungsmittel zu erhalten.",
+   "title": "Gestrandetes Fracht-U-Boot"
+  },
+  "918120": {
+   "desc": "Ziemlich viel Story: Du wirst per Elektroschock betäubt auf die Insel gebracht und von Jägern gehetzt; wenn du direkt hingehst, gibt es 20.000 $ und eine Waffenvariante.\nAuslöser:\nIn der Stadt wird zufällig ein Ereignis ausgelöst, bei dem du einem Fremden beim Tragen eines Sofas hilfst. Wählst du Helfen, wirst du vom Fremden mit einem Elektroschocker betäubt, oder\ndu gehst direkt zur Position auf Bild 1, wirst mit einer Betäubungswaffe niedergeschossen und auf die Insel gebracht, wo die Hetzjagd beginnt.\nAblauf:\nPervertierte Jäger jagen dich auf der Insel. Schaffst du die Flucht-Herausforderung, bekommst du 15.000 $; wenn du direkt hingehst und sie abschließt, sind es 20.000 $. Besiegst du den Endgegner-Jäger, kannst du die Waffenvariante aufheben: das Scharfschützengewehr FF-50 „Inselwilderer“.",
+   "title": "[20.000 $ und Waffenvariante] Battle-Royale-Spiel"
+  },
+  "918121": {
+   "desc": "Auslöser:\nNachts, am Hafen leuchtet ein Signallicht\nAblauf: Du triffst zwei Gruppen beim Handel; gehandelt wird vielleicht mit seltenen Tieren oder mit Betäubungsmitteln, und es fiel der Name einer Bar mit „drei“ irgendwas.\nIch habe den Handel nicht unterbrochen, beide Seiten sind abgehauen. Wer es erlebt hat, soll bitte Bescheid geben, ob man die Gauner beklauen kann oder wie es weitergeht.",
+   "title": "Schmuggelgeschäft"
+  },
+  "918123": {
+   "desc": "Auslöser:\nZufällig erscheint ein Trommler; geh zu ihm hin und sprich mit den Polizisten\nAblauf:\nDie Polizisten vertreiben den Trommler und beleidigen die Hauptfigur. Dann kannst du die beiden Polizisten niederschlagen,\nlöst das ein Fahndungslevel aus und du wirst festgenommen, wirst du gefesselt zur Polizeistation gebracht; die örtliche Polizei bringt Leute, die das Stadtbild stören, hierher und erschießt sie.\nKommt die Hauptfigur davon oder erledigt alle, findet sie im Kofferraum eine goldene Schrotflinte.",
+   "title": "Der Trommler"
+  },
+  "918124": {
+   "desc": "Wenn du den Schießwettbewerb gewinnst, steigt dein Fokus-Maximum.\nAuslöser:\nIm Vorbeigehen hörst du Geräusche; geh näher und sprich sie an. Im Waldgebiet gibt es mehrere Spawnpunkte.\nAblauf:\nDrei Leute rufen dich zum Zielschießen. Danach laden sie dich zur zweiten Runde ein, bei der es um Eidechsen geht, und wetten 250 $ mit dir. Wenn du gewinnst, steigt das Fokus-Maximum.",
+   "title": "[Mehr Fokus] Öko-Schießen"
+  },
+  "918130": {
+   "desc": "Auslöser:\nZufällig am Strand\nGenauer Ort:\nDrei Männer lassen ihre Eier in der Sonne baumeln; ein Foto davon würde garantiert keine Prüfung bestehen",
+   "title": "Eier-Sonnenbad am Strand"
+  },
   "918132": {
    "desc": "**Ort:** In der Garage neben der Hintertür des Dorado-Pfandleihhauses.",
    "title": "Gelbe Kiste – Rockridge"
@@ -16244,13 +16517,57 @@
    "desc": "**Ort:** Am selben Ort wie der Baseballschläger.",
    "title": "Gelbe Kiste – Frogswater"
   },
+  "918160": {
+   "desc": "Komm zur abgebildeten Stelle und zieh einmal an der Wasserpfeife unten; dann siehst du einen transparenten Block. Stoße von unten gegen den Block, er explodiert, und es kommen die Mützen der Mario Brothers heraus; diese beiden Mützen darfst du behalten.",
+   "title": "Mario-Easter-Egg"
+  },
+  "918161": {
+   "desc": "Mission der Kategorie Fremde & Freaks, eine Anspielung auf Captain America; nach dem Abschluss steigt deine Ausdauer dauerhaft.\nAuslöser:\nScanne in der Männertoilette den QR-Code. Auch auf anderen Toiletten im Spiel gibt es ähnliche QR-Codes.\nAblauf:\nNach dem Scannen bekommst du eine SMS und fährst zum angegebenen Ort. Nach dem Treffen fährst du mit ihm im Auto los,\nfolgst den Anweisungen von Dr. Merle und kommst schließlich zur Kläranlage.\nFolge Merle in die Anlage und vertreib dabei die Mitarbeiter, dann geh in das im Spiel markierte Gebäude.\nSteig die Treppe zum oberen Gang hinauf und benutze die Konsole. Drück den linken Knopf, damit alle Lichter grün werden, und zieh dann den rechten Hebel, um den Boden zu öffnen.\nDann folgst du Merle in den Keller. Wenn er in den Geheimraum geht, drück den Knopf davor, damit er wieder herauskommt, und geh selbst hinein, bevor die Wachen eintreffen.\nDanach kehrst du zum aktuellen Haus zurück, erhältst die dauerhaft höhere Ausdauer und schließt die Mission ab.\nPS: Später triffst du Merle noch einmal auf einer Toilette, aber er erkennt dich nicht mehr (vermutlich ein Klon).",
+   "title": "[Fremde & Freaks] Das Spülungs-Tabu"
+  },
   "918162": {
    "desc": "**Ort:** Klettere aufs Dach des Gebäudes im Bau; in einer Kiste.",
    "title": "Gelbe Kiste – Key Lento"
   },
+  "918168": {
+   "desc": "Auslöser: Wenn du in den frühen Morgenstunden hier ankommst, kann es auslösen\nAblauf: Verschonst du das Krokodil, bekommst du einen besonderen Hut; tötest du es, gibt es keine Belohnung",
+   "title": "Sprechendes Krokodil"
+  },
+  "918169": {
+   "desc": "Auslöser:\nWenn du näher kommst, hörst du Gerede und Schläge. Es gibt mehr als einen Auslöseort.\nAblauf:\nDer Neuling wirft dir vor, dass du dich nicht hättest einmischen sollen. Daneben steht ein Wagen für 1.550 $, ein Albany '85 „Gelber Herrscher“.",
+   "title": "M7-Gang schikaniert Neuling"
+  },
+  "918177": {
+   "desc": "Auslöser:\nGeh zum Barkeeper; am Geländer ruft dich ein Mann an und bettelt um eine Zigarette\nAblauf:\nGibst du ihm eine, wirft er sie in die Luft und schluckt sie",
+   "title": "Der Mann, der Zigaretten schluckt"
+  },
+  "918178": {
+   "desc": "Auslöser:\nZufällig vorbeikommen\nAblauf:\nDu kommst zufällig vorbei und siehst, wie ein SWAT-Trupp das Haus stürmt; als die Tür aufgerissen wird, stellt sich heraus, dass sie die Falsche erwischt haben.\nDer Einsatz geht auf ein Gerücht zurück, hier werde eine Droge namens „Katzenstreu“ hergestellt. Tatsächlich stellt die Frau echtes Katzenstreu und Duftkerzen her.",
+   "title": "SWAT nimmt die Falsche fest"
+  },
   "918182": {
    "desc": "**Ort:** Oben auf dem Gebäude, die Leiter an der Seitenwand hinauf; neben zwei weißen Hockern.",
    "title": "Gelbe Kiste – Decor District"
+  },
+  "918190": {
+   "desc": "Auslöser:\nNachdem du den Skunk-Ape-Flyer gesehen hast, komm hierher. Das ist der Startpunkt der Skunk-Ape-Auftragsreihe und lässt sich nur nachts auslösen\nAblauf:\nSprich mit dem Drohnenpiloten und beginne, den Spuren des Bigfoot zu folgen",
+   "title": "Skunk-Apeologie für Anfänger"
+  },
+  "918191": {
+   "desc": "Auslöser:\nAm Eingang hörst du, dass jemand den Laden überfällt\nAblauf:\nSchlag ihn einfach mit den Fäusten nieder. Im Laden darfst du dir nehmen, was du willst: zwei Kassen, den Tresor unter dem Tresen und Bargeld im 1. Stock.",
+   "title": "Passant überfällt Laden"
+  },
+  "918203": {
+   "desc": "Auslöser:\nNachts in der Nähe, mit gewisser Wahrscheinlichkeit\nAblauf:\nHier siehst du einen Mann, der Polizisten provoziert. Die Polizisten haben genug und wollen ihn gerade festnehmen, doch er springt in einen Streifenwagen und haut ab. Ich wollte den Polizisten helfen, ihn zu schnappen, aber er fuhr zu schnell und ich konnte ihn nicht einholen.",
+   "title": "Polizisten provozieren"
+  },
+  "918204": {
+   "desc": "Reines Einsammeln, geringe Schwierigkeit: zwei Pakete zu je 6.400 $, später gibt es noch Bargeld.\nAuslöser:\nWenn du dich aus einer gewissen Entfernung näherst, jagen viele Polizeiwagen einen Verdächtigen.\nAblauf:\nDer Verdächtige flüchtet in ein Gebäude und verschwindet. Ein SWAT-Beamter kommt mit einer großen Tasche heraus und sagt, sie hätten reiche Beute gemacht. Es gibt zwei Pakete, die in diesen beiden Polizeiwagen liegen.\n(Nimm unbedingt beide Pakete heraus, bevor du losfährst. Ich habe nur eins genommen und bin mit dem anderen Polizeiwagen weggefahren, und danach war das Paket darin weg.) Ein Paket sind 6.400 $.\n(Ohne freigeschaltete lokale Hehlerstelle sind es 3.200 $.)\nKomm nach der Flucht zurück: Gleich hinter der zweiten Tür liegt links im Lüftungsschacht Bargeld.",
+   "title": "[Viel Bargeld] Verdächtiger entkommt dem SWAT-Team"
+  },
+  "918205": {
+   "desc": "Auslöser:\nUnter einer Brücke vorbeigehen\nAblauf:\nVon der Hochbrücke oben wirft jemand Dinge auf dich. Lauf hoch und verprügle ihn, das reicht.",
+   "title": "Müllkerl wirft Abfall herunter"
   },
   "918207": {
    "desc": "**Ort:** Auf halber Höhe enthält eine gelbe Metallkiste eine Sammelkarte.",
@@ -16268,9 +16585,81 @@
    "desc": "**Ort:** In der gelben Kiste am Stuntsprung, zufällige Beute.",
    "title": "Gelbe Kiste – Pelican Valley"
   },
+  "918228": {
+   "desc": "In der Nähe der Golfplätze erscheint eine Arthur-Figur, die auf einem kleinen Hund reitet.",
+   "title": "Arthur-Figur"
+  },
+  "918229": {
+   "desc": "Im Süden von Key Lento kannst du in ein Haus am Wasser mit Garage einbrechen. Drinnen ist ein Tötungsraum, ähnlich dem von Dexter, mit Plastikplanen ausgelegt und Werkzeug zum Zerlegen von Leichen.\nÜber der Garage gibt es außerdem ein begehbares Haus, in dem ein aggressiver Waffennarr schießt; Vorsicht. Hier findest du mehrere Waffen, darunter das einzigartige Scharfschützengewehr SMS-01, Panzerung und einen Raketenwerfer (zufällig erscheinend)",
+   "title": "Dexter-Easter-Egg 2"
+  },
+  "918230": {
+   "desc": "Auslöser:\nSchließe die ersten beiden Fremde-&-Freaks-Aufträge von Kirk ab; nach einiger Zeit wird er verfügbar, nur nachts\nAblauf:\nHilf Kirk, den Bigfoot zu finden. Am Ende der Auftragsreihe kannst du wählen, ob du den Bigfoot erschießt. Erschießt du ihn, stirbt der Bigfoot; erschießt du ihn nicht, überlebt der Bigfoot, aber Kirk stirbt. Keine der beiden Entscheidungen hat langfristige Folgen.\nWer mehr Geld will, sollte nicht gleich nachschießen, sondern zuerst Kirk bedrohen; er legt immer weiter drauf, und wenn du zuletzt schießt, bekommst du 12.500 $.",
+   "title": "Fortgeschrittene Skunk-Apeonomie"
+  },
+  "918362": {
+   "desc": "Geh nach der Ankunft hinter das Hotel und betritt es durch die Hintertür. Drinnen steht ein Tresor, der Code lautet 955214.\nOben geht von selbst eine Tür auf, durch die du gehen musst. Auf dem Schrank gegenüber der Treppe findest du außerdem eine Sammelkarte.\nIm Zimmer geht das Licht aus, an Decke und Wänden erscheinen seltsame Symbole, und gruseliges Flüstern ertönt. Wenn der Spuk nachlässt, öffnet sich die Tür zum Dach; auf dem Boden liegt ein alter Zettel, auf dem der Tresorcode eingekreist ist. Der Code des Hoteltresors lautet 955214.\nIm Tresor findest du das Sammelstück Armbanduhr. Bis du den Tresor öffnest, bleibt die ganze Gegend in Nacht und dichten Nebel gehüllt; nach dem Öffnen bekommst du mehrere tausend Dollar.",
+   "title": "Silent-Hill-Easter-Egg"
+  },
+  "918363": {
+   "desc": "Auslöser:\nZufällig im Vorbeigehen\nAblauf:\nEine schwarze Oma überfällt vor dem Waffenladen Passanten",
+   "title": "Schwarze Oma überfällt Passanten"
+  },
+  "918364": {
+   "desc": "Auslöser:\nIm Vorbeigehen, mit Untertiteln und den Hilferufen des Touristen. Vermutlich kann es im gesamten Wald im Norden auslösen.\nAblauf:\nDu siehst einen Bären, der einen Touristen jagt; der Tourist fragt dich, was er tun soll. Wählst du „Tot stellen“, wird er vom Bären totgebissen, und du kannst 100 $ einsammeln.\nWählst du „Frontal entgegentreten“, vertreibt der Tourist den Bären und sagt, er überweise dir etwas, sobald er im Flugzeug sitzt.\nWenn du den Schwarzbären erschießt, kannst du Brett anrufen, damit er die Leiche abholt; das bringt 350 $. Der Tourist schickt dir nach einiger Zeit über 1.000 $ als Dank.",
+   "title": "Bär jagt Touristen, dann Konfrontation"
+  },
+  "918366": {
+   "desc": "Auslöser:\nNach dem Schießtraining triffst du vor dem Waffenladen Jackson Strap.\nAblauf:\nVor dem Laden spricht dich ein Fremder an: Er sucht Investoren und hat ein Auge auf unsere Treffsicherheit geworfen.\nFolge seinem Wagen; der geht aus, also nimm unseren eigenen Wagen zu einer riesigen Anwaltskanzlei.\nDrinnen wartest du, bis der Chef aus dem Aufzug kommt, und bedrohst ihn nach Anweisung des NPC mit der Waffe.\nDann zieht der NPC die Hose herunter, zeigt eine Unterhose und lässt uns darauf schießen. Unglaublich, aber die Unterhose hält wirklich Kugeln ab!\nDer Chef ist von der kugelsicheren Unterhose begeistert und spricht mit ihm über eine Zusammenarbeit. Danach überweist uns der NPC über 6.000 $.",
+   "title": "Kugelsichere Unterwäsche"
+  },
+  "918367": {
+   "desc": "Auslöser:\nDu wirst in Capri verhaftet: entweder, indem du ein Verbrechen begehst und mit R1 aufgibst, oder weil du beim Bummeln auf der Straße etwas angehängt bekommst.\nWehr dich dann nicht, dann beginnt das Sonderkapitel „Betreten verboten“.\nAblauf:\nLucia wird in einen Käfig gesperrt. Daneben sind der Statuenmensch und der Trommler, die du zuvor in zufälligen Begegnungen auf der Straße getroffen hast. Kämpf dich einfach hinaus; hinten im Transporter liegt eine goldene Schrotflinte.\nPS: Den Statuenmenschen kannst du retten: Tritt ihn weiter, nachdem er weggeschleppt wurde, geh direkt hinaus und hol die Ausrüstung. Beim Aufmachen langsam töten, dann rennt der Statuenmensch von selbst weg. Wird er versehentlich getötet, lade den Spielstand neu. Folge der Richtung, in die er gelaufen ist, dann findest du ihn am Flussufer stehend.",
+   "title": "[Waffenvariante] Betreten verboten"
+  },
+  "918368": {
+   "desc": "Auslöser:\nIch habe es tagsüber im Vorbeigehen ausgelöst\nAblauf:\nNach dem Gespräch mit Miss Sharleen kannst du am Gebrauchtwarenstand\ngebrauchte Sonnenbrillen, T-Shirts und Schuhe kaufen\nMit dem Schuppen dahinter kannst du ebenfalls interagieren",
+   "title": "Miss Sharleens Gebrauchtwarenstand"
+  },
+  "918369": {
+   "desc": "Auslöser:\nDu musst vor kurzem die Frisur gewechselt haben, vielleicht muss die Frisur auffällig sein.\nAblauf:\nDie Polizei weist den Protagonisten wegen der Frisur zurecht und sagt dem Auswärtigen, er solle im Reichenviertel keinen Ärger machen.\nDabei zitiert die Polizei mit ernster Miene eine Ortsverordnung und fordert Verstärkung an. Der Vorgesetzte, der zur Unterstützung kommt, erkennt, dass der Protagonist gesucht wird, und löst direkt einen Kampf aus.",
+   "title": "Frisur stört das Stadtbild"
+  },
+  "918370": {
+   "desc": "Ein Irrer sprang für noch mehr Versicherungsgeld ins Feuer und brannte nieder ...\nAuslöser:\nAn dieser Kreuzung kommt es zu einem Unfall. Zieh ein Brandopfer aus dem Wagen, um die Nebenmission zu starten.\nAblauf:\nNach der Rettung merkt der NPC, dass der Unfallverursacher ein Großkonzern ist. Um mehr Entschädigung zu bekommen, springt er zurück ins Auto und verschlimmert seine Verbrennungen. Er bittet die Hauptfigur, als Zeuge auszusagen, der Unfall habe die Verbrennungen verursacht.\nStimmst du der Aussage zu, bekommst du nach einiger Zeit eine SMS vom Verletzten und eine Überweisung.",
+   "title": "Mein Körper, meine Versicherungspolice"
+  },
+  "918371": {
+   "desc": "Auslöser:\nWird beim Vorbeigehen ausgelöst (bei mir am Abend), zufällig im Wald oder Sumpf.\nAblauf:\nNeben einem Lastwagen stehen zwei Männer, einer stellt sich etwas auf den Kopf, und der andere soll darauf schießen.\nSprichst du näher mit ihnen, fragen sie, ob du Schießen üben willst, nimm an. Er hält die Flasche mit der Hand fest, sie wackelt etwas.\nBeim zweiten Mal ist es eine Sauerstoffflasche, zuletzt eine Handgranate, du musst nicht schießen, er wirft sie selbst in die Luft, sie explodiert, die Splitter verletzen ihn, die beiden streiten und fahren mit dem Auto weg.",
+   "title": "Zufallsereignis: Lebendige Zielscheibe"
+  },
+  "918372": {
+   "desc": "Auslöser:\nParke hier und spiele eine Weile am Handy, dann taucht es auf, vielleicht ist es ein zufälliger Auslöser auf der ganzen Karte.\nAblauf:\nEin NPC bedroht den Spieler mit einer Waffe, damit er aussteigt. Steigt der Spieler aus, sind die NPCs im Fahrzeug unverwundbar, die Reifen lassen sich nicht zerschießen, und ein temporäres Fahrzeug verschwindet dauerhaft.",
+   "title": "Beim Handyspielen gekapert"
+  },
+  "918374": {
+   "desc": "Auslöser:\nBeim Wechsel vom Mann zur Frau wurde es bei der Frau hier ausgelöst, wohl auch im Vorbeigehen möglich.\nAblauf:\nEin Passant sagt, aus der Kanalisation kämen Geräusche. Geh näher an die Kanalisation und sprich, damit endet es.",
+   "title": "Geräusch aus der Kanalisation"
+  },
+  "918375": {
+   "desc": "Auslöser:\nBeim ersten Besuch sehr wahrscheinlich.\nAblauf:\nKlopfst du hier zweimal an die Tür, wirst du vom Gentrifizierer gewaltsam in den Ring gezerrt, achte auf das QTE.",
+   "title": "Zufallsereignis: Gentrifizierer"
+  },
+  "918376": {
+   "desc": "Viele Verzweigungen, stabiler Gewinn: Entweder nimmst du der Polizei das Geld ab oder jagst die Biker, und markierte Scheine verlieren beim Waschen nichts an Wert.\nAuslöser:\nZufällig im Vorbeigehen.\nAblauf:\nWährend du unterwegs zum Einkaufen bist, sagt Lucia, dass Schüsse zu hören sind. Im Fokus siehst du, dass jemand einen Sicherheitstransporter überfällt. Nach dem Töten der Räuber findest du hinten im Wagen 21.000 $ in markierten Scheinen.\nEs gibt verschiedene Verläufe: Manchmal kommt rechtzeitig die Polizei und erschießt alle, dann musst du die Polizisten ausrauben. Manchmal hauen die Biker einfach ab, dann holst du sie ein, erschießt sie und nimmst das Geld direkt.",
+   "title": "[Viel Bargeld] Biker überfallen Sicherheitstransporter"
+  },
+  "918377": {
+   "desc": "Auslöser:\nZufällig auf der ganzen Karte.\nAblauf:\nAm Strand sitzt ein dicker Mann auf dem Dach eines Pick-ups und redet nur über Alien-Theorien.\nBei seiner späteren Nebenmission stürzt nachts ein Satellit auf einen Berggipfel, er fasst ihn mit der Hand an und bekommt einen Stromschlag.",
+   "title": "Buds Aliens-Gerede"
+  },
   "918384": {
    "desc": "**Ort:** Gelbe Kiste auf dem Dach der Tankstelle.",
    "title": "Gelbe Kiste – Kelly County"
+  },
+  "918389": {
+   "desc": "Geh auf die Herrentoilette, scanne den QR-Code an der Wand und antworte in der Nachricht mit „Wahrheit“, um den Auftrag anzunehmen.",
+   "title": "Captain-America-Easter-Egg"
   },
   "918393": {
    "desc": "**Ort:** Gelbe Kiste auf dem Tisch rechts, wenn du den Hangar betrittst.",
@@ -16287,6 +16676,10 @@
   "918401": {
    "desc": "**Ort:** Klettere die Leiter hinauf; ganz oben.",
    "title": "Gelbe Kiste – Port Gellhorn"
+  },
+  "918411": {
+   "desc": "Beschreibung:\nIn dem geöffneten Container in der Mitte steht eine Kiste mit einem aufgemalten Auge. Öffne sie und iss den ???-Pilz darin.\nNach dem Minispiel steigt das Ausdauer-Maximum, außerdem gibt es ein neues Tattoo.",
+   "title": "[Mehr Ausdauer] Psychedelischer Pilz"
   },
   "918417": {
    "desc": "**Ort:** Auf der Werkbank hinten am Lastwagen.",
@@ -16315,6 +16708,122 @@
   "918504": {
    "desc": "**Ort:** Brich die Tür auf; im Raum rechts.",
    "title": "Gelbe Kiste – Port Gellhorn"
+  },
+  "918506": {
+   "desc": "※ Dieses Lager kann nur nachts betreten werden, und du musst Jason spielen\nNahe der markierten Stelle stehen ein Geldautomat und eine Bushaltestelle. Tagsüber oder mit Lucia bleibt das Metalltor der Garage fest verschlossen; nachts mit Jason ist das Tor einen Spalt offen, und die Stimme einer elektronischen Puppe lockt Jason hinein.\nIm Lager siehst du zuerst einige Unanständige Roboter. Gehe weiter, dann kriechen mehr Roboter aus Transportkisten. Beim Abbiegen um die Ecke greift dich ein Roboter ohne Beine an, dessen Arme Kokospalmen sind. Drücke schnell wiederholt die Taste □ bzw. X, um dich zu befreien. Nimm unbedingt die Sammelkarte „Das große amerikanische Superhuhn-Turnier“ vom Tisch direkt vor dir und geh dann zum Ausgang.\nWenn du das Lager verlassen willst, packen noch mehr Roboter Jason und hindern ihn an der Flucht. Hämmere erneut auf □ bzw. X, um dich zu befreien. Sprich draußen in Sicherheit mit Lucia, um einen einzigartigen Dialog zu hören, und sei froh, diese seltsame Begegnung überlebt zu haben.",
+   "title": "Lager der Unanständigen Roboter"
+  },
+  "918510": {
+   "desc": "Höchster Einzelertrag: 28.000 $ in der Bank, weitere 14.000 $ am Versteck, dazu wird eine Raubgelegenheit freigeschaltet. Dafür bekommst du ein Fahndungslevel.\nAuslöser:\nGeh in die Nähe der Bank und hör Schüsse.\nAblauf:\nDie Guardia Brothers überfallen die Bank und fliehen im Auto. In der Bank bleiben etwa 28.000 $ in gefärbten Scheinen zurück. Nimm sie und verschwinde schnell, sonst bekommst du die Schuld und die Polizei jagt dich. Du kannst auch den Dieben ihre Scheine abnehmen. Wer zu nah folgt, macht sie misstrauisch.\nWenn du bis zum Ziel folgst, wird die Raubgelegenheit Casa Guardia freigeschaltet, an der Kreuzung NW 3rd Ave und NW 5th St. Auf dem Tisch in der Ecke im Erdgeschoss des Verstecks liegen 14.000 $ in markierten Scheinen.",
+   "title": "[Viel Bargeld] Guardia Brothers überfallen Bank"
+  },
+  "918533": {
+   "desc": "Ablauf: Komm hier vorbei, dann siehst du einen schwarzen jungen Mann, der mit seinem Handy filmt und dabei Leute interviewt.",
+   "title": "Straßeninterview"
+  },
+  "918534": {
+   "desc": "Auslöser:\nWird beim Vorbeifahren ausgelöst, er erscheint in diesem ganzen Gebiet mit gewisser Wahrscheinlichkeit. Du hörst Geräusche und siehst ihn, wenn du den Abhang hinunter folgst.\nAblauf:\nPaläobro provoziert einen Berglöwen auf dem Baum, der Löwe springt herunter und jagt ihn, wird aber von seiner majestätischen Ausstrahlung verjagt.\nErschießt du den Löwen mit dem Scharfschützengewehr SM69, kannst du ihn für 1300 an Brett verkaufen, dann lädt er den Protagonisten zu einem Wettlauf ein.\nEs geht bis zum Wohnviertel links, gewinnst du, gibt es keine Belohnung, und benutzt du unterwegs Adrenalin, verspottet er dich.",
+   "title": "Paläobro"
+  },
+  "918535": {
+   "desc": "Auslöser:\nGeh in die Nähe, zufällig.\nAblauf:\nZwei Final-Chapter-Mitglieder brechen im ersten Stock einer Bar einen Tresor auf. Du kannst die Tür aufbrechen und sie ausrauben.",
+   "title": "Final Chapter überfallen"
+  },
+  "918536": {
+   "desc": "Auslöser:\nGeh hin und sprich ihn an.\nAblauf:\nDer Ort ist nicht fest. Ganz hinten links liegt ein Obdachloser am Boden.\nGrüße ihn zuerst, nach einer Weile grüßt er dich und bittet um Geld.\nDann sagt er, er werde verfolgt, und tatsächlich zielt nach einer Weile ein roter Punkt auf ihn. Stoß ihn weg und rette ihn. Rettest du ihn nicht, wird er auf der Stelle mit einem Kopfschuss getötet.",
+   "title": "Beobachteter Obdachloser"
+  },
+  "918537": {
+   "desc": "Auslöser:\nNachts vorbeikommen, vier Kingfishers tauschen Ware.\nAblauf:\nErledige sie alle und du bekommst eine Warentasche im Wert von 1080.",
+   "title": "Kingfishers tauschen Ware"
+  },
+  "918566": {
+   "desc": "Steige nach der Ankunft auf Little Hardin Island auf die Spitze des Leuchtturms. Wenn du nach Mitternacht oben ankommst, siehst du, wie zwei Geister-Leuchtturmwärter miteinander kämpfen, bis einer über das Geländer geworfen wird.\nGeh nach der Begegnung wieder nach unten; am Fuß der Treppe kannst du das Foto der Leuchtturmwärter aufheben.",
+   "title": "Geisterschiff am Leuchtturm 1"
+  },
+  "918567": {
+   "desc": "Um das Rätsel um den Leuchtturm von Little Hardin Island und das Geisterschiff weiterzulösen, geh in der Gegend nach Westen; auf einer kleinen Insel findest du ein verlassenes Haus. Im Haus fällt aus dem Schornstein neben dem Kamin ein blaues Tagebuch. Darin stehen die Ereignisse um die zwei Leuchtturmwärter und wie sie sich vor dem Geisterschiff am Horizont fürchteten.",
+   "title": "Geisterschiff am Leuchtturm 2"
+  },
+  "918568": {
+   "desc": "Als Nächstes musst du ein Wasserfahrzeug steuern und zu der markierten Stelle östlich des Leuchtturms fahren. Zieh vor dem Start die Tauchausrüstung an; du findest sie in einem orangefarbenen Container am Steg auf der Westseite der Insel.\nAn der richtigen Stelle verliert das Fahrzeug plötzlich den Antrieb und lässt sich nicht mehr starten. Tauche direkt darunter ins Wasser und orte mit dem Metalldetektor das Schiffswrack.\nHast du das Wrack gefunden, nimm die einzigartige Waffe Verfluchtes Messer mit; es ist eigentlich ein Wurfmesser und dient hauptsächlich als Sammelstück des Easter Eggs.\nGehe mit dem Verfluchten Messer zurück zum Fahrzeug und fahre zurück zum Leuchtturm. Steige ein letztes Mal auf den Leuchtturm; dort siehst du in der Ferne auf dem Meer die Erscheinung des Geisterschiffs. Mit dem Fernglas kannst du das Geisterschiff heranzoomen, damit ist das Rätsel dieses Easter Eggs gelöst.",
+   "title": "Geisterschiff am Leuchtturm 3"
+  },
+  "918569": {
+   "desc": "PRESS D\nTeil des Easter Eggs „Zurück nach Vice City“. Der Auslöser liegt oben auf einem Turm auf Key Lento. Nach dem Auslösen musst du alle 12 Generatoren finden (dabei darfst du nicht sterben, die Figur wechseln oder ein Taxi nehmen) und dann abends von 19 Uhr bis 6 Uhr morgens zum Reaktor 2 des TH-Kraftwerks gehen\nNach Abschluss des Easter Eggs erhältst du das klassische tropische Blumenhemd und das klassische Motorrad. Eine ausführliche Anleitung findest du im Artikel unten",
+   "title": "Vice-City-Easter-Egg, Umspannwerk 1"
+  },
+  "918570": {
+   "desc": "PRESS ·\nTeil des Easter Eggs „Zurück nach Vice City“. Der Auslöser liegt oben auf einem Turm auf Key Lento. Nach dem Auslösen musst du alle 12 Generatoren finden (dabei darfst du nicht sterben, die Figur wechseln oder ein Taxi nehmen) und dann abends von 19 Uhr bis 6 Uhr morgens zum Reaktor 2 des TH-Kraftwerks gehen. Nach Abschluss des Easter Eggs erhältst du das klassische tropische Blumenhemd und das klassische Motorrad. Eine ausführliche Anleitung findest du im Artikel unten",
+   "title": "Vice-City-Easter-Egg, Umspannwerk 3"
+  },
+  "918571": {
+   "desc": "PRESS A\nTeil des Easter Eggs „Zurück nach Vice City“. Der Auslöser liegt oben auf einem Turm auf Key Lento. Nach dem Auslösen musst du alle 12 Generatoren finden (dabei darfst du nicht sterben, die Figur wechseln oder ein Taxi nehmen) und dann abends von 19 Uhr bis 6 Uhr morgens zum Reaktor 2 des TH-Kraftwerks gehen\nNach Abschluss des Easter Eggs erhältst du das klassische tropische Blumenhemd und das klassische Motorrad. Eine ausführliche Anleitung findest du im Artikel unten",
+   "title": "Vice-City-Easter-Egg, Umspannwerk 4"
+  },
+  "918572": {
+   "desc": "PRESS ·\nTeil des Easter Eggs „Zurück nach Vice City“. Der Auslöser liegt oben auf einem Turm auf Key Lento. Nach dem Auslösen musst du alle 12 Generatoren finden (dabei darfst du nicht sterben, die Figur wechseln oder ein Taxi nehmen) und dann abends von 19 Uhr bis 6 Uhr morgens zum Reaktor 2 des TH-Kraftwerks gehen\nNach Abschluss des Easter Eggs erhältst du das klassische tropische Blumenhemd und das klassische Motorrad. Eine ausführliche Anleitung findest du im Artikel unten",
+   "title": "Vice-City-Easter-Egg, Umspannwerk 5"
+  },
+  "918573": {
+   "desc": "PRESS A\nTeil des Easter Eggs „Zurück nach Vice City“. Der Auslöser liegt oben auf einem Turm auf Key Lento. Nach dem Auslösen musst du alle 12 Generatoren finden (dabei darfst du nicht sterben, die Figur wechseln oder ein Taxi nehmen) und dann abends von 19 Uhr bis 6 Uhr morgens zum Reaktor 2 des TH-Kraftwerks gehen\nNach Abschluss des Easter Eggs erhältst du das klassische tropische Blumenhemd und das klassische Motorrad. Eine ausführliche Anleitung findest du im Artikel unten",
+   "title": "Vice-City-Easter-Egg, Umspannwerk 6"
+  },
+  "918574": {
+   "desc": "PRESS A\nTeil des Easter Eggs „Zurück nach Vice City“. Der Auslöser liegt oben auf einem Turm auf Key Lento. Nach dem Auslösen musst du alle 12 Generatoren finden (dabei darfst du nicht sterben, die Figur wechseln oder ein Taxi nehmen) und dann abends von 19 Uhr bis 6 Uhr morgens zum Reaktor 2 des TH-Kraftwerks gehen\nNach Abschluss des Easter Eggs erhältst du das klassische tropische Blumenhemd und das klassische Motorrad. Eine ausführliche Anleitung findest du im Artikel unten",
+   "title": "Vice-City-Easter-Egg, Umspannwerk 7"
+  },
+  "918575": {
+   "desc": "Auslöser:\nKomm aus dem Minimarkt der Tankstelle und steig ins Auto, es startet automatisch.\nAblauf:\nNach dem Verlassen des Tankstellen-Minimarkts sitzt plötzlich eine Frau auf der Rückbank, du sollst sie verstecken und ihren Hund aus einem Gangversteck retten (dem Versteck mit dem Pick-up).",
+   "title": "Jemand steigt ein und bittet dich, den Hund zu retten"
+  },
+  "918576": {
+   "desc": "Auslöser:\nNachts vorbeikommen.\nAblauf:\nEin Wolf führt zwei Hunde mitten über die Straße. Der Wolf heult, die Hunde ahmen das Heulen nach und rennen dem Wolf hinterher Richtung Fabrikgelände.",
+   "title": "Hunde und Wolf"
+  },
+  "918577": {
+   "desc": "PRESS D\nTeil des Easter Eggs „Zurück nach Vice City“. Der Auslöser liegt oben auf einem Turm auf Key Lento. Nach dem Auslösen musst du alle 12 Generatoren finden (dabei darfst du nicht sterben, die Figur wechseln oder ein Taxi nehmen) und dann abends von 19 Uhr bis 6 Uhr morgens zum Reaktor 2 des TH-Kraftwerks gehen\nNach Abschluss des Easter Eggs erhältst du das klassische tropische Blumenhemd und das klassische Motorrad. Eine ausführliche Anleitung findest du im Artikel unten",
+   "title": "Vice-City-Easter-Egg, Umspannwerk 2"
+  },
+  "918578": {
+   "desc": "Auslöser:\nZufällig im Sumpfgebiet.\nAblauf:\nEine weitere aufgeweichte Sumpfhexe (anders als die vorige aufgeweichte, diese spricht von der Aga-Kröte), genaue Infos folgen.\nUpdate: Beim ersten Treffen wird nur geredet. Beim zweiten lädt sie den Protagonisten mit einer Aga-Kröte ein, Sumpfwasser zu trinken. Beim letzten Treffen wachsen in der Nähe Pilze, und auch die Person ist aufgeweicht.",
+   "title": "Sumpfhexe 2"
+  },
+  "918579": {
+   "desc": "Auslöser:\nKlettere auf die Turmspitze.\nAblauf:\nOben steht eine Influencerin, macht Fotos und verlangt, dass du auch ein Foto von ihr machst und online stellst.",
+   "title": "Influencerin auf dem Turm"
+  },
+  "918580": {
+   "desc": "Auslöser:\nWird beim Vorbeigehen an einem Laden ausgelöst.\nAblauf:\nDer Obdachlose Dick überfällt einen Minimarkt. Verletzt er den Angestellten, kannst du im Lager hinten einen Erste-Hilfe-Kasten holen und Adrenalin spritzen, um ihn zu retten, danach darfst du im Laden gratis essen und trinken.\nEs gibt wohl mehrere Enden, ich habe mich dafür entschieden, dem Angestellten zu helfen.\nTötest du den Räuber, sagt der Besitzer, er sei ein Freund von ihm gewesen, bedankt sich nur mündlich und ruft die Polizei, ein Hinweis fordert dich auf zu gehen.",
+   "title": "Überfall durch Obdachlosen"
+  },
+  "918582": {
+   "desc": "PRESS A\nTeil des Easter Eggs „Zurück nach Vice City“. Der Auslöser liegt oben auf einem Turm auf Key Lento. Nach dem Auslösen musst du alle 12 Generatoren finden (dabei darfst du nicht sterben, die Figur wechseln oder ein Taxi nehmen) und dann abends von 19 Uhr bis 6 Uhr morgens zum Reaktor 2 des TH-Kraftwerks gehen\nNach Abschluss des Easter Eggs erhältst du das klassische tropische Blumenhemd und das klassische Motorrad. Eine ausführliche Anleitung findest du im Artikel unten",
+   "title": "Vice-City-Easter-Egg, Umspannwerk 8"
+  },
+  "918583": {
+   "desc": "PRESS ·\nTeil des Easter Eggs „Zurück nach Vice City“. Der Auslöser liegt oben auf einem Turm auf Key Lento. Nach dem Auslösen musst du alle 12 Generatoren finden (dabei darfst du nicht sterben, die Figur wechseln oder ein Taxi nehmen) und dann abends von 19 Uhr bis 6 Uhr morgens zum Reaktor 2 des TH-Kraftwerks gehen\nNach Abschluss des Easter Eggs erhältst du das klassische tropische Blumenhemd und das klassische Motorrad. Eine ausführliche Anleitung findest du im Artikel unten",
+   "title": "Vice-City-Easter-Egg, Umspannwerk 9"
+  },
+  "918584": {
+   "desc": "Auslöser:\nWenn du im Auto sitzt und am Straßenrand hältst.\nAblauf:\nDer Verbrecher verlangt, dass du ihn zum Vice City Beach fährst. Unterwegs darfst du keinen Unfall bauen, nicht telefonieren und nicht aussteigen.\nIst er angekommen, steigt er aus und geht in ein Apartmenthaus, wo er wahllos mordet.",
+   "title": "Verbrecher kapert Auto"
+  },
+  "918585": {
+   "desc": "PRESS W\nTeil des Easter Eggs „Zurück nach Vice City“. Der Auslöser liegt oben auf einem Turm auf Key Lento. Nach dem Auslösen musst du alle 12 Generatoren finden (dabei darfst du nicht sterben, die Figur wechseln oder ein Taxi nehmen) und dann abends von 19 Uhr bis 6 Uhr morgens zum Reaktor 2 des TH-Kraftwerks gehen\nNach Abschluss des Easter Eggs erhältst du das klassische tropische Blumenhemd und das klassische Motorrad. Eine ausführliche Anleitung findest du im Artikel unten",
+   "title": "Vice-City-Easter-Egg, Umspannwerk 10"
+  },
+  "918586": {
+   "desc": "Auslöser:\nVorbeikommen. Es gibt mehr als einen Ort und mehr als eine Gang.\nAblauf:\nDu siehst zwei Leute einen Polizisten foltern. Ich war aber zu schnell und habe sie zu früh getötet, man sollte wohl das Gespräch belauschen, deshalb gab es bei mir keine Fortsetzung. Wer es ausgelöst hat, kann es ergänzen. Geh nicht zu nah heran, hör aus der Ferne zu.",
+   "title": "Gang foltert verdeckten Ermittler"
+  },
+  "918587": {
+   "desc": "PRESS D\nTeil des Easter Eggs „Zurück nach Vice City“. Der Auslöser liegt oben auf einem Turm auf Key Lento. Nach dem Auslösen musst du alle 12 Generatoren finden (dabei darfst du nicht sterben, die Figur wechseln oder ein Taxi nehmen) und dann abends von 19 Uhr bis 6 Uhr morgens zum Reaktor 2 des TH-Kraftwerks gehen\nNach Abschluss des Easter Eggs erhältst du das klassische tropische Blumenhemd und das klassische Motorrad. Eine ausführliche Anleitung findest du im Artikel unten",
+   "title": "Vice-City-Easter-Egg, Umspannwerk 11"
+  },
+  "918588": {
+   "desc": "PRESS W\nTeil des Easter Eggs „Zurück nach Vice City“. Der Auslöser liegt oben auf einem Turm auf Key Lento. Nach dem Auslösen musst du alle 12 Generatoren finden (dabei darfst du nicht sterben, die Figur wechseln oder ein Taxi nehmen) und dann abends von 19 Uhr bis 6 Uhr morgens zum Reaktor 2 des TH-Kraftwerks gehen\nNach Abschluss des Easter Eggs erhältst du das klassische tropische Blumenhemd und das klassische Motorrad. Eine ausführliche Anleitung findest du im Artikel unten",
+   "title": "Vice-City-Easter-Egg, Umspannwerk 12"
   },
   "918592": {
    "desc": "**Ort:** Auf dem Tisch in der Garage im Erdgeschoss; brich sie auf.",
@@ -16352,9 +16861,17 @@
    "desc": "**Ort:** Kleine gelbe Kiste neben dem Radio.",
    "title": "Gelbe Kiste – Mariana County"
   },
+  "918611": {
+   "desc": "Vermutlich das komplizierteste Easter Egg in GTA 6: Zuerst musst du auf die Spitze des Turms auf Key Lento klettern, in einen kleinen Raum gehen und den Hebel des Schaltkastens ziehen\nDanach musst du zu den 12 Umspannwerken im Spiel, ohne zu sterben, ohne die Figur zu wechseln und ohne Taxi zu fahren. Alle Standorte stehen im Artikel unten, oder suche auf der Karte der Reihe nach nach den Auslöse-Orten.\nIn den Umspannwerken gibt es jeweils Hebel; du musst den richtigen ziehen. An der Wand jedes Hebels steht ein auffälliger Buchstabe, der Reihe nach ergibt sich „LIFEISPASSINGMEBY“ (der Cheat zum Beschleunigen der Zeit aus dem ersten GTA: Vice City).\nZuletzt gehst du zwischen 19 Uhr abends und 6 Uhr morgens zu Reaktor 2 des TH-Kraftwerks, gehst durch das Portal und landest in einem Vice-City-Club im Retro-Stil. Die Figur Paul aus dem Originalspiel ist auch hier. Nach der Rückkehr aus dem Club erhältst du das klassische tropische Blumenhemd und das klassische Motorrad.",
+   "title": "Vice-City-Easter-Egg: Portal"
+  },
   "918614": {
    "desc": "**Ort:** Bei einem Bombenjob: geh am grünen Marker nach oben; in der Kiste neben dem Lüftungsschacht rechts.",
    "title": "Gelbe Kiste – Downtown"
+  },
+  "918615": {
+   "desc": "Vermutlich das komplizierteste Easter Egg in GTA 6: Zuerst musst du auf die Spitze des Turms auf Key Lento klettern, in einen kleinen Raum gehen und den Hebel des Schaltkastens ziehen\nDanach musst du zu den 12 Umspannwerken im Spiel, ohne zu sterben, ohne die Figur zu wechseln und ohne Taxi zu fahren. Alle Standorte stehen im Artikel unten, oder suche auf der Karte der Reihe nach nach den Auslöse-Orten.\nIn den Umspannwerken gibt es jeweils Hebel; du musst den richtigen ziehen. An der Wand jedes Hebels steht ein auffälliger Buchstabe, der Reihe nach ergibt sich „LIFEISPASSINGMEBY“ (der Cheat zum Beschleunigen der Zeit aus dem ersten GTA: Vice City).\nZuletzt gehst du zwischen 19 Uhr abends und 6 Uhr morgens zu Reaktor 2 des TH-Kraftwerks, gehst durch das Portal und landest in einem Vice-City-Club im Retro-Stil. Die Figur Paul aus dem Originalspiel ist auch hier. Nach der Rückkehr aus dem Club erhältst du das klassische tropische Blumenhemd und das klassische Motorrad.",
+   "title": "Vice-City-Easter-Egg: Auslöser-Ort"
   },
   "918616": {
    "desc": "**Ort:** Klettere die Leiter hinauf; auf dem Dach.",
@@ -16368,6 +16885,14 @@
    "desc": "**Ort:** Klettere auf den Turm; mit einem Fallschirm und einem Sammelobjekt.",
    "title": "Gelbe Kiste – Key Lento"
   },
+  "918649": {
+   "desc": "Auslöser:\nNachts aus dem nördlichen Gebäude Richtung Landeplatz fahren, zufällig.\nAblauf:\nDu siehst ein Flugzeug am Flugplatz landen und einen Handel. Überfalle sie währenddessen, sonst sind alle weg.\nAm besten hast du einen Raketenwerfer dabei (das Flugzeug haut ab), dann bekommst du zwei Säcke Ware.",
+   "title": "Kingfishers überfallen"
+  },
+  "918653": {
+   "desc": "Auf dem Kanal westlich der Trinity Apartments findest du ein Boot, das Dexters Boot „Slice of Life“ ähnelt. In der Serie entsorgt der Bay-Harbor-Butcher damit die Leichen seiner Opfer.",
+   "title": "Dexter-Easter-Egg 3"
+  },
   "918671": {
    "desc": "**Ort:** Die Treppe hinauf in den 1. Stock; auf dem Schreibtisch im Büro.",
    "title": "Gelbe Kiste – Lummox County"
@@ -16376,6 +16901,46 @@
    "desc": "**Ort:** Nimm die Leiter nach oben.",
    "title": "Gelbe Kiste – Gloriana Key"
   },
+  "918703": {
+   "desc": "Während dieses Easter Eggs wird Jason einer Gehirnwäsche unterzogen und zu „M1 Ultra“, dann verübt er einen Anschlag auf den ehemaligen US-Präsidenten Joe Russo.\nDu musst Jason helfen, dem Plan zu entkommen, bekommst dabei eine neue, einzigartige Pistole und erhöhst am Ende das Fokus-Maximum.\nDer Ablauf ist lang, Details stehen in der Komplettlösung unten.",
+   "title": "[Mehr Fokus] Anschlag auf den Präsidenten"
+  },
+  "918705": {
+   "desc": "In GTA 6 besitzt der Präsident der USA zwei geheime Bunker, beide mit legendärer Beute. Du kannst die einzigartigen Waffen Russos Pistole 1922 und das Sturmgewehr 556 „Kalter Krieg“ erhalten und außerdem gratis einen Panzer bekommen und behalten!\nZuerst musst du die Lage der geheimen Bunker kennen; danach kannst du mit allen unten aufgeführten Codes in die Bunker gelangen.\nDer Ablauf ist lang, Details stehen in der Anleitung unten",
+   "title": "Präsidentenbunker"
+  },
+  "918706": {
+   "desc": "Nebenmission der Kategorie Fremde & Freaks mit reichlich Story, ähnlich dem Fall mit den kopflosen, zerstückelten Leichen in RDR2. Lohnt sich.\nAuslöser:\nKapitel 2 oder später. Geh zum Starlet Motel, betritt den Empfangsbereich und such an der Wand das Vermisstenplakat. Nach dem Ansehen des Plakats kannst du zum Lagerhaus des Serienmörders fahren.\nAblauf:\nIn Port Gellhorn verschwinden Touristen. Du sollst die Vermissten finden und einen Serienmörder aufhalten, der seit zwanzig Jahren untergetaucht ist. Anhand von Fotos ermittelst du die Orte, an denen alle Opfer vergraben sind.\nDer Ablauf ist lang, Details stehen in der Komplettlösung unten.",
+   "title": "[Fremde & Freaks] Serienmörder"
+  },
+  "918708": {
+   "desc": "Auslöser:\nBeim ersten Besuch hier sehr wahrscheinlich.\nAblauf:\nEin Mitglied der Kingfishers wird von einem Tiger angegriffen. Warte, bis der Tiger die meisten getötet hat, und erledige ihn dann. Danach kannst du das Versteck der Gang leicht einnehmen.",
+   "title": "Kingfishers gegen Tiger"
+  },
+  "918714": {
+   "desc": "Auslöser:\nDu hörst im Vorbeigehen Geräusche und kommst zum Schnellgeld-Kreditladen, alle Payday-Läden können es mit gewisser Wahrscheinlichkeit auslösen.\nAblauf:\nDu folgst dem Geräusch zum Kreditladen und siehst, wie ein Räuber verprügelt wird und flieht. Der Angestellte rennt hinaus und erledigt den Räuber mit zwei präzisen Schüssen.",
+   "title": "Angestellter erledigt Räuber im Nu"
+  },
+  "918715": {
+   "desc": "Auslöser:\nWird zufällig im Minimarkt ausgelöst, es gibt mehrere Spawn-Punkte.\nAblauf:\nIm Minimarkt versucht ein alter Mann, mit einer Banane einen Überfall zu machen, wird vom Personal durchschaut und verschwindet.",
+   "title": "Bananenräuber"
+  },
+  "918716": {
+   "desc": "Auslöser:\nWird beim Vorbeigehen an der Hochbrücke ausgelöst.\nAblauf:\nEin halbnackter Streamer balanciert am Rand der Brücke auf einem schmalen Balken. Nach einer Weile führt er einen Salto rückwärts vor, verpatzt ihn und droht gleich abzustürzen.\nDu kannst ihm helfen, dieser Idiot lässt dich vorher noch ein Foto von ihm machen. Nach dem Hochziehen geht er einfach weg, ich warte auf eine Fortsetzung.",
+   "title": "Verrückter Streamer"
+  },
+  "918717": {
+   "desc": "Auslöser:\nZweiter Teil der Skunk-Ape-Aufträge, finde 3 Statuen\nSchnitzorte:\nWildmann-Schnitzerei 1 Wildmann-Schnitzerei 2 Wildmann-Schnitzerei 3",
+   "title": "Skunk-Ape-Statuen suchen"
+  },
+  "918719": {
+   "desc": "Auslöser:\nWird nachts im Vorbeigehen ausgelöst. Es gibt mehr als einen Ort.\nAblauf:\nEine stark geschminkte, furchteinflößende schwarze Frau tanzt mitten auf der Straße, umringt von Polizisten, und flirtet dabei ständig mit ihnen.\nBeobachte aus der Ferne, die Polizisten haben der Versuchung nicht widerstanden.",
+   "title": "Polizei macht Nüchternheitstest (Alkoholkontrolle)"
+  },
+  "918721": {
+   "desc": "Auslöser:\nUngefähr in der Nähe des Markers.\nAblauf:\nGehst du näher, bittet dich eine Frau, ein Foto von ihr zu machen. Beim Fotografieren stört eine Möwe, die Frau läuft ins tiefe Wasser und wird am Ende von einem Hai gefressen.",
+   "title": "Badeanzug-Frau von Hai gefressen"
+  },
   "918723": {
    "desc": "**Ort:** Oben auf dem Turm; sie enthielt eine Karte.",
    "title": "Gelbe Kiste – Downtown"
@@ -16383,6 +16948,70 @@
   "918726": {
    "desc": "**Ort:** In einer Kiste an der Westwand vor dem Café.",
    "title": "Gelbe Kiste – Rockridge"
+  },
+  "918734": {
+   "desc": "Auslöser: Nachdem ich Donnys Mission mit dem umgekippten Schmuggelgut unter Wasser erledigt hatte, rief am Strand jemand um Hilfe.\nAblauf:\nDer Mann bat mich, ihn an Land zu bringen, dann zückte er sein Handy, ging live und sagte, wir würden Starlights Boot stehlen. Danach jagten uns Starlight und ihre Mutter, nach dem Abhängen gab mir Maruzawa Sei tausend.",
+   "title": "Influencer-Bootsdiebstahl-Challenge"
+  },
+  "918745": {
+   "desc": "In GTA 6 erscheint die schwarze Geisterkatze an zwei Orten; hast du sie gefunden, schaltest du das Zombiehirsch-Tattoo frei und schließt die Kuriosität Tierfriedhof ab.\nWenn die Katze verschwindet, stößt sie ein trauriges Miauen aus; hörst du das Klagen, hast du sie entdeckt.",
+   "title": "Tierfriedhof-Easter-Egg 1"
+  },
+  "918746": {
+   "desc": "",
+   "title": "Tierfriedhof-Easter-Egg 2"
+  },
+  "918747": {
+   "desc": "Nachdem du an beiden Orten des Easter Eggs Tierfriedhof die Geisterkatze gefunden hast, gehe zum verschlossenen Gebäude nordöstlich des Köderladens; die Tür ist nun offen, und die Katze ist dort.\nGeh hinein und benutze WAiNK auf die Zeitschrift unter dem Tisch, um für Jason das Zombiehirsch-Tattoo freizuschalten.",
+   "title": "Tierfriedhof 3: Zombiehirsch-Tattoo freischalten"
+  },
+  "918749": {
+   "desc": "Auslöser:\nGeh näher heran, du hörst Geräusche, im Haus siehst du ihn auf dem Bett.\nAblauf:\nIgnorierst du ihn die ganze Zeit, fällt er in Ohnmacht 😂",
+   "title": "Ans Bett gefesselter Mann"
+  },
+  "918750": {
+   "desc": "Auslöser:\nDu hörst im Vorbeigehen Sirenen.\nAblauf:\nAm Straßenrand heult der Alarm eines Autos. Kurz darauf kommen die beiden Diebe heraus und verlieren überall Geld (kaum etwas), die Angestellten rennen hinterher und schlagen sie nieder, danach ist niemand mehr im Laden, vergiss nicht, die Überwachung zu löschen.\nDu kannst nebenbei den Laden ausrauben, darin liegen etwa 9000 in markierten Scheinen und etwas Bargeld.\n*Achtung: Zum Öffnen der Tür brauchst du Sprengstoff, und das Farbbomben-Störgerät verhindert, dass der Geldsack explodiert.",
+   "title": "Zwei dumme Diebe überfallen Payday-Laden"
+  },
+  "918751": {
+   "desc": "Auslöser:\nZwei Leute machen dort laut Lärm, mit aktiviertem Fokus siehst du sie.\nAblauf:\nGehst du hin und sprichst sie an, schlagen sie dir eine Wette um 500 Dollar vor, dass du über den Minimarkt springst.",
+   "title": "Stuntsprung"
+  },
+  "918752": {
+   "desc": "Nebenmission der Kategorie Fremde & Freaks mit reichlich Story. Zum Abschluss gibt es ein außergewöhnliches Fahrzeug.\nAuslöser:\nGeh zum Eingangstor des Bunkers.\nAblauf:\nBeim ersten Mal ertönt am äußeren Eisentor ein Alarm, der dich zum Verschwinden auffordert. Über den Zaun auf der Rückseite kommst du hinein. Vorsicht vor Minen und Drohnen.\nAm Tor sagt dir Freddie, du sollst ein zweites Mal kommen. Nach ein paar Tagen schreibt er dir per SMS, dass er den Bunker fertig ausgebaut hat. Beim zweiten Besuch lädt er die Hauptfigur in den Bunker ein.\nAchtung: Wenn nur eine Hauptfigur mit ihm im Bunker den Sturm aussitzt, sinkt die Zuneigung zwischen Jason und Lucia. Am Ende bekommst du sein Auto und Geld.",
+   "title": "[Fremde & Freaks] Freddies Weltuntergangsbunker"
+  },
+  "918754": {
+   "desc": "Auslöser:\nGeh in Kapitel 3 nach unten und interagiere. Hör ihnen noch ein paar Minuten zu, dann gibt es neue Interaktionsoptionen.\nAblauf:\nSiehe Bild 2, mir taten die Ohren weh vom Zuhören.",
+   "title": "Zufallsereignis: Quasselstrippe"
+  },
+  "918755": {
+   "desc": "Auslöser:\nVorbeikommen (ich kam per Fallschirm vom Baukran herunter).\nAblauf:\nWürgegriff-Challenge, Wette um 1.000 $. Ich habe ihn bewusstlos gewürgt und 1.000 $ gefunden. Zum Würgen musst du eine halbe Minute lang wiederholt drücken, in den Einstellungen kannst du die Antipp-Hilfe einschalten.\nProbier doch mal, loszulassen, wenn er aufgibt, ob er dann zahlt.",
+   "title": "Würgegriff-Challenge mit dem Trottel"
+  },
+  "918758": {
+   "desc": "Auslöser:\nDu musst wohl das Alien-Ereignis ausgelöst und Bud zum ersten Mal am Strand getroffen haben. Komm hier vorbei, jemand kreischt im Auto.\nAblauf:\nNach einem kurzen Gespräch fällt Feuerschein vom Himmel. Steig in Buds Auto und fahr hin, dort siehst du einen Satelliten. Bud bekommt einen Stromschlag, du kannst ihn wegtreten.",
+   "title": "Buds Aliens-Gerede 2"
+  },
+  "918759": {
+   "desc": "Auslöser:\nKann beim Abgeben von Ware an Tyrone ausgelöst werden.\nAblauf:\nBeim Verkauf der Beute überfällt dich ein junger Mann der Blutfeste in Schwarz. Beim QTE kannst du dich nicht wehren, nur mit der Waffe erschießen.\nNach seinem Tod kommt eine große Gruppe bewaffneter Leute der Blutfeste zur Verstärkung.",
+   "title": "Blutfeste betrügt Blutfeste"
+  },
+  "918760": {
+   "desc": "Auslöser:\nSchalte Tyrones Lieferpunkt frei. Bei einem späteren Besuch steigst du auf Tyrones Parkplatz aus. Drinnen fragt dich ein Schwarzer nach einer Zigarette.\nAblauf:\nGib ihm eine Zigarette und sprich mit ihm, dann sagt er, du sollst hier nicht mit Reichtum angeben. Danach nennt er dir den Überfallort des Blutfeste-Tonstudios.",
+   "title": "Schwarzer Bruder will eine Zigarette"
+  },
+  "918764": {
+   "desc": "Stelle vor dem Besuch des Hotels sicher, dass es nach Mitternacht ist.\nSchau nach dem Betreten des Hotels nach links, dort findest du die Aufzüge. Am linken Aufzug klebt ein Zettel mit „Entschuldigung, außer Betrieb“. Daneben schwebt ein roter Ballon, den jeder, der Pennywise kennt, sofort erkennt.\nGeh in den rechten Aufzug, der mit Ballons vollgestopft ist, und drücke den Knopf nach oben. Sobald der Aufzug fährt, flackert das Licht ständig und geht kurz aus.\nWenn das Licht wieder angeht, steht plötzlich ein blutüberströmter Clown vor dir. Er greift mit einer Machete an und verschwindet dann spurlos.",
+   "title": "Es: Der Clown"
+  },
+  "918766": {
+   "desc": "Auslöser:\nWird beim Vorbeikommen ausgelöst, in der Hütte sind Geräusche zu hören.\nAblauf:\nGeh zur Seite des Stegs, durchs Fenster siehst du einen Mann drinnen vor sich hin brabbeln. Sprichst du ihn an, redet er ewig weiter, er ist ein sich abschottender Geisteskranker.\nUnter der Holzbrücke vor der Tür liegt ein Meteorit, vergiss nicht, ihn aufzuheben.",
+   "title": "Max Manhours Bro"
+  },
+  "918767": {
+   "desc": "Auslöser:\nAuf der Schnellstraße triffst du einen verunglückten Amazon-Lieferwagen, es gibt wohl mehrere Auslöseorte.\nAblauf:\nAuf der Schnellstraße hatte ein Amazon-Lieferwagen einen Unfall. Sprichst du den Fahrer an, kannst du ihm helfen, drei Pakete auszuliefern.\nDas erste Paket geht an eine Villa. Nach der Lieferung lässt der Besitzer drei Tiger frei, steig schnell ins Auto. Erschießt du die Tiger, spricht der Besitzer mit dir und ruft die Polizei.\nAm zweiten Lieferort wird das Paket nach dem Ablegen von jemandem geraubt, du musst schnell hinterher und es zurückholen.\nAus dem dritten Paket kommt ein nackter dicker Mann nur in Unterhose, der das Paket öffnet und sich ein Feuerwerk an den Hintern klemmt.\nSind alle drei Pakete geliefert und fotografiert, steigen dein Ansehen und dein Fokus.",
+   "title": "Amazon-Lieferung"
   },
   "918771": {
    "desc": "**Ort:** Öffne den Elektrokasten neben der Hintertür des Pfandleihhauses.",
@@ -16404,9 +17033,101 @@
    "desc": "**Ort:** Klettere zur gelben Kiste auf dem Dach; scanne die Möwe auf der Traufe mit dem Fernglas.",
    "title": "Gelbe Kiste – Shoeless Keys"
   },
+  "918811": {
+   "desc": "Am Strand lebt ein mutiertes Spitzkrokodil",
+   "title": "Mutiertes Spitzkrokodil"
+  },
+  "918836": {
+   "desc": "Fahre mit dem Boot vom gegenüberliegenden Steg herüber",
+   "title": "Easter Egg: Battle Royale"
+  },
+  "918844": {
+   "desc": "Nachts (vielleicht auch tagsüber) siehst du an einem Kanaleingang eine Ratte mit 4 Schildkröten; nähere dich, dann flieht die Ratte, und die Schildkröten kriechen langsam hinterher.",
+   "title": "Ninja Turtles"
+  },
+  "918867": {
+   "desc": "Auslöser:\nDu siehst im Vorbeigehen jemanden Performancekunst machen.\nAblauf:\nHier steht ein als Bronzestatue verkleideter NPC. Gibst du ihm Trinkgeld, kommt die Polizei und verfolgt ihn.\nDu kannst das Geld des NPC wegnehmen, der NPC bewegt sich dann und wird von der Polizei verfolgt. Hier rate ich, mit der Polizei zu sprechen, sie warnt dich. Sprichst du weiter, nimmt dich die Polizei von sich aus fest und bringt dich in eine Villa. Dort sind mehrere Leute eingesperrt, und beim Hinausgehen kannst du eine goldene Schrotflinte bekommen.",
+   "title": "Bronzestatue als Performancekunst"
+  },
+  "918871": {
+   "desc": "Auslöser:\nKomm um 12 Uhr nachts, dann geht es los.\nAblauf:\nEin Haus mit violettem Licht. Zum Eintreten brauchst du 50 Dollar Bargeld (hast du keins dabei, kannst du es beim nächsten Besuch nachzahlen). Bei jedem Besuch ist das Gespräch anders.",
+   "title": "Wahrsagerin Rita"
+  },
+  "918874": {
+   "desc": "Ort:\nKomm hierher, um es zu starten. Wenn du vorbeikommst, erscheint ein Fragezeichen.\nBeschreibung:\nDie Mission ist ziemlich lang, du musst alle vorgegebenen Stuntmotorrad-Herausforderungen abschließen, bis hin zur Teilnahme an der Launch-Party.",
+   "title": "[Fremde & Freaks] Papa Audacity"
+  },
+  "918875": {
+   "desc": "Auslöser:\nWird in Kapitel 3 automatisch angenommen, wenn du in der Hauptstory bis zur verschlüsselten Festplatte gekommen bist. Nach einem Rennen wirst du Yago vorgestellt, und die Missionsreihe beginnt.\nAblauf:\nBring Yago das Fahren bei und nimm an verschiedenen Rennen teil.",
+   "title": "[Fremde & Freaks] Sei Yagos Mentor"
+  },
+  "918876": {
+   "desc": "Auslöser:\nBeginnt früh in Kapitel 4, wird automatisch per Anruf angenommen.\nAblauf:\nHilf Pete, mit dem Flugzeug Ware zu liefern.",
+   "title": "[Fremde & Freaks] Pete bei Lieferung helfen"
+  },
+  "918906": {
+   "desc": "Geh nach der Ankunft die Treppe hinter dem Außencafé hinauf; das Café liegt rechts neben dem Gebäude des Atlantic Hotels.\nNach zwei Treppenabschnitten interagierst du mit der ersten Motelzimmertür auf der rechten Seite. Um Verwechslungen zu vermeiden, ist die genaue Tür, deren Interaktion das Scarface-Easter-Egg auslöst, auf dem obigen Bild markiert.\nWichtig: Die Tür öffnet sich nicht. Geh weiter an der Tür vorbei, nimm die Treppe am Ende des Flurs nach unten und geh durch die Gasse zurück zur Straße. Nimm nicht dasselbe Treppenhaus wie beim Hinaufgehen, sonst wird das Easter Egg nicht ausgelöst.\nWenn alles richtig läuft, siehst du, wie ein roter Cadillac eilig vom Tatort flieht. Geh zur Leiche auf der Straße: Ein Mann in gelbem Hemd liegt tot am Boden.\nFilmhommage: Diese Begegnung stellt den berühmten Kettensägen-Hinterhalt im Sun Ray Motel in Miami aus dem Film Scarface von 1983 nach. Der Mann im senfgelben Hemd, der bäuchlings auf der Straße liegt, entspricht direkt Hector „der Kröte“, den Tony Montana nach dem Entkommen aus der Badezimmerfalle am Ocean Drive erschießt.\nFortsetzung: Am Bootsanleger hinter dem The Savannah Restaurant & Bar findest du das Fluchtauto des Easter Eggs, es heißt Cereza-Manana. Brichst du den Kofferraum auf, findest du das Hemd, das Tony Montana im Film trägt; im Spiel ist es das Hawaii-Hemd.",
+   "title": "[Außergewöhnliches Fahrzeug] Scarface-Easter-Egg"
+  },
+  "918908": {
+   "desc": "Auslöser:\nParke in der Nähe und geh ein bisschen herum.\nAblauf:\nDu parkst hier in der Nähe und gehst herum. Als du zurückkommst, sitzt ein Süchtiger auf dem Fahrersitz, und du bekommst ihn nicht gewaltsam heraus.\nEr sagt dir, er sei sehr hungrig, und will, dass du ihm etwas zu essen kaufst. Hol in einer anderen Straße einen Taco und bring ihn ihm, dann gibt er dir ein Tütchen Mehl.",
+   "title": "Hungriger Süchtiger"
+  },
+  "918909": {
+   "desc": "Auslöser: Wird beim Überfall ausgelöst.\nAblauf: Hebst du die Waffe, erscheint kein Einschüchtern-Hinweis. Stattdessen verlangt der Kassierer die Waffe zum Spielen, danach kannst du einfach das Geld nehmen (auch im Büro hinten liegt Geld, vergiss nicht, die Aufnahmen zu vernichten).",
+   "title": "Kassierer mit starkem Herzen"
+  },
+  "918910": {
+   "desc": "Auslöser:\nEinfach hingehen, wirkt wie ein fester Auslöser.\nAblauf:\nDie drei Leute drinnen sind high und wiederholen ständig 4242, das ist tatsächlich der Tresorcode.\nIm Haus liegen eine goldene Pistole, die Junkie K17 MCD, und ein Tresor mit dem Code 4242, darin sind Geld und eine Sammelkarte eines Sportstars.",
+   "title": "Drei Süchtige"
+  },
+  "918911": {
+   "desc": "Auslöser:\nDu siehst im Vorbeigehen einen nackten Mann und stimmst zu, ihm zu helfen.\nAblauf:\nDer Nackte wurde in eine Honigfalle gelockt. Hilf ihm, seine Verfolger abzuhängen, und decke ihn zu Hause bei seiner Affäre, dann bekommst du eine Luxusuhr.",
+   "title": "Nackter Gene"
+  },
+  "918912": {
+   "desc": "Auslöser:\nSchließe die Mission „Fremde & Freaks“ mit dem Serienmörder ab.\nAblauf:\nKehrst du ins Bergwerk zurück, hörst du die Stimme des Serienmörders, und tief im Bergwerk wirst du von einem Geist in die Grube gezogen und stürzt in den Tod.",
+   "title": "Verlassenes Bergwerk"
+  },
+  "918913": {
+   "desc": "Auslöser:\nAm Straßenrand klemmen zwei Streifenwagen ein Luxusauto ein.\nAblauf:\nBei einem Polizisten löst sich ein Schuss und trifft den anderen Polizisten, der Verdächtige flieht. Ich habe versucht, ihn für die Polizisten zurückzuholen, das hat nichts gebracht.\nAuf dem Kofferraum des Sportwagens kannst du ein Päckchen Crystal aufsammeln. Das Auto hat einen verbesserten Peilsender.",
+   "title": "Polizist verletzt Kollegen"
+  },
+  "918915": {
+   "desc": "Auslöser:\nSteuere Anfang von Kapitel 2 Lucia, stelle das Auto am Straßenrand beim Meditationsort im Sumpf ab, geh eine Weile weg und komm zurück: Auf der Rückbank sitzt eine Frau.\nAblauf:\nDie Frau sagt, sie könne die Miete nicht bezahlen und verstecke sich vor Schuldeneintreibern, eine Gruppe Männer suche sie. Sie bittet den Protagonisten, sie zu einem Haus in Port Gellhorn zu fahren.\nAls ich sie fuhr, habe ich mich überschlagen, und die Mission ist gescheitert. Ich habe ihren Namen vergessen, wer es geschafft hat, kann ihn gern ergänzen.",
+   "title": "Frau auf der Flucht vor Schulden"
+  },
   "918926": {
    "desc": "**Ort:** Oben auf dem Turm.",
    "title": "Gelbe Kiste – Southwind"
+  },
+  "918988": {
+   "desc": "Ablauf:\nDer Ort ist nicht fest, es passiert, wenn du in einem Laden einkaufst.\nHier übst du hauptsächlich das schnelle Ziehen der Waffe. Die Gegner haben auch kaum Geld dabei.\nIch wählte drinnen Kleidung aus, kam heraus und sah zwei Leute, die per Livestream auf mein Auto pinkelten.\nIch habe sie verjagt, nach einem Spruch habe ich sie erledigt.",
+   "title": "Auf das Auto des Protagonisten pinkeln"
+  },
+  "918989": {
+   "desc": "Auslöser:\nNachdem du in der Garage geplündert hast, passiert es beim Hinausgehen.\nAblauf:\nDu siehst die eingeschlagene Scheibe, sprichst und fragst nach, und schaltest die Raubgelegenheit frei: Chatfield Storage & Logistics.",
+   "title": "Dieb stiehlt das Auto des Protagonisten"
+  },
+  "919013": {
+   "desc": "Auslöser: Zufällig\nAblauf: Eine Schönheitswettbewerbs-Kuh namens Tootsie hat den Milchbauern umgerannt und ist abgehauen. Wir müssen uns Tootsie nähern, sie beruhigen, damit sie stehen bleibt, und sie zum Milchbauern zurückbringen. Lädst du Tootsie in ein Fahrzeug, bekommst du 1000 Dollar Belohnung, du kannst sie aber auch freilassen.",
+   "title": "Die Kuh suchen"
+  },
+  "919014": {
+   "desc": "Auslöser: Tagsüber hierher kommen und Schüsse hören. Es gibt mehr als einen Auslöseort.\nAblauf:\nDie beiden üben Zielschießen (auf Wassermelonen), Pox dient als Zielscheibe und lässt dich auch mitmachen.",
+   "title": "Zeke und Pox üben Schießen"
+  },
+  "919015": {
+   "desc": "Auslöser: Du hörst in der Kanalisation Geräusche, wenn du vorbeikommst.\nAblauf: Hast du zum ersten Mal mit dem Mann in der Kanalisation gesprochen, hörst du hier später erneut seine Stimme und kannst dich weiter mit ihm unterhalten.",
+   "title": "Mann in der Kanalisation"
+  },
+  "919016": {
+   "desc": "Auslöser: Du triffst sie auf dem Weg zum Angeln.\nAblauf: Zwei Yachten liegen nebeneinander.",
+   "title": "Nacktparty auf dem Meer"
+  },
+  "919018": {
+   "desc": "Auslöser: Wenn du vorbeikommst, hörst du jemanden ständig schimpfen. Schaust du hoch, sitzt im ersten Stock eines Apartmenthauses eine Frau in rosa Schlafanzug und verspottet den Protagonisten.\nAblauf: Das ist ein Zufallsereignis aus dem Trailer. Du kannst mit der Viereck-Taste ständig mit ihr streiten, bis sie in ihrer Wohnung vor der Tür Platz nimmt. Geh hoch und stell sie zur Rede, sie schubst uns, wir können sie umhauen. Drinnen findest du das Buch „Gesetze und Prozesse in Leonida“.",
+   "title": "Schimpfende Frau mittleren Alters"
   },
   "919019": {
    "desc": "**Ort:** Neben den Strandstühlen.",
@@ -16424,6 +17145,22 @@
    "desc": "**Ort:** Auf einer grünen Kiste in der Werkstatt an der Straße.",
    "title": "Gelbe Kiste – Little Cuba"
   },
+  "919076": {
+   "desc": "Auslöser: Ein Schwarzer beschimpft ständig Vorbeigehende, man hört ihn schon von weitem.\nAblauf: Du gehst hin und siehst ihn schimpfen. Fragst du ihn, sagt er, das sei sein Viertel. Wenn du weiter mit ihm sprichst, kannst du einfach gehen oder „Ich mag's hier“ sagen und bleiben, das Ende ist dasselbe: Du bekommst nichts.",
+   "title": "Mein Viertel"
+  },
+  "919077": {
+   "desc": "Auslöser: Du hörst von weitem einen Alarm.\nAblauf: Warte, bis ihr Auto herausfährt, und blockiere und erledige sie. Oder öffne einfach den Kofferraum und nimm das Geld mit, das sie gestohlen haben. Du bekommst dafür keinen Fahndungsstern.",
+   "title": "Zufallsereignis: Diebe"
+  },
+  "919078": {
+   "desc": "Auslöser: Vorbeikommen\nAblauf: Ein Wal ist gestrandet und am Ufer gestorben, sein Bauch ist durch Gärung so aufgebläht, dass er platzt und weiße Ziegel freigibt.\nAußerdem liegt dort ein Meteorit.",
+   "title": "Wal als Entwicklungshilfe"
+  },
+  "919079": {
+   "desc": "Auslöser:\nSchließe zehn Nichtspüler-Tag-Aufträge ab und betritt die Villa auf Starfish Island. Sieh dir danach im Poppers-Shop den Computer an und komm dann hierher, dann siehst du die Fortsetzung der Klon-Mission, Zimmercode 7304.\nAn der Wand läuft eine Diashow mit Fotos von Node und anderen Illuminati-Mitgliedern.\nDie Fortsetzung wird noch entschlüsselt, Ergänzungen sind willkommen.",
+   "title": "Illuminati-Horror-Easter-Egg"
+  },
   "919089": {
    "desc": "**Ort:** Auf dem Stuhl im Haus.",
    "title": "Gelbe Kiste – Port Gellhorn"
@@ -16436,9 +17173,17 @@
    "desc": "**Ort:** Kleine gelbe Kiste.",
    "title": "Gelbe Kiste – Manifest Canyon"
   },
+  "919095": {
+   "desc": "Auslöser: Zufallsereignis\nAblauf: Du kannst hingehen und ihnen die Tür öffnen, danach kannst du das Haus ausrauben.",
+   "title": "Zwei Bikini-Frauen kommen beim Überfall nicht raus"
+  },
   "919119": {
    "desc": "**Ort:** Nimm die Treppe hinter dem Gebäude; in der Kiste.",
    "title": "Gelbe Kiste – La Perle"
+  },
+  "919125": {
+   "desc": "Auslöser: Geh auf die Etage, auf der man Sachen einlagert, weiter hinein, dort lässt sich ein Rolltor öffnen. Trinkst du das Getränk darin, wirst du betäubt und zu einem Fallschirmsprung in großer Höhe mitgenommen.\nAblauf: Das Wetter schlägt in einen Taifun um, aber ich weiß nicht warum, nach einigen hundert Metern war er vorbei.",
+   "title": "Streich mit Taifun und Fallschirmsprung"
   },
   "919146": {
    "desc": "**Ort:** Klettere aufs Dach; in der gelben Kiste.",
@@ -16535,12 +17280,424 @@
    "desc": "**Ort:** Verlasse den Laden nach dem Überfall durch das Rolltor: Eine Leiter rechts führt zu einer gelben Werkzeugkiste hinauf.",
    "title": "Gelbe Kiste – Port Gellhorn"
   },
+  "919478": {
+   "desc": "Auslöser: Wenn du zum ersten Mal einen Dollar für das Aussichtsfernrohr zahlst, kommt nach der Hälfte ein Streich eines Bigfoot-Cosplayers.\nAblauf:",
+   "title": "Bigfoot-Streich"
+  },
+  "919479": {
+   "desc": "Auslöser:\nLucia fährt tagsüber hier vorbei, gerade wird eine Mitgefangene entlassen. Am Gefängnistor kannst du sie abholen.\nAblauf:\nNach dem Abholen fährst du zum Haus ihres Freundes im Süden von Vice City, danach folgt eine Phase, in der Ware getauscht wird.\nIst der Freund erschossen worden und du bestehst darauf, dass der Käufer zahlt, wird die Mitgefangene getötet und ein Kampf beginnt. Du kannst andere Wege probieren oder zuerst zuschlagen.",
+   "title": "Dieser Anruf ist kostenlos von ..."
+  },
+  "919480": {
+   "desc": "Ablauf: Er nennt sich den ehemaligen CEO einer KI-Firma.",
+   "title": "Ex-CEO"
+  },
+  "919481": {
+   "desc": "Auslöser: Zufällig\nAblauf: Ich bin ihm am Washington Beach begegnet. Hältst du am Straßenrand zufällig Autos an, kannst du auf diesen verrückten Mann treffen. Du nimmst sein Auto und schlägst ihn, er soll aussteigen, und er redet die ganze Zeit pervers und will, dass du weiter auf ihn einschlägst. Je mehr du schlägst, desto mehr dreht er auf und desto aufgeregter wird er. Man sieht sofort, dass er high ist. Dieser NPC hat extrem viel Leben und quatscht dauernd obszönes Zeug, du musst etwa 50 bis 100 Schläge und ungefähr eine Minute lang zuschlagen, bis er ohnmächtig wird. Dann kannst du sein Auto wegfahren und die Diebesbeute hinten im Wagen im Wert von mehreren tausend Dollar nehmen.",
+   "title": "Perverser Süchtiger"
+  },
+  "919486": {
+   "desc": "Auslöser:\nEinfach vorbeikommen, auch hier ist ein Auslöseort.\nAblauf: Beim Vorbeikommen ruft die Polizei etwas, du kannst helfen oder nicht. Rettest du ihn und erreichst das Versteck, kannst du 12.500 $ oder die limitierte Maschinenpistole „Furry DW-9“ nehmen, bekommst das Abzeichen „Engel“ und 1 Punkt Fokus dazu.\nAnmerkung 1: Im Versteck gibt es noch vier weitere Langwaffen zum Mitnehmen.\nBildlegende:\nB1, B2: Auslöseorte des Zufallsereignisses\nB3, B4: Zwischenstopps während des Ereignisses (Parkplatz)\nB5: Endziel",
+   "title": "Polizei jagt Fuchs-Furry"
+  },
+  "919487": {
+   "desc": "Auslöser: In die Nähe gehen.\nAblauf: In der Nähe dieses Ortes hörst du einen Hund bellen. Folgst du dem Hund, findest du ein Portemonnaie und eine Uhr: die B&G Ark Royal Ashore Reporteruhr.",
+   "title": "Schatzsuchender Hund"
+  },
+  "919490": {
+   "desc": "Auslöser:\nVorbeikommen.\nAblauf:\nDie vier Amateure schlagen einfach die Scheibe ein und lösen den Alarm aus, deshalb kannst du kaum etwas aus dem Laden mitnehmen.\nVerfolgst du sie, findest du ihren Van in einer Gasse, im Kofferraum liegt eine limitierte, versteckte Gesichtsmaske.",
+   "title": "Vier Leute überfallen Juwelier"
+  },
+  "919491": {
+   "desc": "Auslöser: Zufallsereignis\nAblauf: Nach der Rettung findest du in einer Holzkiste daneben eine Kiste voller Schmuck.",
+   "title": "Polizist von Guardia Brothers entführt"
+  },
+  "919492": {
+   "desc": "Auslöser: Fester Auslöser\nAblauf: Ein Mann spielt allein ein extremes Spiel. Ich war wegen des Ladens eines Spielstands zweimal da, einmal stand er unheimlich daneben, einmal lag er ans Bett gefesselt und rief um Hilfe. Daneben steht ein Tresor mit über tausend Dollar Bargeld.",
+   "title": "Mann in Handschellen mit Vorlieben"
+  },
+  "919495": {
+   "desc": "Auslöser:\nAblauf: Die Polizei kontrolliert ein Auto, und du schaltest eine Raubgelegenheit frei.",
+   "title": "Polizeikontrolle am Auto"
+  },
+  "919502": {
+   "desc": "Auslöser: Du kommst vorbei, und jemand steht auf dem Autodach.\nAblauf: Dieser NPC wird unter Spielern Beefslap genannt, sein richtiger Name ist Beef Slap. Er ist in Kapitel 2 ein Zufallsereignis in Port Gellhorn, ein Stunt-Blogger und Influencer.\nAufgabe: Sein Auto hat eine Panne, und du sollst ihn zum Thrillbilly Mud Club (Schlammrennstrecke) bringen, also dem Ort, an dem du Linkin Park hörst.",
+   "title": "Beefslaps Auto ist kaputt"
+  },
+  "919503": {
+   "desc": "Auslöser: Geh in der Siedlung Waning Sands zu Fuß umher, zufällig.\nAblauf: Beim Spaziergang in Waning Sands gibt dir ein verrückter Reicher hundert Dollar, damit du die Siedlung verlässt und die Immobilienpreise nicht drückst.",
+   "title": "Von oben herab"
+  },
+  "919505": {
+   "desc": "Auslöser: Du hörst es, wenn du am Waffenladen vorbeikommst.\nAblauf: Du kommst hin und siehst, wie die Guardia Brothers einen Polizisten verprügeln. Gehst du neben sie, schießen die beiden. Erschieße sie im Gegenzug und binde den Polizisten los.",
+   "title": "Guardia Brothers verprügeln Polizisten"
+  },
+  "919506": {
+   "desc": "Auslöser: Zufällig\nAblauf: Du hörst von weitem jemanden um Hilfe rufen, gehst hin und siehst, wie ein Bär einen Mann in Schach hält. Erledigst du den Bären, bedankt sich der Mann und sagt, er überweise dir Geld, sobald er in der ersten Klasse im Flugzeug sitzt. Wenn du die Jagdmission freigeschaltet hast, zerschieße den Bären nicht zu sehr.",
+   "title": "Asiatischer Mann von Bär gejagt"
+  },
+  "919507": {
+   "desc": "Auslöser:\nVorbeikommen. Es gibt wohl mehr als einen Auslöseort.\nAblauf:\nDu hörst im Vorbeigehen jemanden schimpfen. Du siehst einen Abschleppwagen, der einen Supersportwagen abschleppt, ein NPC tritt auf einen Mann am Boden ein. Im Gespräch heißt es, das Auto gehöre dem Mann am Boden, der es gestohlen habe. Anscheinend kannst du ihn nur ausrauben und dann das Auto klauen.",
+   "title": "NPC wird Auto gestohlen"
+  },
+  "919508": {
+   "desc": "Auslöser: Vorbeikommen und sehen.\nAblauf: Eine Gang beschießt eine schwarze G-Klasse, die beiden Insassen sind sofort tot. Ich habe nicht mitbekommen, wohin die Leute dann gegangen sind, die G-Klasse blieb einfach stehen. Ich weiß nicht, ob es eine Fortsetzung gibt.",
+   "title": "Schwarze G-Klasse hält plötzlich an, Schießerei"
+  },
+  "919512": {
+   "desc": "Auslöser: Klopfe an der Tür.\nAblauf: Der Alte fragt, ob du von der GAY-Zeitschrift kommst, die ihn sucht. Ich dachte, er sei schwul, und sagte Ja, da hat er mich abgewiesen. Wenn jemand vorbeikommt, kannst du es noch einmal versuchen.",
+   "title": "Heterosexueller Alter"
+  },
+  "919513": {
+   "desc": "Auslöser: Beim zweiten Besuch im Waffenladen (später eventuell auch an anderen Orten).\nAblauf: Sobald du den Laden verlässt, bedrohen die Kingfishers einen Passanten. Du kannst ihm helfen oder zusehen. Nachdem die Kingfishers weg sind, sprichst du mit dem Passanten und schaltest das Versteck der Kingfishers frei (derselbe Ort, den Donny dir gibt).",
+   "title": "Kingfishers bedrängen Passanten"
+  },
+  "919515": {
+   "desc": "Auslöser:\nAus dem Laden gehen.\nAblauf:\nDu siehst vor dem Laden, wie die Polizei den Nackten nicht zu fassen bekommt und er entkommt. Es gibt keine Dialogoptionen, vielleicht ein Bug.",
+   "title": "Polizei jagt Nackten"
+  },
+  "919517": {
+   "desc": "Auslöser: Unbekannt, du bekommst eine SMS: „Nette Karre“.\nAblauf: Du siehst nach deinem Auto, dann explodiert es.",
+   "title": "Gang sprengt Auto (La Polilla Negra)"
+  },
+  "919520": {
+   "desc": "Auslöser:\nGeh in den Bereich des Mobilfunkmasts.\nAblauf:\nEin Lautsprecher fordert dich auf, das Gebiet zu verlassen. Gehst du nicht, ruft dich jemand an und nennt dir deine Identität und Vergangenheit,\nund bleibst du trotzdem, hinterlässt er eine Drohung und kündigt an, dich gründlich zu überprüfen.\nKomm nach ein paar Tagen zurück: Die Tür lässt sich jetzt öffnen. Es ist die Basis einer Doxing-Expertin namens Nancy, die abgerechnet wurde, weil sie Dinge erfahren hatte, die sie nicht wissen sollte.\nAuf dem Computer in der Basis zeigt ein Bild einen Ort am Meer mit Fluss und Eisenbahnbrücke. Er liegt oben links auf der Karte.\nDort findest du ein Video, das Nancy vor ihrem Tod aufgenommen hat, und einen richtig guten Geländewagen: Nancys Crawler",
+   "title": "[Außergewöhnliches Fahrzeug] Warnung aus der Ferne"
+  },
+  "919521": {
+   "desc": "Auslöser: Geh in die Nähe.\nAblauf:\nAm Drive-in will eine Kundin ständig nur Käse einzeln bestellen, das Personal sagt immer wieder, Käse gebe es nicht einzeln, nur im Menü. Am Ende wirft das Personal der Kundin direkt Limonade auf den Kopf.",
+   "title": "Kundin am Drive-in"
+  },
+  "919522": {
+   "desc": "Auslöser: Zufällig, ich bemerkte es, als ich aus Ammu-Nation kam.\nAblauf:\nHinter einem Müllcontainer versucht eine obdachlose Frau, ein Auto zu stehlen, kann es aber nicht und beschwert sich ständig. Du kannst ihr helfen, das Auto zu öffnen, dann fährt sie sofort los. Was passiert, wenn man nicht hilft und sie verjagt, habe ich nicht ausprobiert.",
+   "title": "Obdachlose stiehlt ein Auto"
+  },
+  "919523": {
+   "desc": "Auslöser:\nAbends\nAblauf: Ich war abends im Supermarkt unterwegs, die Kassiererin war nicht an der Kasse, sondern am gegenüberliegenden Donut-Tresen. Als ich hinausging, kam ein Alligator herein. Eine Frau daneben sprang vor Schreck auf den Tisch. Die Kassiererin sagte, der Alligator heiße Jumbo und man müsse ihm nur einen Hotdog geben. Links nimmst du einen Hotdog und fütterst den Alligator, danach dreht er sich um und geht. Du bekommst Fokus.",
+   "title": "Spazierender Alligator"
+  },
+  "919524": {
+   "desc": "Auslöser:\nIn Kapitel 2 nachts mit dem Auto vorbeifahren, nach zwei Uhr morgens.\nAblauf:\nBeim Vorbeifahren steht am Straßenrand ein Auto mit Warnblinker. Folge der verstreuten Kleidung vor dem Auto in den Dschungel, dort steht ein außerirdisches Raumschiff.",
+   "title": "Außerirdischer entführt dicke Frau"
+  },
+  "919525": {
+   "desc": "Auslöser: Zufällig\nAblauf: Vielleicht ein Autounfall mit einem Drogendealer. Zwei Gauner posieren dafür, als die Polizei kommt. Aus ihrem Gespräch erfährt man, dass auf dem Boden eine Tasche liegt, und sie fliehen hastig. Achtung! Schnapp dir die Tasche und lauf, darin ist Mehl.",
+   "title": "Zwei Gangsterkids stellen Unfall nach"
+  },
+  "919526": {
+   "desc": "Auslöser: Zahle am Geldautomaten am Eingang Geld ein, danach geht es los.\nAblauf: Ein Einheimischer hält dir eine Waffe an den Kopf und verlangt dein Geld. Lehnst du ab, fragt er, ob auch auf der Bankkarte kein Geld sei. Gibst du ihm Geld, geht er weg, verweigerst du es, musst du dich mit Gewalt wehren. Beim Durchsuchen findest du 174 Dollar.",
+   "title": "Einheimische überfallen dich"
+  },
+  "919528": {
+   "desc": "Auslöser: Komm an einem Fastfood-Laden vorbei, dann hörst du Dialogzeilen.\nAblauf: Ein Passant will im Fastfood-Laden Käse kaufen, wird vom Personal abgewiesen und schlägt die Scheibe ein. Hast du den Passanten niedergeschlagen, kannst du dem Personal scherzhaft sagen, dass du auch Käse kaufen willst. Es scheint keine weitere Belohnung zu geben.",
+   "title": "Nur Käse"
+  },
+  "919529": {
+   "desc": "Auslöser: Von hier aus vorbeikommen.\nAblauf: Eine Frau namens Scarlet Sun sagt, sie sehe an deiner Aura einen Engel, und verlangt Geld fürs Wahrsagen.",
+   "title": "Scarlet Sun"
+  },
+  "919530": {
+   "desc": "Auslöser:\nAblauf: Hilf einer Frau, ein weißes Auto aufzubrechen.",
+   "title": "Beim Autoknacken helfen"
+  },
+  "919531": {
+   "desc": "Auslöser: Die Straße, auf der du vorbeikommst.\nAblauf: Ein Mann mit Waffe überfällt den Minimarkt, und der Überfall wird niedergeschlagen.\nEin Süchtiger, der zu viel genommen hat, schießt auf das Personal, du musst ihm eine Spritze Adrenalin geben.",
+   "title": "Gratis-Minimarkt"
+  },
+  "919532": {
+   "desc": "Kyles Auftrag 3\nAuslöser:\nVerschone die Kuh und lass Kyle am Leben\nAblauf:\nDer rote Riese verliebt sich in die Kuh",
+   "title": "Roter Hulk, Fortsetzung"
+  },
+  "919534": {
+   "desc": "Auslöser: Du hörst von weitem Sirenen, geh hin, es ist hinter dem Minimarkt.\nAblauf: Ein Schwarzer sagt, wegen eines Videos sei er von der Polizei festgenommen worden, du sollst dein Handy öffnen und Fotos machen. Sobald du das Handy öffnest, geht die Polizei weg. Ob es eine Fortsetzung gibt, weiß ich noch nicht, falls ja, schreibe ich es in die Kommentare.",
+   "title": "Polizei schiebt etwas unter"
+  },
+  "919537": {
+   "desc": "Auslöser: Nachts vorbeikommen.\nAblauf: Zwei Bewaffnete foltern mit Revolvern jemanden, vor der Tür steht ein Hellfire.",
+   "title": "Bewaffnete Folter"
+  },
+  "919538": {
+   "desc": "Auslöser: Es kann in der Nähe passieren.\nAblauf:\nEin lautes Flugzeug fliegt tief heran und handelt hier mit Final-Chapter-Leuten. Der NPC, der mit dem Flugzeug landet, hat einen eigenen Namen: Jimmy Figo.\nDie Final Chapter finden die Ware zu leicht, streiten kurz mit ihm und gehen. Schaltest du die Final Chapter aus, erbeutest du Ware im Wert von 9600 und kannst eine goldene Schrotflinte nehmen.",
+   "title": "Jimmy Figo tauscht mit Final Chapter"
+  },
+  "919539": {
+   "desc": "Auslöser: Du hörst im Vorbeigehen Schüsse.\nAblauf: Zwei Spaßvögel, einer hält etwas hoch, der andere schießt darauf. Stimmst du ihnen die ganze Zeit zu, lassen sie dich mitmachen. Nachdem du eine Flasche und einen Feuerlöscher zerschossen hast, holen sie eine Handgranate hervor, beide werden verletzt und fahren selbst zum Krankenhaus. Ob es eine Fortsetzung gibt, weiß ich nicht.",
+   "title": "Schießübung"
+  },
+  "919540": {
+   "desc": "Auslöser: Du fährst nach dem Diebstahl von Moses' Auto zurück, und jemand will mir mein Auto abnehmen.\nAblauf:",
+   "title": "Überfall durch ein Paar"
+  },
+  "919542": {
+   "desc": "Auslöser: Du hörst Sirenen.\nAblauf: Lauf hin, dann hörst du den Verbrecher fluchen, wie er durchs Fenster der Rückbank des Streifenwagens flieht. Schlägst du den Polizisten mit einem Schlag nieder, bedankt er sich bei dir.",
+   "title": "Flucht des Verbrechers"
+  },
+  "919543": {
+   "desc": "Auslöser: Du hörst jemanden reden, geh mit aktiviertem Fokus hin.\nAblauf: Daneben steht ein gelbes Kleinauto. Du sprichst mit ihm, er macht Yoga und redet die ganze Zeit wirres Zeug.",
+   "title": "Gelber Mann beim Yoga"
+  },
+  "919559": {
+   "desc": "Auslöser:\nVorbeikommen\nAblauf:\nDu hörst im Vorbeigehen einen Alarm, die Glastür hat ein großes Loch. Such dir einfach ein Auto aus, das Randy interessiert, und fahr damit weg.",
+   "title": "Autohaus-Autodiebstahl"
+  },
+  "919560": {
+   "desc": "Auslöser:\nDu hörst im Vorbeigehen Schüsse.\nAblauf:\nDer Onkel wurde angeschossen und will Rache. Bring ihn zum Waffenkauf in einen Laden, unterwegs erzählt er, wie Banden die Kleinstadt verpestet haben.\nDanach räumt ihr gemeinsam die Bowlingbahn aus (und plündert sie nebenbei komplett). Bringst du ihn zuletzt nach Hause, schenkt er dir ein Muscle-Car, er stirbt schließlich in seinem Sessel zu Hause, und die Waffe, die du ihm geschenkt hast, kannst du zurückholen.",
+   "title": "Veteran Onkel Sal (vor Bowlingbahn-Überfall Pflicht)"
+  },
+  "919561": {
+   "desc": "Günstigstes Ereignis der 10.000-$-Klasse: Schieß die Geldkassette aus großer Distanz auf und sammle das Geld ein.\nAuslöser:\nIm Vorbeigehen. Vermutlich gibt es mehrere Orte, an denen das passiert.\nAblauf:\nZwei Diebe haben den Geldautomaten mit einem Anhänger herausgezogen. Bleib auf Abstand, du musst nicht näher heran, denn ihr Laster ist liegen geblieben.\nZerschieß die Geldkassette am Boden: insgesamt 10.000 $ in markierten Scheinen.",
+   "title": "[Viel Bargeld] Dumme Diebe schleppen Geldautomaten ab"
+  },
+  "919563": {
+   "desc": "Auslöser:\nIn der Nähe dieses Labors.\nAblauf:\nDu hörst Sirenen, folgst ihnen, und die Polizei räumt das Labor aus. Tyrone gibt dir Geld.",
+   "title": "Polizeirazzia in den Katzenstreulaboren"
+  },
+  "919564": {
+   "desc": "Auslöser:\nDu siehst einen Schwarzen, der schimpft, es stinke zu sehr.\nAblauf:\nGehst du hin, sagt einer, es stinke zu sehr, und geht. Sprichst du ihn danach noch einmal an, lässt er dich Öl einreiben, dann wird ein Foto gemacht, und eine Möwe pickt dich.",
+   "title": "Zufallsereignis: Öl einreiben"
+  },
+  "919604": {
+   "desc": "Für das dritte Geisterschiff-Easter-Egg brauchst du die Tauchausrüstung; sie liegt auf einem gelben Boot mit US-Flagge",
+   "title": "Geisterschiff-Easter-Egg, Fundort Tauchausrüstung"
+  },
+  "919606": {
+   "desc": "Code 3612. An der äußersten Nordspitze der Insel, über einer kleinen Kanaltür steht „Wasseranalyse und -prüfung“; hier geht es hinein, es gibt nur einen Weg.\nGanz hinten siehst du den alten Mann, den du weggespült hast, und einen weiteren, der wie sein Klon aussieht; es gibt keine Handlung, nur eine verwunderte Bemerkung von Jason und Lucia. Ich habe nicht tiefer erkundet, Ergänzungen sind willkommen.",
+   "title": "Letzte Spülung, Fortsetzung der Zufallsbegegnung"
+  },
+  "919627": {
+   "desc": "Hier erscheint eine grau-weiße Katze mit besonderem Namen und Polizeimütze, genau wie Officer Whiskers aus „Farm-Revier“",
+   "title": "Polizeikatze Whiskers"
+  },
+  "919632": {
+   "desc": "Hier steht das Haus eines Alien-Fans; vor dem Dachradar steht ein Stuhl. Setz dich nach 22 Uhr hierher, dann kannst du ein UFO vorbeifliegen sehen. Danach erhältst du die Trophäe „Die Wahrheit liegt da draußen“.",
+   "title": "[Trophäe] UFO-Sichtung"
+  },
+  "919633": {
+   "desc": "Nach 22 Uhr betrittst du die Garage und fährst mit dem Aufzug in den 4. Stock. Vor dir siehst du ein Auto, in dem jemand telefoniert. Dann wird die Person im Wagen von einem Scharfschützen mit einem Schuss getötet; du musst deutlich 3 Schüsse hören, entsprechend den 3 Scharfschützengewehren.\nGleichzeitig mit den Schüssen schau zum Dach des Gebäudes gegenüber, dort erscheint ein UFO.\nDann kannst du die drei Scharfschützengewehre einsammeln, nämlich:\nScharfschützengewehr FF-SR „Interne Ermittlungen“, AUU Scharfschützengewehr SMS-01, FBI Scharfschützengewehr SM-69",
+   "title": "UFO-Easter-Egg + drei goldene Scharfschützengewehre"
+  },
+  "919746": {
+   "desc": "Auslöser:\nIm Lager des Minimarkts.\nAblauf: Der Mann in der Wand ruft um Hilfe, noch ohne Untertitel, das ist ziemlich unheimlich.\nIch glaube, das ist ein Bug?",
+   "title": "Mann in der Wand"
+  },
+  "919747": {
+   "desc": "Auslöser:\nNachts\nAblauf:\nKomm in die Nähe dieses Hauses, dann hörst du ein Gespräch. Darin halten zwei Leute eine Geisel fest. Du kannst beide erschießen und die Geisel befreien.",
+   "title": "Geiselnahme"
+  },
+  "919758": {
+   "desc": "Östlich von Downtown steht ein Denkmal; wenn du vorbeikommst, spricht dich ein Fremder an. Sprich mit ihm,\ner sagt dir, dass er der Attentäter von Präsident Russo ist, dass er seit Jahren leidet und ihm niemand glaubt; er sagt, in einer Wohnung neben der 4. Straße in Little Cuba gebe es Beweise, du wirst es sehen, wenn du hinkommst.\nDie Hütte liegt im 1. Stock, am Fenster hängt eine kubanische Flagge. Die Tür ist nicht verschlossen. Du musst tagsüber zum Denkmal gehen",
+   "title": "Hütte des Attentäters von Präsident Russo"
+  },
+  "919785": {
+   "desc": "Die Pizza, die Walter White aufs Dach geworfen hat: Auf dem Dach hier liegt eine Pizzabox.",
+   "title": "Breaking-Bad-Easter-Egg"
+  },
+  "920048": {
+   "desc": "Hast du Kapitel 5 erreicht, kommst du hierher und stellst fest, dass sich die zuvor verschlossene Garage nun aufschließen lässt.\nIn der Garage steht der Vapid Ganado (1970), den Jason in Kapitel 1 gefahren ist, mit allen individuellen Anpassungen aus Kapitel 1. Sobald du ihn findest, wird er automatisch angemeldet und bleibt in dieser Garage.\nHinter der hinteren Tür gibt es außerdem eine Pistolen-Waffenvariante: Brians 1922.",
+   "title": "Jasons Startfahrzeug"
+  },
+  "920234": {
+   "desc": "Auslöser:\nKapitel 4, nachts. Weitere Bedingungen unbekannt.\nAblauf:\nNachts verlangt ein Pythia Drachentor-Furia den Parkservice. Wenn du einschüchterst, kannst du als Page das Auto einfach wegfahren. Es ist ein außergewöhnliches Fahrzeug, das du mit einem Standard-Peilsender anmelden kannst.",
+   "title": "[Außergewöhnliches Fahrzeug] Als Parkservice ausgeben"
+  },
+  "920235": {
+   "desc": "An dieser Stelle erscheint nach dem Scarface-Easter-Egg am Bootsliegeplatz ein roter Manana mit dem Namen „Cereza-Manana“; brich den Kofferraum auf, dann bekommst du das Hemd von Tony Montana.",
+   "title": "Scarface-Easter-Egg, Fortsetzung"
+  },
+  "920238": {
+   "desc": "Auslöser:\nZufällig, beim Fahren auf der Schnellstraße (von West nach Ost) landet in der Nähe ein Flugzeug.\nAblauf:\nFolge dem Flugzeug zum Tauschort im Osten. Dort siehst du, wie sich die Final Chapter gegenseitig übers Ohr hauen. Du kannst warten, bis die Final Chapter das Flugzeug zerschossen haben, und dann hingehen. Im Transporter liegt eine Waffenvariante: die VF5 „Midlife-Crisis“.",
+   "title": "[Waffenvariante] Final Chapter: Gauner unter sich"
+  },
+  "920242": {
+   "desc": "Auslöser:\nVor der Hamlet-Polizei.\nAblauf:\nEine Gang bringt einen Verräter zum Schweigen.",
+   "title": "Verräterische Ratte"
+  },
+  "920247": {
+   "desc": "Finde hier in der Nähe einen Passanten mit einer Flagge und übernimm die Flagge von ihm.",
+   "title": "Feuerwerk-Easter-Egg 1"
+  },
+  "920248": {
+   "desc": "Auf dem Gipfel siehst du ein Weißkopfseeadler-Nest. Lege die Flagge am Nest ab, dann läuft eine kurze Zwischensequenz, in der Feuerwerk den Himmel erhellt.",
+   "title": "Feuerwerk-Easter-Egg 2"
+  },
+  "920249": {
+   "desc": "Auslöser:\nAblauf:",
+   "title": "Müllcontaineranwalt 1"
+  },
+  "920250": {
+   "desc": "Auslöser:\nAblauf:",
+   "title": "Müllcontaineranwalt 2"
+  },
+  "920251": {
+   "desc": "Auslöser:\nAblauf:",
+   "title": "Müllcontaineranwalt 3"
+  },
+  "920267": {
+   "desc": "Auslöser: Direkt\nAblauf: Scott Storch spielt mit voller Hingabe.",
+   "title": "Klaviervorführung"
+  },
+  "920269": {
+   "desc": "Auslöser: Steig an dieser Stelle in ein Auto.\nAblauf: Ein alter Mann mit Messer rennt heran, schreit „Das ist mein Gesicht!“ und greift den Protagonisten an. Der Alte reißt die Autotür mit großer Kraft auf.",
+   "title": "Zufallsereignis: Gesichtsabzieher"
+  },
+  "920271": {
+   "desc": "Auslöser:\nVorbeikommen. Wohl an allen Rettungsschwimmerhütten am Strand möglich. Vielleicht hat Lucia noch einen anderen Dialog?\nAblauf:\nDieses Ereignis hat eine Zwischensequenz.\nDu kommst vorbei, eine Frau sagt, er solle die Musik leiser machen, und du siehst einen Rettungsschwimmer tanzen.\nDer Rettungsschwimmer will ein virales Video drehen, und der Protagonist soll ihm helfen.\nDen Mittelteil verrate ich nicht, am Ende gibt es als Belohnung die Sonnenbrille, breites Visier.",
+   "title": "Manny Muscles, Rettungsschwimmer mit Influencer-Traum"
+  },
+  "920272": {
+   "desc": "Auslöser: An der Kreuzung möglich. Bei mir kam es, nachdem ich Lucias Kleidung geholt hatte.\nAblauf: Die Polizei jagt einen Zuckerdealer in einem Bravado Buffalo, am Ende fährt er gegen einen Baum und stirbt. Du kannst den Zucker aus dem Kofferraum nehmen, bevor die Polizei eintrifft (der Fahrzeugtyp ist nicht fix, das Ereignis kann sich wiederholen ... Auslöseort ist die Kreuzung oben rechts von der Tankstelle, wenn dort ein Streifenwagen mit Blaulicht am Straßenrand steht, geht es los. An der ursprünglichen Stelle gibt es meist nur Strafzettel wegen Geschwindigkeitsübertretung).",
+   "title": "Verfolgungsjagd der Polizei"
+  },
+  "920275": {
+   "desc": "Auslöser: Fahre einen Supersportwagen, trage einen Anzug, eine Goldene Uhr und eine Halskette.\nAblauf: Am Eingang spricht dich beim Hineingehen eine Frau an und stellt viele private Fragen.\nBei mir machte sie später, als ich mein Auto suchte, Selfies auf meinem Wagen.\nIch weiß nicht, ob das von meinen Antworten abhängt.",
+   "title": "Anmachende Goldgräberin"
+  },
+  "920276": {
+   "desc": "Auslöser:\nGeht zu zweit in ein Tattoostudio zum Tätowieren. Eventuell sind ein Hauptstory-Fortschritt und eine Beziehungsstufe nötig.\nAblauf:\nIch sagte als Jason dem Tätowierer, er solle Lucia tätowieren. Lucia sagte, sie habe eigene Vorstellungen, danach startet eine Animation.\nSieh sie dir selbst an, sie ist ziemlich berührend.",
+   "title": "Tommys Tattoo"
+  },
+  "920277": {
+   "desc": "Auslöser:\nAuf dem Meer wird eine Leuchtrakete abgefeuert.\nAblauf:\nDu siehst die Leuchtrakete auf dem Meer, und er bittet dich, ihn ans Ufer zu bringen. Er verspricht 100. Auf der Brücke sollst du ihm helfen, ein Boot zu stehlen. Nachdem du seine verfolgende Mutter abgehängt hast, gibt er dir 1000.",
+   "title": "Influencer-Typ"
+  },
+  "920279": {
+   "desc": "Auslöser: Geh in den Hinterhof dieses Ortes.\nAblauf: Du siehst einen Toten, ein Soundeffekt ertönt. Vor der Leiche steht, dass er gestorben ist, weil er die weiße Wand nicht vorschriftsmäßig gestrichen hat.",
+   "title": "Paranoider Wechseljahre-Killer, Ort 1"
+  },
+  "920280": {
+   "desc": "Auslöser: Die Garage dieses Gebäudes, nicht zu zweit, nur spät in der Nacht.\nAblauf: Öffne die Garage. Die Todesursache: Er hat den Garten nicht gepflegt.",
+   "title": "Paranoider Wechseljahre-Killer, Ort 2"
+  },
+  "920281": {
+   "desc": "Auslöser: Spät in der Nacht, allein, einfach nähern.\nAblauf: Hier gibt es einen Pool. Geh hin, und du siehst die Todesursache: Er ist nicht im Pool geschwommen (du weißt schon).",
+   "title": "Paranoider Wechseljahre-Killer, Ort drei"
+  },
+  "920282": {
+   "desc": "Auslöser: Spät in der Nacht, allein.\nAblauf: Hier steht ein sehr lauter Container. Schalte die Trennschleifer-Funktion frei und öffne ihn. Die Todesursache: zu hohe Lautstärke.",
+   "title": "Paranoider Wechseljahre-Killer, Ort vier"
+  },
+  "920283": {
+   "desc": "Auslöser: Spät in der Nacht, allein, nachdem du die ersten vier Orte erkundet hast.\nAblauf: Komm zur Garage und sieh dich um. Lies die Notiz auf dem Tisch, dann startet eine Animation. Mehr wird nicht verraten.",
+   "title": "Paranoider Wechseljahre-Killer, letzter Ort"
+  },
+  "920284": {
+   "desc": "Auslöser: Tagsüber vorbeikommen.\nAblauf: Du siehst einen Mann, der von einem Polizisten und einer Polizistin festgehalten und zu einer Geldstrafe gezwungen wird. Du kannst eingreifen und ihm das Portemonnaie zurückholen oder das Geld, etwa 600 Dollar, für dich behalten. Gibst du das Portemonnaie zurück, belohnt er dich nicht.",
+   "title": "Festgehaltener Mann"
+  },
+  "920285": {
+   "desc": "Auslöser:\nZufällig, wenn du mit einem vierrädrigen Fahrzeug vorbeifährst.\nAblauf:\nUngefähr an dieser Stelle bittet ein nackt rennender Mann um Hilfe. Bei mir ist die Zwischensequenz an der Hebebrücke ausgefallen, weil ich nicht angehalten habe, und beim Nachhausebringen war ich zu schnell, deshalb fehlte auch dort eine Szene. Am Ende deckst du ihn und bekommst eine Goldene Uhr, gestehst du die Wahrheit, gibt es keine Belohnung.",
+   "title": "[Goldene Uhr] Nackter mit Vibro-Ei"
+  },
   "920286": {
    "title": "Gelbe Kiste – Manifest Canyon"
+  },
+  "920297": {
+   "desc": "Ein Hof voller Katzen; neben dem Pkw sitzt eine mit Graffiti besprühte Katze, die Patriot-Katze",
+   "title": "Easter Egg: Patriot-Katze"
+  },
+  "920300": {
+   "desc": "Um das Wrestler-Easter-Egg zu starten, musst du als Jason nach Hamlet gehen. Auf der Straße gegenüber dem Minimarkt Righto Cash & Carry findest du ein grün-weißes Haus. Iss vorher im Laden etwas, um deine Statistiken zu verbessern, und halte Zombie-Energydrink und Adrenalin bereit; sie werden später vermutlich gebraucht. Gehe dann in den Hinterhof des grün-weißen Hauses; dort siehst du einen Wrestling-Ring, daneben steht ein Wohnwagen. Aus dem Wohnwagen kommen Geräusche; klopfe an, die Person drinnen schreit und sagt, du sollst verschwinden. Klopfe weiter, um ihn zu provozieren, bis er herauskommt. Manche erwähnen, dass auch das Werfen einer Dose gegen die Tür es auslöst; in diesem Test hat es aber nach mehrmaligem Klopfen geklappt.",
+   "title": "Wrestlermaske"
+  },
+  "920301": {
+   "desc": "Auslöser:\nWenn du unter der Hochstraße vorbeikommst, hörst du eine Stimme. Folge ihr nach unten.\nAblauf:\nEine ältere weiße Frau telefoniert vor einem Restaurant und beschwert sich über das Personal, ein typischer Karen. Sprichst du sie an, beschwert sie sich auch über dich. Provozierst du sie, droht sie, anzurufen, damit der Spieler seinen Job verliert.",
+   "title": "Sich beschwerende Kundin"
+  },
+  "920302": {
+   "desc": "Auslöser: Komm nachts vorbei.\nAblauf: Der Angestellte döst im Stehen. Auch durch Ansprechen wacht er nicht auf, du kannst einfach das Geld aus der Kasse nehmen.",
+   "title": "Im Stehen schlafender Angestellter"
+  },
+  "920303": {
+   "desc": "Auslöser: Zufällig, wenn du mit einer Tasche voller Diebesgut ins Apartmenthaus gehst.\nAblauf: Vor dem Haus stehen ein paar schwarze Typen. Einer von der Blutfeste ruft dich an, als du hineingehst, und geht dann weg. Mit einem anderen kannst du reden, er bittet dich um eine Zigarette, erklärt dir dann die Blutfeste und rät dir, nicht mit dieser Tasche herumzulaufen und dich vor der Blutfeste in Acht zu nehmen. Während er das erklärt, hat er sichtlich Todesangst.",
+   "title": "Bruder will eine Zigarette"
+  },
+  "920304": {
+   "desc": "Auslöser: Betritt das Fitnessstudio zu zweit. Lucia sagt, die Frau am Empfang sei etwas Besonderes.\nAblauf: Die Frau ist betrunken, lallt Jason etwas vor und fällt dann vom Stuhl. Wenn du ihr aufhilfst, steigt dein Fokus-Maximum, und Lucia zieht Jason damit auf.",
+   "title": "Frisch operierte Frau im Fitnessstudio"
+  },
+  "920305": {
+   "desc": "Auslöser:\n1. Schon in Kapitel 1 möglich.\n2. Du warst vorher noch nie im Vespucci Mansion (unsicher, ich war selbst vorher nicht dort).\n3. Nachts in der Nähe dieses Punkts, überall in dieser Straße. Ein Mann lässt die beiden stehen, sie suchen einen neuen Fahrer.\nAblauf:\n1. Die beiden wollen, dass du sie zu einer Spritztour zur benachbarten Ocean Avenue fährst, du brauchst also ein Auto mit vier Sitzen.\n2. Nach der Fahrt schlagen sie vor, das Vespucci Mansion auszurauben.\n3. Nach dem Überfall fordert sie per Nachricht Geld von dir. Ob du zahlst, bleibt dir überlassen.",
+   "title": "Jordan und Selinas Honigfalle"
   },
   "920306": {
    "desc": "**Ort:** Auf der Dachterrasse.",
    "title": "Gelbe Kiste – Balsero"
+  },
+  "920310": {
+   "desc": "Der einzige Überlebende auf der Insel; wenn du dich näherst, kannst du am Fenster mit ihm sprechen; er verrät Hinweise. Wahrscheinlich haben sich die Leichen auf der Insel gegenseitig umgebracht, nachdem sie Drogen genommen hatten",
+   "title": "Überlebender des Massakers"
+  },
+  "920312": {
+   "desc": "In der Ecke im Erdgeschoss dieses Parkhauses; erscheint nicht immer",
+   "title": "Emerus, Miami-Werbefahrzeug"
+  },
+  "920313": {
+   "desc": "Auf dem Parkplatz hinter dem Fitnessstudio; nach dem Auftrag, in dem du Raul zum ersten Mal triffst, vorne rechts; erscheint nicht immer",
+   "title": "Coquette D10, Miami-Werbefahrzeug"
+  },
+  "920314": {
+   "desc": "Im Parkhaus im 3. Stock, links neben der Treppe",
+   "title": "Albany Buccaneer, Miami-Werbefahrzeug"
+  },
+  "920315": {
+   "desc": "Steht im Hof der Pay 'n' Spray; erscheint nicht immer; am selben Ort wie der „D-Tempogott“",
+   "title": "Albany Manana, Miami-Werbefahrzeug"
+  },
+  "920316": {
+   "desc": "Der Ort ist nicht fest; im Gebiet Ocean Beach taucht er zufällig auf der Straße fahrend auf. Folge ihm eine Weile, dann stellt er sich auf einen Stellplatz; der Stellplatz ist nicht fest. Du kannst es mit S/L (Speichern und Neu-Laden) versuchen",
+   "title": "Grotti Cheetah, Miami-Werbefahrzeug"
+  },
+  "920317": {
+   "desc": "Einer der vier Feuerwachtürme im Landkreis Lumosko; die Wachposten-Logbücher erwähnen alle übernatürliche Phänomene und ein geheimnisvolles Wesen",
+   "title": "Rätsel des Gleiters (Steinberg-Turm)"
+  },
+  "920318": {
+   "desc": "Einer der vier Feuerwachtürme (vermutlich durch ein übernatürliches Ereignis niedergebrannt, kein Wachposten-Logbuch; nachts kann es mit gewisser Wahrscheinlichkeit zu Radio-Anomalien kommen)",
+   "title": "Rätsel des Gleiters (Lumo-Turm)"
+  },
+  "920332": {
+   "desc": "Auslöser:\nZufällig, bei mir ausgelöst durch einen Charakterwechsel.\nAblauf:\nJason trainiert am Strand an der Reckstange. Ein Dicker filmt Jasons Körper und sagt, er wolle sein eigenes Gesicht daraufsetzen und damit online Dates anbahnen.\nEr behauptet, das sei eigentlich gar kein Betrug, und findet Jasons Körper nicht besonders beeindruckend.",
+   "title": "Dicker mit KI-Gesichtertausch-Betrug"
+  },
+  "920333": {
+   "desc": "Auslöser:\nDu begegnest ihm zum ersten Mal im Aufzug, beim zweiten Mal in der Bar.\nAblauf:\nTriffst du ihn in der Bar, will er, dass Jason mit zu ihm nach Hause kommt, angeblich für eine Nacktparty.",
+   "title": "Nachbar Anchu"
+  },
+  "920436": {
+   "desc": "Einer der vier Feuerwachtürme",
+   "title": "Rätsel des Gleiters (Switchback Point)"
+  },
+  "920437": {
+   "desc": "Es gibt einen Stuhl; von dieser Position aus lassen sich die vier Aussichtstürme beobachten",
+   "title": "Rätsel des Gleiters (Turm der verlassenen Fabrik)"
+  },
+  "932753": {
+   "desc": "Mit WAiNK auf diesen Wagen lässt sich der Bildschirmfilter „Kataklysmus“ freischalten. Im Kofferraum des Wagens liegt eine außergewöhnliche Pistole.",
+   "title": "Vanessa des Räuberpaars"
+  },
+  "932980": {
+   "desc": "Auslöser: Wird beim Betreten des Gebäudes automatisch ausgelöst\nAblauf: Es gibt drei ausgelöste Sprachaufnahmen. Im Aufzug spielen zwei alte Leute Rollenspiele, bis einer einen Herzinfarkt bekommt. Hinter der linken Tür unten gibt es alle Laster auf einmal. Beim Gehen bis zum Ende, in der Nähe des Büros, kommt noch eine weitere Aufnahme.",
+   "title": "Seniorenheim der Verrückten"
+  },
+  "932981": {
+   "desc": "Auslöser: In Kapitel 4 am Tresen im Poolbereich des Y Hotels\nAblauf: Ein Mann namens Eddie schwadroniert darüber, wie viel Gewinn sein Blockchain-Produkt abwirft. Nach dem Gespräch hinterlässt du ihm deine Kontaktdaten, und er lädt dich zu einer Party auf Catalan Island ein. Am vereinbarten Ort fährst du mit ihm im Aufzug direkt aufs Dach. Dort stellst du fest, dass alles ein Betrug ist: Eddie schließt die Tür ab und droht, du sollst seine NFTs kaufen, der Preis richtet sich nach deinem Geld. Kaufst du, öffnet er die Tür, sonst lässt sie sich nicht öffnen; danach schickt er dir eine SMS mit einem wertlosen NFT-Blockchain-Bild. Willst du weg, durchsuche das Dach: Du findest einen Fallschirm und ein Fahrrad; mit einem Fahrrad-Stunt kannst du aufs Dach des Gebäudes gegenüber springen. Wenn du mit dem Aufzug wieder unten bist, kannst du ihn ordentlich verprügeln.",
+   "title": "Eddies NFT-Blockchain-Kunst"
+  },
+  "932983": {
+   "desc": "Auslöser: Tief in der Nacht\nAblauf: Wenn du näherkommst, hörst du Schreie. Wenn du die Person retten willst, hast du nur kurz Zeit, also beeil dich. Vor der Tür steht ein Geländewagen mit Waffen im Kofferraum. Meide möglichst die Scheinwerfer. Nach der Rettung sagt die Geisel, sie arbeite für jemanden.\nDanach liegen in der Ecke daneben Gegenstände, und im verlassenen Eisenbahnwagen im Süden stehen ebenfalls Kisten und Sammelkarten.",
+   "title": "Soldaten beseitigen Unbekannten"
+  },
+  "932984": {
+   "desc": "Auslöser: Nachts, nach Abschluss von Kirks Mission,\nAblauf: Nachdem Kirks Hubschrauber abgestürzt ist, siehst du auf der anderen Flussseite eine Schlange, die einen Menschen verschlingt; das Handy daneben zeigt, wie es dazu kam. Vermutlich kommt es nicht nur an dieser einen Stelle vor.",
+   "title": "Python verschlingt Mann"
+  },
+  "932986": {
+   "desc": "Auslöser: Zufällig\nAblauf: Im Vorbeigehen unterhalten sich ein Mann und eine Frau. Der Mann sagt, er habe einen Bunker gebaut, und du kannst mit ihnen interagieren. Nach dem Gespräch gehen beide weg.",
+   "title": "Chesters Bunkerplan"
+  },
+  "932987": {
+   "desc": "Auslöser: Man trifft ihn unterwegs\nAblauf: Ein nackter alter Mann schlendert hier herum. Packst du ihn im Würgegriff, sagt er, er habe eine Wohnung und gibt dir Geld, aber danach passiert nichts mehr, und ich habe ihn umgebracht.\nWer das Ereignis auslösen kann, darf gern die Fortsetzung berichten.",
+   "title": "Zufallsereignis: Nackter Opa"
   },
   "932988": {
    "desc": "**Ort:** Zufällige gelbe Kiste neben dem Flamingo.",
@@ -16565,6 +17722,14 @@
   "932993": {
    "desc": "**Ort:** Telefonkasten an der Leiter des Turms mit einer Flagge, rechts.",
    "title": "Gelbe Kiste – Balsero"
+  },
+  "932995": {
+   "desc": "Im Haus liegen zwei halbe Stück Zucker. Der Flamingo in der Mitte der Kreise lässt sich zerschlagen.",
+   "title": "D207-Flamingo-Verschwörungshütte"
+  },
+  "932996": {
+   "desc": "Auf dem Meer treibt eine gelbe Boje des Berg-Konzerns; taucht man darunter hinab, kommt man zu einem Unterwasserforschungsinstitut. Darin steht ein Computer, vergiss nicht, ein Foto zu machen.",
+   "title": "Zandberg-Klon-Illuminaten"
   }
  }
 }

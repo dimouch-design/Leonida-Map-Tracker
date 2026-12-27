@@ -333,6 +333,7 @@ struct OverlayAppState {
         return padCat < static_cast<int>(ds.categories.size()) ? &ds.categories[padCat] : nullptr;
     }
     float detailScroll = 0.0f;
+    float detailMaxScroll = 0.0f;  // what of the card's text does not fit, once drawn
 
     // Sections of the settings: look, map, keys, game sync, advanced
     static constexpr int kSettingSections = 5;
@@ -608,6 +609,28 @@ struct OverlayAppState {
         return codes.front();
     }
 
+    // The search tab's five quick tags: Gamersky's (its data is in Chinese) or MapGenie's
+    bool gamerskyTags() const {
+        return cfg.source == MapSource::Gamersky || (cfg.source == MapSource::Both && cfg.isChinese());
+    }
+    const wchar_t* quickTagLabel(int i) const {
+        return texts.text((std::string(gamerskyTags() ? "search.tag.zh." : "search.tag.en.") + std::to_string(i)).c_str());
+    }
+    // What a tag searches: the data's own word, or outside Chinese the name shown of Gamersky's category or group
+    std::wstring quickTagTerm(int i) const {
+        static constexpr const wchar_t* kMapGenie[5] = {L"Card", L"Mural", L"Stunt", L"Safehouse", L"ATM"};
+        static constexpr const wchar_t* kGamersky[5] = {L"收藏卡", L"火烈鸟", L"改款武器", L"藏身处", L"出众载具"};
+        if (!gamerskyTags()) return kMapGenie[i];
+        if (cfg.isChinese()) return kGamersky[i];
+        for (const auto& c : data.gamersky.categories) {
+            if (c.wname.find(kGamersky[i]) != std::wstring::npos) return c.displayName();
+        }
+        for (const auto& g : data.gamersky.groups) {
+            if (g.wname == kGamersky[i]) return g.displayName();
+        }
+        return quickTagLabel(i);
+    }
+
     void setLanguage(const std::string& code) {
         cfg.uiLanguage = code;
         texts.load(langDir(), code);
@@ -697,6 +720,7 @@ struct OverlayAppState {
                 menuRows.push_back(head);
                 if (!settingsOpen[s]) continue;
                 for (int id : sections[s]) {
+                    if (id == SET_KEY_0 + static_cast<int>(KeyAction::Source) && !cfg.sourceChoice()) continue;
                     MenuListRow r;
                     r.kind = MenuListRow::Kind::SettingItem;
                     r.settingId = id;

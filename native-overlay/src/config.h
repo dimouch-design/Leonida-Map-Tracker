@@ -143,6 +143,10 @@ struct Config {
     // After load: the Windows language when none is set, and Gamersky by default for Chinese
     void resolveLanguage(const std::filesystem::path& langDir);
     bool isChinese() const { return uiLanguage == "zh"; }
+    // Whether the player chooses between MapGenie and Gamersky: in Chinese only, elsewhere MapGenie has it all. Also
+    // while another source is still set (gamersky_fold.h could not copy the files, or the language has just been
+    // changed): without the choice there would be no way back to MapGenie before the next start.
+    bool sourceChoice() const { return isChinese() || source != MapSource::MapGenie; }
     // "english", "French", "cn"… -> "en", "fr", "zh"; any other code kept as written
     static std::string normalizeLanguage(const std::string& value);
     bool save(const std::filesystem::path& iniPath) const;

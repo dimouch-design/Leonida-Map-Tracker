@@ -14,6 +14,7 @@
 #include <set>
 #include <tuple>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 #include <algorithm>
 #include <memory>
@@ -2344,8 +2345,17 @@ int main(int argc, char** argv) {
                 CHECK(names > 0);
             }
         }
-        // English: no file, the data's own text; switching back gives the same French again
-        CHECK(!st.data.applyMarkerLanguage(dataDir, "en"));
+        // English: MapGenie keeps the data's own text, Gamersky's groups and categories are no longer Chinese (#32)
+        CHECK(st.data.applyMarkerLanguage(dataDir, "en"));
+        {
+            auto english = [](const std::wstring& name) {
+                return !name.empty() && std::all_of(name.begin(), name.end(), [](wchar_t c) { return c < 0x80; });
+            };
+            for (const auto& g : st.data.gamersky.groups) CHECK(english(g.displayName()));
+            for (const auto& c : st.data.gamersky.categories) CHECK(english(c.displayName()));
+            for (const auto& g : st.data.mapgenie.groups) CHECK(g.wnameLocal.empty());
+            for (const auto& c : st.data.mapgenie.categories) CHECK(c.wnameLocal.empty());
+        }
         CHECK(otis->displayTitle() == L"Otis Adams - Teal");
         CHECK(otis->displayDescription().find(L"black chair") != std::wstring::npos);
         st.data.search(lmap::MapSource::MapGenie, "mural", otis->wx, otis->wy, false, hits, 120, L"");
@@ -2369,17 +2379,67 @@ int main(int argc, char** argv) {
             for (const auto& c : st.data.mapgenie.categories) named += c.wnameLocal.empty() ? 0 : 1;
             CHECK(named >= 100);
         }
-        CHECK(!st.data.applyMarkerLanguage(dataDir, "en"));
+        CHECK(st.data.applyMarkerLanguage(dataDir, "en"));
         CHECK(otis->displayTitle() == L"Otis Adams - Teal");
         // Russian: every group named, the titles and descriptions stay English
         CHECK(st.data.applyMarkerLanguage(dataDir, "ru"));
         CHECK(otis->displayTitle() == L"Otis Adams - Teal");
         for (const auto& g : st.data.mapgenie.groups) CHECK(!g.wnameLocal.empty());
+        // Every language but Chinese names all of Gamersky's groups and categories (#32)
+        for (const char* code : {"en", "fr", "de", "es", "it", "pl", "pt-BR", "ru"}) {
+            CHECK(st.data.applyMarkerLanguage(dataDir, code));
+            auto readable = [](const std::wstring& name) {
+                return !name.empty() && std::none_of(name.begin(), name.end(), [](wchar_t c) { return c >= 0x2E80; });
+            };
+            for (const auto& g : st.data.gamersky.groups) CHECK(readable(g.displayName()));
+            for (const auto& c : st.data.gamersky.categories) CHECK(readable(c.displayName()));
+            // Nor any Chinese on a card
+            for (const auto& m : st.data.gamersky.markers) {
+                const auto foreign = [](wchar_t c) { return (c >= 0x2E80 && c < 0xA000) || (c >= 0xFF00 && c < 0xFFF0); };
+                const std::wstring& guide = m.guideText();
+                CHECK(readable(m.displayTitle()) && std::none_of(guide.begin(), guide.end(), foreign));
+            }
+        }
+        {
+            // The same object in both sources: MapGenie's text in the language, and back to Chinese
+            CHECK(st.data.gamerskyLinks.size() > 4500);
+            const auto [from, to] = st.data.gamerskyLinks.front();
+            const auto& gs = st.data.gamersky.markers[static_cast<size_t>(from)];
+            const auto& same = st.data.mapgenie.markers[static_cast<size_t>(to)];
+            for (const char* code : {"en", "fr", "ja"}) {  // ja: no file, English
+                st.data.applyMarkerLanguage(dataDir, code);
+                CHECK(gs.displayTitle() == same.displayTitle());
+            }
+            for (const char* code : {"en", "fr", "de", "es", "it", "pl", "pt-BR", "ru"}) {
+                st.data.applyMarkerLanguage(dataDir, code);
+                for (const auto* ds : {&st.data.gamersky, &st.data.mapgenie}) {
+                    for (const auto& m : ds->markers) {
+                        CHECK(m.guideText().find(L"**") == std::wstring::npos && m.guideText().find(L"||") == std::wstring::npos);
+                    }
+                }
+                // The quick search buttons: neither their label nor what they search is in Chinese, and they find something
+                lmap::OverlayAppState tags;
+                tags.cfg.uiLanguage = code;
+                tags.cfg.source = lmap::MapSource::Gamersky;
+                tags.texts.load(dataDir / "lang", code);
+                tags.data.gamersky = st.data.gamersky;
+                for (int i = 0; i < 5; ++i) {
+                    const std::wstring label = tags.quickTagLabel(i), term = tags.quickTagTerm(i);
+                    for (const wchar_t c : label + term) CHECK(c < 0x2E80);
+                    std::vector<lmap::MarkerRef> found;
+                    tags.data.search(lmap::MapSource::Gamersky, lmap::MapDataStore::wideToUtf8(term), 0.0, 0.0, false, found, 120, L"en-US");
+                    CHECK(!label.empty() && !found.empty());
+                }
+            }
+            CHECK(!st.data.applyMarkerLanguage(dataDir, "zh"));
+            for (const auto& m : st.data.gamersky.markers) CHECK(m.displayTitle() == m.wtitle && m.guideText() == m.wdesc);
+        }
         // Gamersky's texts come from their own part of the file: an id of both sources is never mixed up
         {
             const auto dir = std::filesystem::temp_directory_path() / "leonida_marker_texts";
             std::filesystem::create_directories(dir);
             auto& gs = st.data.gamersky;
+            const auto links = std::exchange(st.data.gamerskyLinks, {});  // only the file's texts here
             CHECK(!gs.markers.empty() && !gs.categories.empty() && !gs.groups.empty());
             const std::string first = std::to_string(gs.markers.front().id);
             { std::ofstream f(dir / "markers.xx.json", std::ios::binary);
@@ -2391,6 +2451,7 @@ int main(int argc, char** argv) {
             for (const auto& marker : st.data.mapgenie.markers) CHECK(marker.wtitleLocal.empty());
             CHECK(!st.data.applyMarkerLanguage(dir, "en"));
             CHECK(gs.markers.front().wtitleLocal.empty() && gs.groups.front().wnameLocal.empty() && gs.categories.front().wnameLocal.empty());
+            st.data.gamerskyLinks = links;
             std::filesystem::remove_all(dir);
         }
         // Every id of every markers.<code>.json exists in mapgenie.json
@@ -4635,7 +4696,10 @@ int main(int argc, char** argv) {
 
         lmap::Config keys;
         CHECK(keys.quickSourceKey == VK_TAB);
+        CHECK(lmap::keysSharedWithTrueKeys(keys) == "N, C");  // no source to change
+        keys.uiLanguage = "zh";
         CHECK(lmap::keysSharedWithTrueKeys(keys) == "N, C, TAB");
+        keys.uiLanguage = "en";
         keys.menuKeyName = "F9";
         keys.quickCollectKeyName = "k";
         keys.quickSourceKeyName = "none";
@@ -5083,8 +5147,45 @@ int main(int argc, char** argv) {
         draw();
         saveShot(d2dCtx.Get(), rt.Get(), "touches-reglages");
         key('K');
+        key('J');  // the source is chosen in Chinese only
+        CHECK(st.data.getMarker(st.pinnedMarker)->collectedCached == before && st.cfg.source == MapSource::MapGenie);
+        const auto drawn = [&](int id) {
+            return std::any_of(st.buttons.begin(), st.buttons.end(), [&](const auto& b) { return b.id == id; });
+        };
+        const auto listed = [&](int id) {
+            return std::any_of(st.menuRows.begin(), st.menuRows.end(), [&](const MenuListRow& r) { return r.settingId == id; });
+        };
+        const int sourceRow = SET_KEY_0 + static_cast<int>(KeyAction::Source);
+        const auto choice = [&](bool wanted, const char* shot) {
+            st.activeTab = MenuTab::Settings;
+            draw();
+            if (listed(sourceRow) != wanted || !listed(collect)) return false;
+            st.activeTab = MenuTab::Filters;
+            draw();
+            saveShot(d2dCtx.Get(), rt.Get(), shot);
+            for (int id : {BTN_SRC_GAMERSKY, BTN_SRC_MAPGENIE, BTN_SRC_BOTH}) if (drawn(id) != wanted) return false;
+            return drawn(BTN_PRESET_CORE) && drawn(BTN_HIDE_COLLECTED);
+        };
+        CHECK(choice(false, "filtres-sans-source"));
+        // Its key can be another action's, and does one thing only
+        st.activeTab = MenuTab::Settings;
+        draw();
+        CHECK(clickRow(collect));
         key('J');
-        CHECK(st.data.getMarker(st.pinnedMarker)->collectedCached == before && st.cfg.source == MapSource::Both);
+        CHECK(st.keyCapture < 0 && st.cfg.quickCollectKey == 'J' && st.cfg.quickSourceKey == 0);
+        st.animTime += 0.5;
+        st.cfg.uiLanguage = "zh";
+        CHECK(choice(true, "filtres-chinois"));
+        st.cfg.setKey(KeyAction::Source, 'U' + 1);
+        key('U' + 1);
+        CHECK(st.cfg.source == MapSource::Both);
+        // Another language with a source not converted yet: the choice stays until it is MapGenie
+        st.cfg.uiLanguage = "en";
+        CHECK(choice(true, "filtres-source-restante"));
+        key('U' + 1);
+        CHECK(st.cfg.source == MapSource::Gamersky);
+        key('U' + 1);
+        CHECK(st.cfg.source == MapSource::MapGenie && choice(false, "filtres-revenu"));
 
         st.menuOpen = false;
         st.pinnedMarker = {};
@@ -5151,7 +5252,7 @@ int main(int argc, char** argv) {
         CHECK(settings() == atFirst);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 39);  // none lost (the Route key: 32, the controller menu: 33, the search circle: 34, the districts: 35, the copies: 36, the resync: 37, the surveys and their key: 39)
+        CHECK(settings() == 38);  // none lost (the Route key: 32, the controller menu: 33, the search circle: 34, the districts: 35, the copies: 36, the resync: 37, the surveys and their key: 39; one less without the source key, in Chinese only)
         {
             const auto row = std::find_if(st.menuRows.begin(), st.menuRows.end(),
                 [](const auto& r) { return r.kind == lmap::MenuListRow::Kind::SettingItem && r.settingId == lmap::SET_SURVEYS; });
@@ -5166,6 +5267,65 @@ int main(int argc, char** argv) {
             click(st.listRect.left + 60.0f, st.listRect.top + at - st.listScroll);
             CHECK(!st.cfg.surveys);
             st.listScroll = scroll;
+            draw();
+        }
+        {
+            // The card shows its whole text: over the game's map it cannot be scrolled
+            using namespace lmap;
+            const auto pinnedBefore = st.pinnedMarker, hoveredBefore = st.hoveredMarker;
+            const bool menuBefore = st.menuOpen, hoverBefore = st.cfg.showDetailOnHover;
+            const float mxBefore = st.mouseX, myBefore = st.mouseY;
+            CHECK(st.data.applyMarkerLanguage(assetsDir / "data", "fr"));
+            st.cfg.showDetailOnHover = true;
+            st.pinnedMarker = {};
+            st.menuOpen = false;
+            st.mouseX = st.mouseY = 1.0f;
+            const auto hover = [&](const std::string& key, float w, float h) {
+                st.hoveredMarker = st.data.refOf(key);
+                st.detailScroll = 0.0f;
+                ui.render(d2dCtx.Get(), st, icons, tel, w, h);
+                return st.hoveredMarker.valid();
+            };
+            const auto tall = [&] { return st.detailRect.bottom - st.detailRect.top; };
+            int guides = 0;
+            for (const auto& m : st.data.mapgenie.markers) {
+                if (m.displayDescription().size() < 700) continue;
+                ++guides;
+                for (const auto& [w, h] : {std::pair{1920.0f, 1080.0f}, std::pair{3412.0f, 960.0f}}) {
+                    CHECK(hover(m.progressKey, w, h) && st.detailRect.bottom <= h && st.detailRect.left >= 0.0f && st.detailRect.right <= w);
+                    if (st.detailMaxScroll > 0.0f) std::printf("card cut: %s at %.0fx%.0f, %.0f left\n", m.progressKey.c_str(), w, h, st.detailMaxScroll);
+                    CHECK(st.detailMaxScroll == 0.0f);
+                }
+            }
+            CHECK(guides > 50);
+            CHECK(hover("mg:1090136", 3412.0f, 960.0f) && tall() > 400.0f);  // a long bank guide
+            CHECK(hover("mg:1090136", 1920.0f, 1080.0f));
+            saveShot(d2dCtx.Get(), rt.Get(), "fiche-longue");
+            CHECK(hover("mg:1090136", 3412.0f, 960.0f));
+            // Under the pointer: on the other side. A short text keeps the card as it was
+            const auto was = st.detailRect;
+            st.mouseX = (was.left + was.right) * 0.5f;
+            st.mouseY = was.top + 200.0f;
+            CHECK(hover("mg:1090136", 3412.0f, 960.0f) && st.detailRect.right < was.left && st.detailRect.left > 0.0f);
+            st.mouseX = st.mouseY = 1.0f;
+            std::string brief;
+            for (const auto& m : st.data.mapgenie.markers) if (brief.empty() && m.displayDescription().size() < 60) brief = m.progressKey;
+            CHECK(hover(brief, 1920.0f, 1080.0f) && tall() == 310.0f);
+            // A small window: what is left is scrolled in the menu, no further than the end
+            st.menuOpen = true;
+            st.pinnedMarker = st.data.refOf("mg:1090136");
+            ui.render(d2dCtx.Get(), st, icons, tel, 1024.0f, 576.0f);
+            CHECK(st.detailMaxScroll > 100.0f && st.detailRect.bottom <= 576.0f);
+            for (int i = 0; i < 200; ++i) input.onMouseWheel(st, st.detailRect.left + 40.0f, st.detailRect.top + 120.0f, -120);
+            CHECK(st.detailScroll == st.detailMaxScroll);
+            st.data.applyMarkerLanguage(assetsDir / "data", st.cfg.uiLanguage);
+            st.pinnedMarker = pinnedBefore;
+            st.hoveredMarker = hoveredBefore;
+            st.menuOpen = menuBefore;
+            st.cfg.showDetailOnHover = hoverBefore;
+            st.mouseX = mxBefore;
+            st.mouseY = myBefore;
+            st.detailScroll = 0.0f;
             draw();
         }
         {
@@ -5373,7 +5533,7 @@ int main(int argc, char** argv) {
             std::ofstream(dir / "backups" / "progress-20261219.json") << "{";
             recount();
             CHECK(counted() == 40);
-            CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen && st.progressCopies.size() == 4 && settings() == 44);  // and the note
+            CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen && st.progressCopies.size() == 4 && settings() == 43);  // and the note
             CHECK(clickRow(lmap::SET_RESTORE_NOTE) && st.restoreOpen);
             const int C0 = lmap::SET_RESTORE_COPY_0;
             CHECK(clickRow(C0) && st.restoreArmed < 0 && clickRow(C0 + 3) && st.restoreArmed < 0);  // the same as now, unreadable
@@ -5412,11 +5572,11 @@ int main(int argc, char** argv) {
             st.animTime += 1.0;
             CHECK(clickRow(C0) && counted() == 33);
             // Closed with the menu, or by its own line
-            CHECK(clickRow(lmap::SET_RESTORE) && !st.restoreOpen && settings() == 39);
+            CHECK(clickRow(lmap::SET_RESTORE) && !st.restoreOpen && settings() == 38);
             CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen);
             st.leavePresetEditing();
             draw();
-            CHECK(!st.restoreOpen && settings() == 39);
+            CHECK(!st.restoreOpen && settings() == 38);
             {
                 // Resync to the loaded save (#26): asked at the first click, sent to the game's side at the second
                 CHECK(clickRow(lmap::SET_RESYNC) && st.resyncArmed && !st.resyncWaiting);

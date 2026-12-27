@@ -54,6 +54,16 @@ class CheckTranslationsTest(unittest.TestCase):
         self.assertTrue(any(f[0] == "INFO" and f[1].endswith("es.txt") and "2 " in f[2] for f in findings))
         self.assertEqual(check_translations.main([str(self.data)]), 0)
 
+    def test_gamersky_links(self):
+        self.write("gamersky.json", json.dumps({"groups": [], "markers": [{"id": 7}, {"id": 8}]}))
+        self.write("markers.xx.json", "{}")
+        self.write("gamersky_links.txt", "# comment\n7 5\n")
+        self.assertEqual(self.run_check()[1], [])
+        self.write("gamersky_links.txt", "7 5\n7 5\n")
+        self.assert_error("twice")
+        self.write("gamersky_links.txt", "7 6\n")
+        self.assert_error("a Gamersky id and a MapGenie id")
+
     def test_missing_name(self):
         self.write("lang/es.txt", "menu.title = Menú\n")
         self.assert_error("@name")

@@ -15,6 +15,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def write_markers_file(path, language, groups, categories, markers, gamersky=None):
+    """Without gamersky, the "gamersky" part already in the file is kept."""
+    if gamersky is None and Path(path).exists():
+        gamersky = json.loads(Path(path).read_text(encoding="utf-8-sig")).get("gamersky")
     data = {"language": language, "groups": groups, "categories": categories, "markers": markers}
     if gamersky:  # the same three parts, for the texts of gamersky.json
         data["gamersky"] = gamersky

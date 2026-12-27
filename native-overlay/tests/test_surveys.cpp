@@ -6,6 +6,7 @@
 #include <fstream>
 #include "../src/config.h"
 #include "../src/game_capture.h"
+#include "../src/gamersky_fold.h"
 #include "../src/pickup_watch.h"
 #include "../src/survey_desk.h"
 #include "../src/survey_pending.h"
@@ -835,6 +836,193 @@ int testSurveyDesk(const std::filesystem::path& assets) {
     std::printf("[PASS] Surveys from the pickup to the file\n");
     return 0;
 }
+// What a Gamersky player did becomes MapGenie's (gamersky_fold.h)
+int testGamerskyFold(const std::filesystem::path& assets) {
+    const auto base = freshFolder("fold");
+    std::filesystem::copy(assets / "data", base / "data", std::filesystem::copy_options::recursive);
+    const auto ini = base / "LeonidaNativeMap.ini";
+    const auto write = [](const std::filesystem::path& p, const std::string& text) { return writeWholeFile(p, text); };
+    const auto read = [](const std::filesystem::path& p) {
+        std::string text;
+        readWholeFile(p, text);
+        return text;
+    };
+    const auto category = [](const Dataset& ds, const std::string& name) {
+        for (size_t i = 0; i < ds.categories.size(); ++i) if (ds.categories[i].name == name) return static_cast<int>(i);
+        return -1;
+    };
+    const auto start = [&](const char* language, MapSource source, const std::string& stamp) {
+        auto st = std::make_unique<OverlayAppState>();
+        st->baseDir = base;
+        st->iniPath = ini;
+        st->cfg.uiLanguage = language;
+        st->cfg.source = source;
+        st->data.loadAll(base);
+        st->data.applyMarkerLanguage(base / "data", language);
+        foldGamersky(st->data, st->cfg, st->iniPath, stamp);
+        return st;
+    };
+
+    MapDataStore plain;
+    CHECK(plain.loadAll(base) && plain.gamerskyLinks.size() > 4500);
+    // Two pairs: the same object under two numbers, and one that only Gamersky had (the same number)
+    std::string gs, mg, only;
+    for (const auto& [a, b] : plain.gamerskyLinks) {
+        const auto &from = plain.gamersky.markers[a], &to = plain.mapgenie.markers[b];
+        if (from.id != to.id && gs.empty()) gs = from.progressKey, mg = to.progressKey;
+        if (from.id == to.id && only.empty()) only = std::to_string(from.id);
+    }
+    CHECK(!gs.empty() && !only.empty());
+    // One left out of MapGenie: its key has nowhere to go
+    std::unordered_set<std::string> linked;
+    for (const auto& [a, b] : plain.gamerskyLinks) linked.insert(plain.gamersky.markers[a].progressKey);
+    std::string alone;
+    for (const auto& m : plain.gamersky.markers) if (!linked.count(m.progressKey)) alone = m.progressKey;
+    CHECK(!alone.empty());
+
+    // Progress: every tick is found again, what has no equivalent is kept, the file of before too
+    const std::string before = "{\"collected\":[\"" + gs + "\",\"gs:" + only + "\",\"" + alone + "\",\"mg:1\",\"gs:99999999\"]}";
+    CHECK(write(base / "progress.json", before));
+    {
+        const auto st = start("fr", MapSource::MapGenie, "a");
+        const std::unordered_set<std::string> want = {mg, "mg:" + only, alone, "mg:1", "gs:99999999"};
+        CHECK(st->data.progress.collected == want);
+        CHECK(st->data.getMarker(st->data.refOf(mg))->collectedCached && !st->data.getMarker(st->data.refOf(gs))->collectedCached);
+        ProgressStore disk;
+        CHECK(disk.load(base / "progress.json") == ProgressLoad::Read && disk.collected == want);
+        CHECK(read(base / "backups" / "before-1.47-a" / "progress.json") == before);
+        // An old copy taken back is converted too
+        ProgressCopy old;
+        old.stamp = "20261201";
+        old.readable = true;
+        old.collected = {gs, "mg:2"};
+        CHECK(st->data.restoreProgress(old, "20261227-120000"));
+        CHECK((st->data.progress.collected == std::unordered_set<std::string>{mg, "mg:2"}));
+    }
+    // Unticked since: not ticked again at the next start, and nothing more is copied
+    CHECK(write(base / "progress.json", "{\"collected\":[\"mg:2\"]}"));
+    CHECK(start("fr", MapSource::MapGenie, "b")->data.progress.collected.size() == 1);
+    CHECK(!std::filesystem::exists(base / "backups" / "before-1.47-b"));
+    // In Chinese Gamersky stays as it is
+    CHECK(write(base / "progress.json", before));
+    {
+        const auto st = start("zh", MapSource::Gamersky, "c");
+        CHECK(st->data.progress.collected.count(gs) == 1 && st->data.progress.collected.count(mg) == 0);
+        CHECK(st->cfg.source == MapSource::Gamersky && read(base / "progress.json") == before);
+    }
+    // No copy possible (a file where the folder should be): nothing is converted
+    std::filesystem::remove_all(base / "backups");
+    CHECK(write(base / "backups", "x"));
+    CHECK(start("fr", MapSource::Gamersky, "d")->cfg.source == MapSource::Gamersky && read(base / "progress.json") == before);
+    std::filesystem::remove(base / "backups");
+    // All of them at once
+    {
+        std::string all = "{\"collected\":[";
+        std::unordered_set<std::string> targets;
+        for (const auto& [a, b] : plain.gamerskyLinks) {
+            all += (all.back() == '[' ? "\"" : ",\"") + plain.gamersky.markers[a].progressKey + "\"";
+            targets.insert(plain.mapgenie.markers[b].progressKey);
+        }
+        CHECK(write(base / "progress.json", all + "]}"));
+        CHECK(start("de", MapSource::MapGenie, "e")->data.progress.collected == targets);
+    }
+    std::filesystem::remove(base / "progress.json");
+    std::filesystem::remove(base / "progress.json.bak");  // else it is taken back
+
+    // Categories: each of Gamersky's with markers at MapGenie has at least one there, never the unverified ones
+    const auto map = foldedCategories(plain);
+    for (size_t i = 0; i < map.size(); ++i) {
+        bool has = false;
+        for (const auto& [a, b] : plain.gamerskyLinks) has = has || plain.gamersky.markers[a].catIndex == static_cast<int>(i);
+        CHECK(has == !map[i].empty());
+        for (const int c : map[i]) CHECK(plain.mapgenie.categories[c].name != kUnverifiedCategory);
+    }
+    CHECK(category(plain.mapgenie, kUnverifiedCategory) >= 0);
+    const int vehicles = plain.gamersky.markers[plain.refOf("gs:919732").index].catIndex;  // Standout Vehicles
+    size_t kinds = 0;
+    for (const auto& c : plain.mapgenie.categories) kinds += plain.mapgenie.groups[c.groupIndex].name == "Standout Vehicles";
+    CHECK(kinds > 20 && map[vehicles].size() == kinds);
+
+    // Filters and presets
+    const int bank = category(plain.mapgenie, "Bank"), man = category(plain.mapgenie, "Leonida Man");
+    CHECK(bank >= 0 && man >= 0);
+    int banks = -1;
+    for (const auto& [a, b] : plain.gamerskyLinks) if (plain.mapgenie.markers[b].catIndex == bank) banks = plain.gamersky.markers[a].catIndex;
+    const auto filters = [&](std::initializer_list<int> atGamersky, std::initializer_list<int> atMapGenie) {
+        MapDataStore d;
+        d.loadAll(base);
+        d.gamersky.setAllCategories(false);
+        d.mapgenie.setAllCategories(false);
+        for (const int i : atGamersky) d.gamersky.categories[i].enabled = true;
+        for (const int i : atMapGenie) d.mapgenie.categories[i].enabled = true;
+        d.presets.clear();
+        d.storePreset(L"mine");
+        for (auto& c : d.gamersky.categories) c.enabled = false;
+        d.storePreset(L"theirs");
+        for (const int i : atGamersky) d.gamersky.categories[i].enabled = true;
+        return d.saveFilters(base / "filters.txt") && d.savePresets(base / "presets.txt");
+    };
+    const auto shown = [&](const OverlayAppState& st, int i) { return static_cast<bool>(st.data.mapgenie.categories[i].enabled); };
+    CHECK(filters({vehicles}, {bank}));
+    {   // MapGenie alone: Gamersky's filters were never seen
+        const auto st = start("fr", MapSource::MapGenie, "f");
+        CHECK(shown(*st, bank) && !shown(*st, man) && !std::filesystem::exists(base / "backups" / "before-1.47-f"));
+    }
+    {   // Merged: both
+        const auto st = start("fr", MapSource::Both, "g");
+        CHECK(st->cfg.source == MapSource::MapGenie && shown(*st, bank) && shown(*st, man));
+        CHECK(st->data.presets[0].mapgenie[bank] && st->data.presets[0].mapgenie[man]);
+        CHECK(st->data.presets[1].mapgenie[bank] && !st->data.presets[1].mapgenie[man]);
+        for (const char* name : {"filters.txt", "presets.txt"}) CHECK(std::filesystem::exists(base / "backups" / "before-1.47-g" / name));
+        Config again;
+        CHECK(again.load(ini) && again.source == MapSource::MapGenie);
+        const auto next = start("fr", MapSource::MapGenie, "h");  // read back from the files
+        CHECK(shown(*next, bank) && shown(*next, man) && next->data.presets[0].mapgenie[man]);
+    }
+    CHECK(filters({vehicles, banks}, {category(plain.mapgenie, "Safe")}));
+    {   // Gamersky alone: what it showed, not what MapGenie would have
+        const auto st = start("fr", MapSource::Gamersky, "i");
+        CHECK(shown(*st, bank) && shown(*st, man) && !shown(*st, category(plain.mapgenie, "Safe")));
+        CHECK(!shown(*st, category(plain.mapgenie, kUnverifiedCategory)));
+        CHECK(st->data.presets[1].mapgenie[category(plain.mapgenie, "Safe")]);  // made for MapGenie: as it was
+    }
+    CHECK(filters({vehicles}, {bank}));
+    {   // Held by another program: left for the next start
+        HANDLE held = CreateFileW((base / "filters.txt").c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+        CHECK(held != INVALID_HANDLE_VALUE);
+        const auto st = start("fr", MapSource::Both, "j");
+        CloseHandle(held);
+        CHECK(st->cfg.source == MapSource::Both);
+    }
+
+    // Notes, places, photos and surveys
+    CHECK(write(base / "releves" / "fiches.json", "{\"" + gs + "\":{\"position\":{\"x\":1,\"y\":2,\"z\":3,\"choisie\":true,\"releve\":\"s1\"},"
+          "\"note\":{\"texte\":\"old\",\"langue\":\"fr\",\"date\":\"20261225\"},\"photo\":\"p.jpg\"},"
+          "\"" + mg + "\":{\"note\":{\"texte\":\"new\",\"langue\":\"fr\",\"date\":\"20261226\"}},"
+          "\"" + alone + "\":{\"note\":{\"texte\":\"kept\",\"langue\":\"fr\",\"date\":\"20261226\"}}}"));
+    SurveyRecord r;
+    r.id = "20261225-120000-1";
+    r.marker = gs;
+    r.photos = {"p.jpg"};
+    CHECK(SurveyStore(base / "releves").append(r));
+    {
+        const auto st = start("fr", MapSource::MapGenie, "k");
+        SurveyDesk desk;
+        desk.init(*st, GameItemMap{});
+        const MarkerEdit* e = st->edits.find(mg);
+        CHECK(e && e->hasPlace && e->byHand && e->survey == "s1" && e->note == "new\nold" && e->mainPhoto == "p.jpg");
+        CHECK(!st->edits.find(gs) && st->edits.find(alone)->note == "kept");
+        CHECK(st->surveys.photos(mg, "p.jpg").size() == 1 && st->surveys.photos(gs, "p.jpg").empty());
+        desk.stop(*st);
+        MarkerEdits disk;
+        CHECK(disk.load(base / "releves" / "fiches.json") == FileRead::Read && *disk.find(mg) == *e && !disk.find(gs));
+        int copies = 0;
+        for (const auto& d : std::filesystem::directory_iterator(base / "backups")) copies += std::filesystem::exists(d.path() / "fiches.json");
+        CHECK(copies == 1);
+    }
+    std::printf("[PASS] Gamersky's progress, filters and notes at MapGenie\n");
+    return 0;
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -842,7 +1030,7 @@ int main(int argc, char** argv) {
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (testPickupWatch() || testSurveyStore() || testSurveyRules() || testSurveyRecorder() || testSurveyPending() || testSurveySettings() ||
         testMarkerEdits() || testTextBox() || testCorrections() || testPhotoView() || testKnownHeight() || testMovedMarkers(assets) ||
-        testSurveyDesk(assets)) return 1;
+        testSurveyDesk(assets) || testGamerskyFold(assets)) return 1;
     std::printf("All survey tests passed\n");
     return 0;
 }

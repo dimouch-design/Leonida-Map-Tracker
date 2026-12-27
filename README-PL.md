@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Wersja 1.44 · build gry <code>1794606036</code> · VODKA + ViceHook albo VISE · mod autorstwa <b>Dimouch-Mod</b><br>
+  <sub>Wersja 1.47 · build gry <code>1794606036</code> · VODKA + ViceHook albo VISE · mod autorstwa <b>Dimouch-Mod</b><br>
   Nieoficjalna kontynuacja LeonidaInteractiveMap 1.0.0 (<a href="#licencje-i-podziękowania">podziękowania</a>)</sub>
 </p>
 
@@ -35,7 +35,7 @@ Plugin `.asi`, który pokazuje znajdźki i ciekawe miejsca **na mapie gry**, zar
   <br><sub>Menu w czterech motywach: Neon, Arcade, Naklejki i Żar, narysowane przez mod poza grą.</sub>
 </p>
 
-- 🗺️ **Ponad 4000 znaczników** na mapie pauzy, z kartą szczegółów, obsługa myszą i padem.
+- 🗺️ **Ponad 5000 znaczników** na mapie pauzy, z kartą szczegółów, obsługa myszą i padem.
 - ✅ **Automatyczne odhaczanie:** mod pyta grę, co już znalazłeś. Przy wielu obiektach działa to też dla znalezisk sprzed instalacji.
 - 💯 **Zakładka „100%”:** co liczy gra, wiersz po wierszu, i czego ci jeszcze brakuje.
 - 🏙️ **Postęp według dzielnicy:** 29 dzielnic, procent ukończenia każdej i objazd po tym, czego w niej brakuje.
@@ -78,7 +78,7 @@ Mod przetestowano z ViceHook 0.10.0 i 0.3.3.
 <summary><b>Aktualizacja, sprawdzanie, usuwanie, VISE</b></summary>
 
 - **Z VISE** (polecane): skopiuj te same pliki do folderu `plugins` zamiast `mods`. Dziennik to wtedy `vise.log` obok `vodka.exe`; wiersze moda zaczynają się od `[ViceHook] [LeonidaMap]`. Przetestowane z VISE 0.9.1.
-- **Czy działa?** W `mods\ViceHook.log` jest wiersz `Initializing LeonidaNativeMap v1.44`.
+- **Czy działa?** W `mods\ViceHook.log` jest wiersz `Initializing LeonidaNativeMap v1.47`.
 - **Aktualizacja:** zamknij grę i podmień `LeonidaNativeMap.asi` oraz foldery `data` i `icons`. Zachowaj `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` i `learned_items.txt`. Są w nich twoje ustawienia, filtry, zestawy, postępy i wyuczone dopasowania.
 - **Tylko jeden mod mapy naraz:** usuń `LeonidaMap.asi` (oryginalne wydanie) i starsze kopie tego moda pod inną nazwą. Inaczej wczytają się razem z nim.
 - **Twoje postępy** są w `LeonidaMap\progress.json`, obok kopia zapasowa (`progress.json.bak`). Żeby zacząć od zera, zamknij grę i usuń oba pliki.
@@ -94,7 +94,7 @@ Otwórz mapę i naciśnij `N`. W ustawieniach, w „Język / Language”, wybier
 |---|---|
 | Menu i komunikaty | w całości (tłumaczenie maszynowe) |
 | MapGenie | kategorie, tytuły i opisy (tłumaczenie maszynowe, nazwy własne po angielsku) |
-| Gamersky | nieprzetłumaczone na polski |
+| Dodane z Gamersky | grupy i kategorie po polsku, karty po angielsku |
 
 Znalazłeś błąd w tłumaczeniu? Śmiało otwórz [issue](https://github.com/dimouch-design/Leonida-Map-Tracker/issues) albo pull request. Jak zbudowane są tłumaczenia, opisuje [TRADUIRE.md](TRADUIRE.md#translating-leonida-map-tracker).
 
@@ -109,7 +109,6 @@ Znalazłeś błąd w tłumaczeniu? Śmiało otwórz [issue](https://github.com/d
 | `U` | Trasa: w grze do najbliższego brakującego obiektu z twoich filtrów, na mapie do punktu pod kursorem (ponownie: usuwa). Po każdym znalezisku prowadzi do następnego |
 | `Shift` + `U` | Objazd: 10 najbliższych obiektów (w grze z twoich filtrów, na mapie z kategorii punktu), przystanek po przystanku |
 | R3 + ↓ (pad) | W grze: otwiera lub zamyka menu pada |
-| `Tab` | Zmienia źródło (MapGenie, Gamersky, oba) |
 | `[` / `]` | Przesuwa synchronizację z mapą o 5 ms. W grze dotyczy to minimapy, gdy pokazuje ikony moda |
 
 **Zmiana klawisza:** otwórz w menu ustawienia, w sekcji „Klawisze” kliknij wiersz i naciśnij nowy klawisz. Backspace usuwa przypisanie.
@@ -127,7 +126,7 @@ Ikony wyprzedzają mapę albo za nią nie nadążają, gdy ją przesuwasz? Spró
 </p>
 
 - **Konfiguracja przy pierwszym otwarciu mapy:** język, znaczniki, pierwszy filtr, minimapa, dźwięk. Możesz ją otworzyć ponownie w ustawieniach.
-- **Na mapie pauzy:** ponad 4000 znaczników z MapGenie, do tego te z Gamersky. Są na swoim miejscu także w formacie ultrawide. Po najechaniu pojawia się karta szczegółów z tytułem, miejscem, odległością i stanem, **myszą albo kołem wyboru pada**. Na padzie: **przytrzymaj Y/△**, żeby oznaczyć obiekt z karty jako znaleziony, **przytrzymaj X/□**, żeby się tam teleportować (poza ikonami gry X stawia też znacznik gry; krótkie X go usuwa).
+- **Na mapie pauzy:** ponad 5000 znaczników: te z MapGenie i 645, które ma tylko Gamersky (zdarzenia losowe, easter eggi, misje…). Te dodane są na początku ukryte. Są na swoim miejscu także w formacie ultrawide. Po najechaniu pojawia się karta szczegółów z tytułem, miejscem, odległością i stanem, **myszą albo kołem wyboru pada**. Na padzie: **przytrzymaj Y/△**, żeby oznaczyć obiekt z karty jako znaleziony, **przytrzymaj X/□**, żeby się tam teleportować (poza ikonami gry X stawia też znacznik gry; krótkie X go usuwa).
 - **Filtry i zestawy:** filtry zostają do następnej sesji. Do ośmiu własnych zestawień zapisujesz pod nazwą.
 - **Rejestr znalezisk (domyślnie wyłączony):** gdy ustawienie „Rejestr znalezisk (zdjęcie i pozycja)” jest włączone, mod przy każdym podniesionym obiekcie zachowuje kilka zdjęć z gry i twoją pozycję. Karta obiektu potem je pokazuje, a znacznik trafia tam, gdzie obiekt naprawdę leżał. Wszystko zostaje na twoim komputerze (`LeonidaMap\releves`), nic nie jest wysyłane. Zdjęcia wymagają Windows 11. „Edytuj notatkę” pozwala wpisać własną notatkę.
 - **Trasa i objazd:** `U` ustawia cel gry wraz z trasą GPS na najbliższy brakujący obiekt z twoich filtrów (na mapie: na punkt pod kursorem). Gdy go znajdziesz, cel przeskakuje do następnego z tej samej kategorii. `Shift` + `U` zaczyna objazd po 10 najbliższych obiektach (od 5 do 20); cel przesuwa się sam, gdy obiekt jest znaleziony albo gdy byłeś blisko i idziesz dalej. Oba działają też przez przyciski karty szczegółów przy otwartym menu. Z VISE 0.9.8 lub nowszym trasa i objazd mają własną trasę, rysowaną jak trasa misji: twój cel pozostaje twój, a obie trasy widać obok siebie (`route_slot=0` w pliku `.ini`: jak dawniej).
@@ -194,7 +193,7 @@ Po znalezisku może to potrwać od kilku sekund do minuty. Zostań w tym czasie 
 ## Znane problemy
 
 - **Ekran robi się czarny po otwarciu mapy:** przed grą jest inne okno, na przykład Discord albo powiadomienie. Kliknięcie lub Alt+Tab przywraca grę. To nie wina moda.
-- **Jeden klawisz robi dwie rzeczy z [TrueKeys](https://github.com/FiveNine/truekeys):** oba mody używają `N`, `C` i `Tab`. Wybierz w ustawieniach inne klawisze, na przykład `F9`, `K` i `J`.
+- **Jeden klawisz robi dwie rzeczy z [TrueKeys](https://github.com/FiveNine/truekeys):** oba mody używają `N` i `C`. Wybierz w ustawieniach inne klawisze, na przykład `F9` i `K`.
 - **Linux (Proton):** od 1.26 mapa i menu powinny się pojawiać, ale nie jest to jeszcze potwierdzone. Zgłoszenia zbieramy w [issue 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8).
 - **Nic się nie pojawia:** poszukaj w `mods\ViceHook.log` wiersza `Initializing LeonidaNativeMap` i sprawdź build gry. Mod działa tylko z `1794606036`.
 
@@ -211,16 +210,19 @@ Przy innym buildzie wyświetlanie na mapie, synchronizacja i ikony na minimapie 
 
 ### Mody przetestowane razem
 
-Działały z mapą w tej samej sesji gry, bez błędów w dzienniku VISE (25 grudnia 2026, mapa 1.41). Kliknij nazwę, aby otworzyć stronę moda.
+Działały z mapą w tej samej sesji gry, bez błędów w dzienniku VISE (27 grudnia 2026, mapa 1.46). Kliknij nazwę, aby otworzyć stronę moda.
 
 | Mod | Testowana wersja | Do czego służy |
 |---|---|---|
-| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.0.2 | Uruchamia grę |
+| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.2 | Uruchamia grę |
 | [VISE](https://github.com/letilav0/VISE) | 0.9.10 | Uruchamia pozostałe mody |
 | [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | Menu opcji i trainer |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | Domy, samochody i firmy kupowane przez telefon |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | Widok z pierwszej osoby na padzie |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | Osiągnięcia w grze |
+| [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | Spotify jako stacja na kole radiowym |
+
+VISE: na razie zostań przy 0.9.10. Z wersją 1.0.1 mieliśmy przycięcie co 2-3 sekundy ([zgłoszenie 523](https://github.com/letilav0/VISE/issues/523)).
 
 [Ustawienia, które zapobiegają konfliktom (po angielsku)](docs/MODS-COMPATIBLES.md#english)
 

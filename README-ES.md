@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Versión 1.44 · build del juego <code>1794606036</code> · VODKA + ViceHook o VISE · mod de <b>Dimouch-Mod</b><br>
+  <sub>Versión 1.47 · build del juego <code>1794606036</code> · VODKA + ViceHook o VISE · mod de <b>Dimouch-Mod</b><br>
   Continuación no oficial de LeonidaInteractiveMap 1.0.0 (<a href="#licencias-y-créditos">créditos</a>)</sub>
 </p>
 
@@ -35,7 +35,7 @@ Un plugin `.asi` que muestra los coleccionables y los lugares de interés **en e
   <br><sub>El menú en sus cuatro temas: Neon, Arcade, Pegatinas y Brasa, dibujado por el mod fuera del juego.</sub>
 </p>
 
-- 🗺️ **Más de 4.000 marcadores** en el mapa de pausa, con ficha de detalle, y se maneja con ratón y mando.
+- 🗺️ **Más de 5.000 marcadores** en el mapa de pausa, con ficha de detalle, y se maneja con ratón y mando.
 - ✅ **Marcado automático:** el mod le pregunta al juego qué has encontrado. Con muchos objetos funciona también para lo que encontraste antes de instalarlo.
 - 💯 **Pestaña «100%»:** lo que cuenta el juego, línea por línea, y lo que aún te falta.
 - 🏙️ **Progreso por barrio:** 29 barrios, el porcentaje de cada uno y un recorrido por lo que falta en él.
@@ -78,7 +78,7 @@ El mod está probado con ViceHook 0.10.0 y 0.3.3.
 <summary><b>Actualizar, comprobar, desinstalar, VISE</b></summary>
 
 - **Con VISE** (recomendado): copia los mismos archivos en la carpeta `plugins` en lugar de `mods`. El registro es entonces `vise.log`, junto a `vodka.exe`; las líneas del mod empiezan por `[ViceHook] [LeonidaMap]`. Probado con VISE 0.9.1.
-- **Comprobar que funciona:** en `mods\ViceHook.log` aparece una línea `Initializing LeonidaNativeMap v1.44`.
+- **Comprobar que funciona:** en `mods\ViceHook.log` aparece una línea `Initializing LeonidaNativeMap v1.47`.
 - **Actualizar:** cierra el juego y sustituye `LeonidaNativeMap.asi` y las carpetas `data` e `icons`. Conserva `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` y `learned_items.txt`. Ahí están tus ajustes, filtros, plantillas, tu progreso y las asociaciones aprendidas.
 - **Un solo mod de mapa a la vez:** quita `LeonidaMap.asi` (la versión original) y las copias antiguas de este mod con otro nombre. Si no, se cargarían también.
 - **Tu progreso** está en `LeonidaMap\progress.json`, con una copia de seguridad al lado (`progress.json.bak`). Para empezar de cero, cierra el juego y borra los dos.
@@ -94,7 +94,7 @@ Abre el mapa y pulsa `N`. En los ajustes, en «Idioma / Language», elige **Espa
 |---|---|
 | Menú y mensajes | completo (traducción automática) |
 | MapGenie | categorías, títulos y descripciones (traducción automática; los nombres propios se quedan en inglés) |
-| Gamersky | se queda en chino o inglés (no está traducido al español) |
+| Añadidos de Gamersky | grupos y categorías en español, fichas en inglés |
 
 ¿Has encontrado un error en la traducción? Abre un [issue](https://github.com/dimouch-design/Leonida-Map-Tracker/issues) o un pull request. Cómo están organizadas las traducciones se explica en [TRADUIRE.md](TRADUIRE.md#translating-leonida-map-tracker).
 
@@ -109,7 +109,6 @@ Abre el mapa y pulsa `N`. En los ajustes, en «Idioma / Language», elige **Espa
 | `U` | Ruta: en el juego, al objeto más cercano que te falta según tus filtros; en el mapa, al punto bajo el cursor (otra vez: borrarla). Tras cada hallazgo pasa al siguiente |
 | `Mayús` + `U` | Recorrido: los 10 objetos más cercanos (en el juego, según tus filtros; en el mapa, de la categoría del punto), parada a parada |
 | R3 + ↓ (mando) | En el juego: abrir o cerrar el menú de mando |
-| `Tab` | Cambiar de fuente (MapGenie, Gamersky, ambas) |
 | `[` / `]` | Mover la sincronización con el mapa 5 ms. En el juego se aplica al minimapa cuando muestra los iconos del mod |
 
 **Cambiar una tecla:** en el menú, abre los ajustes, haz clic en la línea de la sección «Teclas» y pulsa la nueva tecla. Con la tecla Retroceso quitas la asignación.
@@ -127,7 +126,7 @@ Abre el mapa y pulsa `N`. En los ajustes, en «Idioma / Language», elige **Espa
 </p>
 
 - **Configuración al abrir el mapa por primera vez:** idioma, marcadores, primer filtro, minimapa, sonido. Puedes volver a abrirla desde los ajustes.
-- **En el mapa de pausa:** más de 4.000 marcadores de MapGenie, más los de Gamersky. Quedan bien colocados también en formato ultrapanorámico. Al pasar por encima aparece una ficha con título, lugar, distancia y estado, **con el ratón o con el círculo de selección del mando**. Con el mando: **mantén Y/△** para marcar como encontrado el objeto de la ficha, **mantén X/□** para teletransportarte allí (fuera de los iconos del juego, X también pone un marcador del juego; una pulsación corta de X lo quita).
+- **En el mapa de pausa:** más de 5.000 marcadores: los de MapGenie y los 645 que solo tiene Gamersky (eventos aleatorios, easter eggs, misiones…). Estos últimos están ocultos al principio. Quedan bien colocados también en formato ultrapanorámico. Al pasar por encima aparece una ficha con título, lugar, distancia y estado, **con el ratón o con el círculo de selección del mando**. Con el mando: **mantén Y/△** para marcar como encontrado el objeto de la ficha, **mantén X/□** para teletransportarte allí (fuera de los iconos del juego, X también pone un marcador del juego; una pulsación corta de X lo quita).
 - **Filtros y plantillas:** los filtros se conservan hasta la siguiente sesión. Puedes guardar con un nombre hasta ocho combinaciones propias.
 - **Registros (desactivados de serie):** con el ajuste «Registros (foto y posición de los hallazgos)» activado, por cada objeto que recoges el mod guarda unas fotos del juego y tu posición. La ficha las muestra después, y el marcador pasa a donde estaba de verdad el objeto. Todo queda en tu PC (`LeonidaMap\releves`), no se envía nada. Las fotos necesitan Windows 11. Con «Editar la nota» escribes tu propia nota.
 - **Ruta y recorrido:** `U` pone el destino del juego, con su ruta GPS, en el objeto más cercano que te falta según tus filtros (en el mapa: en el punto bajo el cursor). Cuando lo encuentras, el destino salta al siguiente de su categoría. `Mayús` + `U` empieza un recorrido por los 10 objetos más cercanos (de 5 a 20); el destino avanza solo cuando encuentras el objeto o cuando estuviste cerca y sigues adelante. Las dos cosas se pueden hacer también con los botones de la ficha con el menú abierto. Con VISE 0.9.8 o más reciente, la ruta y el recorrido tienen su propio trazado, dibujado como el de una misión: tu destino sigue siendo tuyo y los dos se muestran a la vez (`route_slot=0` en el `.ini`: como antes).
@@ -194,7 +193,7 @@ Tras un hallazgo puede tardar desde unos segundos hasta un minuto. Quédate cerc
 ## Problemas conocidos
 
 - **La pantalla se pone negra al abrir el mapa:** hay otra ventana delante del juego, como Discord o una notificación. Un clic o Alt+Tab devuelve el juego. No es culpa del mod.
-- **Una tecla hace dos cosas con [TrueKeys](https://github.com/FiveNine/truekeys):** los dos mods usan `N`, `C` y `Tab`. Elige otras teclas en los ajustes, por ejemplo `F9`, `K` y `J`.
+- **Una tecla hace dos cosas con [TrueKeys](https://github.com/FiveNine/truekeys):** los dos mods usan `N` y `C`. Elige otras teclas en los ajustes, por ejemplo `F9` y `K`.
 - **Linux (Proton):** desde la 1.26, el mapa y el menú deberían aparecer, pero aún no está confirmado. Las opiniones se recogen en el [issue 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8).
 - **No aparece nada:** busca `Initializing LeonidaNativeMap` en `mods\ViceHook.log` y comprueba el build del juego. El mod solo funciona con `1794606036`.
 
@@ -211,16 +210,19 @@ Con otro build, la visualización en el mapa, la sincronización y los iconos de
 
 ### Mods probados juntos
 
-Funcionaron con el mapa en la misma partida, sin errores en el registro de VISE (25 de diciembre de 2026, mapa 1.41). Haz clic en un nombre para abrir la página del mod.
+Funcionaron con el mapa en la misma partida, sin errores en el registro de VISE (27 de diciembre de 2026, mapa 1.46). Haz clic en un nombre para abrir la página del mod.
 
 | Mod | Versión probada | Para qué sirve |
 |---|---|---|
-| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.0.2 | Ejecuta el juego |
+| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.2 | Ejecuta el juego |
 | [VISE](https://github.com/letilav0/VISE) | 0.9.10 | Hace funcionar los demás mods |
 | [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | Menú de opciones y trucos |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | Casas, coches y negocios que se compran desde el teléfono |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | Primera persona con el mando |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | Logros dentro del juego |
+| [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | Spotify como emisora en la rueda de radio |
+
+VISE: quédate por ahora en la 0.9.10. Con la 1.0.1 tuvimos un tirón cada 2 o 3 segundos ([aviso 523](https://github.com/letilav0/VISE/issues/523)).
 
 [Ajustes para evitar conflictos (en inglés)](docs/MODS-COMPATIBLES.md#english)
 

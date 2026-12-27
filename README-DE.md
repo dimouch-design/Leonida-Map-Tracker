@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Stand: Version 1.44 · Spiel-Build <code>1794606036</code> · VODKA + ViceHook oder VISE · Mod von <b>Dimouch-Mod</b><br>
+  <sub>Stand: Version 1.47 · Spiel-Build <code>1794606036</code> · VODKA + ViceHook oder VISE · Mod von <b>Dimouch-Mod</b><br>
   Inoffizielle Weiterentwicklung von LeonidaInteractiveMap 1.0.0 (<a href="#lizenzen-und-dank">Dank</a>)</sub>
 </p>
 
@@ -35,7 +35,7 @@ Ein `.asi`-Plugin, das Sammelobjekte und interessante Orte **auf der Karte des S
   <br><sub>Das Menü in den vier Themes Neon, Arcade, Sticker und Glut, von der Mod außerhalb des Spiels gezeichnet.</sub>
 </p>
 
-- 🗺️ **Über 4.000 Markierungen** auf der Pausenkarte, mit Detailkarte, bedienbar mit Maus und Controller.
+- 🗺️ **Über 5.000 Markierungen** auf der Pausenkarte, mit Detailkarte, bedienbar mit Maus und Controller.
 - ✅ **Automatisches Abhaken:** Die Mod fragt das Spiel, was du gefunden hast. Bei vielen Objekten klappt das auch für Funde vor der Installation.
 - 💯 **Reiter „100%“:** Was das Spiel zählt, Zeile für Zeile, und was dir noch fehlt.
 - 🏙️ **Fortschritt nach Viertel:** 29 Viertel, wie weit jedes ist, und eine Tour zu dem, was dort noch fehlt.
@@ -78,7 +78,7 @@ Getestet ist die Mod mit ViceHook 0.10.0 und 0.3.3.
 <summary><b>Aktualisieren, prüfen, entfernen, VISE</b></summary>
 
 - **Mit VISE** (empfohlen): Kopiere dieselben Dateien in den Ordner `plugins` statt `mods`. Das Protokoll ist dann `vise.log` neben `vodka.exe`; die Zeilen der Mod beginnen mit `[ViceHook] [LeonidaMap]`. Getestet mit VISE 0.9.1.
-- **Prüfen, ob es läuft:** In `mods\ViceHook.log` steht eine Zeile `Initializing LeonidaNativeMap v1.44`.
+- **Prüfen, ob es läuft:** In `mods\ViceHook.log` steht eine Zeile `Initializing LeonidaNativeMap v1.47`.
 - **Aktualisieren:** Beende das Spiel und ersetze `LeonidaNativeMap.asi` sowie die Ordner `data` und `icons`. Behalte `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` und `learned_items.txt`. Darin stecken deine Einstellungen, Filter, Vorlagen, dein Fortschritt und die gelernten Zuordnungen.
 - **Nur eine Karten-Mod auf einmal:** Entferne `LeonidaMap.asi` (die ursprüngliche Ausgabe) und ältere Kopien dieser Mod unter anderem Namen. Sie würden sonst mitgeladen.
 - **Dein Fortschritt** liegt in `LeonidaMap\progress.json`, daneben eine Sicherung (`progress.json.bak`). Um bei null zu beginnen, beende das Spiel und lösche beide.
@@ -94,7 +94,7 @@ Getestet ist die Mod mit ViceHook 0.10.0 und 0.3.3.
 |---|---|
 | Menü und Meldungen | vollständig |
 | MapGenie | alle Kategorien und Beschreibungen. Titel, die Eigennamen sind, bleiben unverändert |
-| Gamersky | alle Kategorien, dazu die 204 Zufallsereignisse und 83 Easter Eggs. Die übrigen Texte bleiben chinesisch |
+| Ergänzungen von Gamersky | alle Kategorien, dazu die 204 Zufallsereignisse und 83 Easter Eggs. Die übrigen auf Englisch |
 
 Einen Fehler in der Übersetzung gefunden? Eröffne gern ein [Issue](https://github.com/dimouch-design/Leonida-Map-Tracker/issues) oder einen Pull Request. Wie Übersetzungen aufgebaut sind, steht in [TRADUIRE.md](TRADUIRE.md#translating-leonida-map-tracker).
 
@@ -109,7 +109,6 @@ Einen Fehler in der Übersetzung gefunden? Eröffne gern ein [Issue](https://git
 | `U` | Route: im Spiel zum nächsten fehlenden Objekt deiner Filter, auf der Karte zum Punkt unter dem Mauszeiger (nochmal: löschen). Nach jedem Fund geht es zum nächsten |
 | `Umschalt` + `U` | Tour: die 10 nächsten Objekte (im Spiel aus deinen Filtern, auf der Karte aus der Kategorie des Punkts), ein Halt nach dem anderen |
 | R3 + ↓ (Controller) | Im Spiel: das Controller-Menü öffnen oder schließen |
-| `Tab` | Quelle wechseln (MapGenie, Gamersky, beide) |
 | `[` / `]` | Abgleich mit der Karte um 5 ms verschieben. Im Spiel gilt das für die Minimap, wenn sie Mod-Symbole zeigt |
 
 **Taste ändern:** Öffne im Menü die Einstellungen, klick im Abschnitt „Tasten“ auf die Zeile und drücke die neue Taste. Mit der Rücktaste entfernst du die Belegung.
@@ -127,7 +126,7 @@ Laufen die Symbole beim Verschieben der Karte voraus oder hinterher? Dann probie
 </p>
 
 - **Einrichtung beim ersten Öffnen der Karte:** Sprache, Markierungen, erster Filter, Minimap, Ton. Du kannst sie in den Einstellungen erneut öffnen.
-- **Auf der Pausenkarte:** über 4.000 Markierungen von MapGenie, dazu die von Gamersky. Sie sitzen auch im Ultrawide-Format richtig. Beim Überfahren erscheint eine Detailkarte mit Titel, Ort, Entfernung und Status, **mit der Maus oder dem Auswahlkreis des Controllers**. Mit dem Controller: **Y/△ halten**, um das Objekt der Detailkarte als gefunden zu markieren, **X/□ halten**, um dorthin zu teleportieren (abseits der Symbole des Spiels setzt X auch eine Markierung des Spiels; kurz X drücken entfernt sie).
+- **Auf der Pausenkarte:** über 5.000 Markierungen: die von MapGenie, ergänzt um die 645, die nur Gamersky hat (Zufallsereignisse, Easter Eggs, Missionen…). Die ergänzten sind anfangs ausgeblendet. Sie sitzen auch im Ultrawide-Format richtig. Beim Überfahren erscheint eine Detailkarte mit Titel, Ort, Entfernung und Status, **mit der Maus oder dem Auswahlkreis des Controllers**. Mit dem Controller: **Y/△ halten**, um das Objekt der Detailkarte als gefunden zu markieren, **X/□ halten**, um dorthin zu teleportieren (abseits der Symbole des Spiels setzt X auch eine Markierung des Spiels; kurz X drücken entfernt sie).
 - **Filter und Vorlagen:** Filter bleiben bis zur nächsten Sitzung erhalten. Bis zu acht eigene Zusammenstellungen speicherst du unter einem Namen.
 - **Aufzeichnungen (standardmäßig aus):** Ist die Einstellung „Aufzeichnungen (Foto und Position der Funde)“ an, behält die Mod bei jedem aufgehobenen Objekt ein paar Bilder des Spiels und deine Position. Die Karte des Objekts zeigt sie danach, und die Markierung rückt dorthin, wo das Objekt wirklich lag. Alles bleibt auf deinem PC (`LeonidaMap\releves`), nichts wird gesendet. Bilder nur unter Windows 11. Mit „Notiz bearbeiten“ schreibst du deine eigene Notiz.
 - **Route und Tour:** `U` setzt das Ziel des Spiels samt GPS-Route auf das nächste fehlende Objekt deiner Filter (auf der Karte: auf den Punkt unter dem Mauszeiger). Ist es gefunden, springt das Ziel zum nächsten seiner Kategorie. `Umschalt` + `U` startet eine Tour durch die 10 nächsten Objekte (5 bis 20); das Ziel rückt von selbst weiter, wenn das Objekt gefunden ist oder du nah dran warst und weitergehst. Beides geht auch über die Knöpfe der Detailkarte bei offenem Menü. Mit VISE 0.9.8 oder neuer bekommen Route und Tour eine eigene Route, gezeichnet wie die einer Mission: dein Ziel bleibt deins, und beide werden nebeneinander angezeigt (`route_slot=0` in der `.ini`: wie bisher).
@@ -194,7 +193,7 @@ Nach einem Fund kann es ein paar Sekunden bis eine Minute dauern. Bleib so lange
 ## Bekannte Probleme
 
 - **Der Bildschirm wird beim Öffnen der Karte schwarz:** Ein anderes Fenster liegt vor dem Spiel, etwa Discord oder eine Benachrichtigung. Ein Klick oder Alt+Tab holt das Spiel zurück. Das liegt nicht an der Mod.
-- **Eine Taste tut zwei Dinge mit [TrueKeys](https://github.com/FiveNine/truekeys):** Beide Mods benutzen `N`, `C` und `Tab`. Nimm in den Einstellungen andere Tasten, zum Beispiel `F9`, `K` und `J`.
+- **Eine Taste tut zwei Dinge mit [TrueKeys](https://github.com/FiveNine/truekeys):** Beide Mods benutzen `N` und `C`. Nimm in den Einstellungen andere Tasten, zum Beispiel `F9` und `K`.
 - **Linux (Proton):** Seit 1.26 sollten Karte und Menü erscheinen, bestätigt ist das noch nicht. Rückmeldungen sammelt das [Issue 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8).
 - **Es erscheint gar nichts:** Such in `mods\ViceHook.log` nach `Initializing LeonidaNativeMap` und prüfe den Spiel-Build. Die Mod läuft nur mit `1794606036`.
 
@@ -211,16 +210,19 @@ Mit einem anderen Build schalten sich Kartenanzeige, Abgleich und Minimap-Symbol
 
 ### Zusammen getestete Mods
 
-Sie liefen mit der Karte in derselben Spielsitzung, ohne Fehler im Protokoll von VISE (25. Dezember 2026, Karte 1.41). Ein Klick auf den Namen öffnet die Seite der Mod.
+Sie liefen mit der Karte in derselben Spielsitzung, ohne Fehler im Protokoll von VISE (27. Dezember 2026, Karte 1.46). Ein Klick auf den Namen öffnet die Seite der Mod.
 
 | Mod | Getestete Version | Wozu sie dient |
 |---|---|---|
-| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.0.2 | Startet das Spiel |
+| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.2 | Startet das Spiel |
 | [VISE](https://github.com/letilav0/VISE) | 0.9.10 | Lässt die anderen Mods laufen |
 | [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | Options- und Trainer-Menü |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | Häuser, Autos und Geschäfte über das Handy kaufen |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | Egoperspektive mit dem Controller |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | Erfolge im Spiel |
+| [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | Spotify als Sender im Radio-Rad |
+
+VISE: vorerst bei 0.9.10 bleiben. Mit 1.0.1 hatten wir alle 2 bis 3 Sekunden einen Ruckler ([Meldung 523](https://github.com/letilav0/VISE/issues/523)).
 
 [Einstellungen, die Konflikte vermeiden (Englisch)](docs/MODS-COMPATIBLES.md#english)
 

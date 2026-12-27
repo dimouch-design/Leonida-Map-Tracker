@@ -2,6 +2,25 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.47 — 27 décembre 2026
+
+- **MapGenie a maintenant ce que seul Gamersky avait** : 645 marqueurs de plus, décochés par défaut. Nouveaux groupes « Événements et secrets » (204 événements aléatoires, 83 easter eggs…), « Missions » et « Suppléments » (lieux réels, notes de joueurs, trouvailles non vérifiées) ; zones de chasse et animaux uniques dans « Activités ».
+- **Une seule carte, plus de source à choisir** : les boutons « Gamersky / MapGenie / Fusionnées » et la touche `Tab` disparaissent du menu, sauf en chinois. `Tab` peut servir à une autre action. En chinois, rien ne change.
+- **Ce que vous avez fait avec Gamersky passe chez MapGenie**, au premier lancement et dans toutes les langues sauf le chinois : objets trouvés, notes, places, photos, filtres et préréglages. Les fichiers d'avant sont copiés dans `backups\before-1.47-<date>`. Rien n'est effacé : ce qui n'a pas d'équivalent est gardé tel quel. Si vous n'utilisiez que MapGenie, vos filtres ne changent pas.
+- **Guides sous les fiches MapGenie** : banques, bijouteries, prêteurs, laboratoires, opérations des gangs, garages… 195 fiches montrent aussi la marche à suivre de Gamersky, en français et en anglais.
+- **Fiches lisibles en entier** : la fiche d'un marqueur grandit avec son texte, puis s'élargit. Au survol, la fin des longs guides était coupée, sans moyen de la lire. Si elle recouvre le marqueur visé, elle passe de l'autre côté de l'écran.
+- **Textes de Gamersky** : des remarques déplacées sur le physique ou la couleur de peau, venues du site d'origine, sont retirées des fiches en français et en anglais.
+
+## 1.46 — 27 décembre 2026
+
+- **Source Gamersky : les fiches des marqueurs ne sont plus en chinois.** 3 856 des 4 652 marqueurs décrivent un objet que MapGenie a aussi : ils montrent maintenant sa fiche, dans la langue du mod. Les textes propres à Gamersky (événements aléatoires, easter eggs, guides de braquage, opérations des gangs, lieux réels…) sont traduits en anglais et en français ; les autres langues montrent la fiche MapGenie, sinon l'anglais. En chinois, rien ne change.
+- **Recherche rapide avec Gamersky** : les boutons (cartes, flamants, armes, planques, véhicules) étaient en chinois en anglais, en allemand et en russe, et écrivaient du chinois dans le champ de recherche dans toutes les langues. La recherche regarde aussi le nom des groupes, comme « Cartes à collectionner ».
+- **Fiches en anglais et en allemand : plus de `**` ni de `||` autour des mots.** Ces marques de mise en forme de MapGenie s'affichaient telles quelles.
+
+## 1.45 — 27 décembre 2026
+
+- **Source Gamersky : les groupes et catégories ne sont plus en chinois** (#32). Les 11 groupes et 109 catégories sont traduits en anglais, français, espagnol, italien, polonais, portugais du Brésil et russe, avec les mêmes noms que pour MapGenie quand ils existent ; l'allemand les avait déjà. Les titres et descriptions des marqueurs Gamersky restent en chinois.
+
 ## 1.44 — 26 décembre 2026
 
 - **PengVIn : les icônes du mod s'affichent vraiment sur les repères du jeu, avec VISE** (#28). Le mod joignait VISE, mais ne savait pas lire ses propres images d'icônes sous PengVIn. Essayé en jeu par [ixanza](https://github.com/ixanza). Rien ne change sous Windows.

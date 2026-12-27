@@ -146,6 +146,18 @@ def check(data_dir):
             known_ids = {str(m["id"]) for m in dataset.get("markers", [])}
         except (OSError, ValueError) as error:
             findings.append(("ERROR", str(data_dir / "mapgenie.json"), f"cannot read the marker data: {error}"))
+    links = data_dir / "gamersky_links.txt"
+    if links.exists() and known_ids is not None and gamersky_ids is not None:
+        seen = set()
+        for number, line in enumerate(links.read_text(encoding="utf-8-sig").splitlines(), 1):
+            fields = line.split()
+            if not fields or line.startswith("#"):
+                continue
+            if len(fields) != 2 or fields[0] not in gamersky_ids or fields[1] not in known_ids:
+                findings.append(("ERROR", str(links), f"line {number}: must be a Gamersky id and a MapGenie id"))
+            elif fields[0] in seen:
+                findings.append(("ERROR", str(links), f"line {number}: {fields[0]} is there twice"))
+            seen.add(fields[0])
     for path in marker_files:
         try:
             data = json.loads(path.read_text(encoding="utf-8-sig"))

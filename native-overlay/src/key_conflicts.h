@@ -26,7 +26,7 @@ inline std::string keysSharedWithTrueKeys(const Config& cfg) {
         {cfg.overlayToggleKey, cfg.overlayToggleKeyName, false},
         {cfg.quickCollectKey, cfg.quickCollectKeyName, true},
         {cfg.quickTeleportKey, cfg.quickTeleportKeyName, true},
-        {cfg.quickSourceKey, cfg.quickSourceKeyName, true},
+        {cfg.sourceChoice() ? cfg.quickSourceKey : 0, cfg.quickSourceKeyName, true},
     };
     std::string out;
     for (const auto& key : keys) {

@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>版本 1.44 · 游戏版本 <code>1794606036</code> · VODKA + ViceHook 或 VISE · 模组作者 <b>Dimouch-Mod</b><br>
+  <sub>版本 1.47 · 游戏版本 <code>1794606036</code> · VODKA + ViceHook 或 VISE · 模组作者 <b>Dimouch-Mod</b><br>
   LeonidaInteractiveMap 1.0.0 的非官方衍生版本（<a href="#许可与致谢">致谢</a>）</sub>
 </p>
 
@@ -35,7 +35,7 @@
   <br><sub>菜单的四种主题：霓虹（Neon）、像素（Arcade）、贴纸（Stickers）和余烬（Ember），由模组在游戏外绘制。</sub>
 </p>
 
-- 🗺️ **超过 4,000 个点位**显示在暂停地图上，每个都有攻略卡，可用鼠标或手柄操作。
+- 🗺️ **超过 5,000 个点位**显示在暂停地图上，每个都有攻略卡，可用鼠标或手柄操作。
 - ✅ **自动勾选**：模组会询问游戏你找到了什么。很多物品连安装模组之前找到的也能勾上。
 - 💯 **“100%”页**：游戏统计的内容，一行一行列出，还有你还差什么。
 - 🏙️ **按区域查看进度**：29 个区域，各自的完成百分比，以及该区域剩余物品的巡游路线。
@@ -78,7 +78,7 @@
 <summary><b>更新、检查、卸载、VISE</b></summary>
 
 - **使用 VISE**（推荐）：把同样的文件复制到 `plugins` 文件夹，而不是 `mods`。日志文件是 `vodka.exe` 旁边的 `vise.log`；模组的日志行以 `[ViceHook] [LeonidaMap]` 开头。已用 VISE 0.9.1 测试。
-- **检查是否在运行**：`mods\ViceHook.log` 中有一行 `Initializing LeonidaNativeMap v1.44`。
+- **检查是否在运行**：`mods\ViceHook.log` 中有一行 `Initializing LeonidaNativeMap v1.47`。
 - **更新**：关闭游戏，替换 `LeonidaNativeMap.asi` 以及 `data` 和 `icons` 文件夹。保留 `LeonidaNativeMap.ini`、`filters.txt`、`presets.txt`、`progress.json` 和 `learned_items.txt`。里面保存着你的设置、筛选、预设、进度和已学到的对应关系。
 - **一次只用一个地图模组**：删除 `LeonidaMap.asi`（原版）以及本模组用其他名字保存的旧副本。否则它们也会一起被载入。
 - **你的进度**保存在 `LeonidaMap\progress.json`，旁边还有一份备份（`progress.json.bak`）。想从零开始，就关闭游戏并删除这两个文件。
@@ -127,7 +127,7 @@
 </p>
 
 - **第一次打开地图时的设置向导**：语言、点位、第一个筛选、小地图、提示音。可以在设置中再次打开。
-- **在暂停地图上**：超过 4,000 个来自 MapGenie 的点位，另外还有游民星空的点位。在超宽屏下位置也是正确的。**用鼠标或手柄的选择圈**悬停时，会出现攻略卡，显示标题、地点、距离和状态。使用手柄时：**按住 Y/△** 把攻略卡上的物品标记为已找到，**按住 X/□** 传送过去（不在游戏图标上时，X 还会放置一个游戏标记；短按 X 将其移除）。
+- **在暂停地图上**：MapGenie 数据源超过 5,000 个点位（包括 645 个原本只有游民星空才有的点位，默认隐藏），也可以选择游民星空数据源。在超宽屏下位置也是正确的。**用鼠标或手柄的选择圈**悬停时，会出现攻略卡，显示标题、地点、距离和状态。使用手柄时：**按住 Y/△** 把攻略卡上的物品标记为已找到，**按住 X/□** 传送过去（不在游戏图标上时，X 还会放置一个游戏标记；短按 X 将其移除）。
 - **筛选和预设**：筛选会保留到下次游戏。最多可以用名字保存八个自己的组合。
 - **记录（默认关闭）**：打开“记录（拾取物品的照片和位置）”设置后，每拾取一件物品，模组都会保存几张游戏画面和你的位置。之后卡片会显示这些图片，标记也会移到物品真正所在的地方。所有内容只留在你的电脑上（`LeonidaMap\releves`），不会发送任何东西。图片需要 Windows 11。“编辑备注”可以写下你自己的备注。
 - **导航和巡游**：`U` 把游戏的目标点和 GPS 路线设到你筛选中最近的未收集物品（在地图上：设到鼠标指针下的点位）。找到之后，目标会跳到同一分类的下一个。`Shift` + `U` 开始巡游最近的 10 个物品（5 到 20 个）；当物品被找到，或者你已经走近又离开时，目标会自动前往下一站。菜单打开时，也可以用攻略卡上的按钮完成这两项操作。使用 VISE 0.9.8 或更新版本时，导航和巡游有自己的路线，画法和任务路线一样：你的目标点仍然归你，两条路线同时显示（`.ini` 中 `route_slot=0`：和以前一样）。
@@ -211,16 +211,19 @@
 
 ### 一起测试过的模组
 
-它们与地图在同一次游戏中一起运行，VISE 日志中没有错误（2026 年 12 月 25 日，地图 1.41）。点击名称即可打开模组页面。
+它们与地图在同一次游戏中一起运行，VISE 日志中没有错误（2026 年 12 月 27 日，地图 1.46）。点击名称即可打开模组页面。
 
 | 模组 | 测试版本 | 用途 |
 |---|---|---|
-| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.0.2 | 运行游戏 |
+| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.2 | 运行游戏 |
 | [VISE](https://github.com/letilav0/VISE) | 0.9.10 | 让其他模组运行 |
 | [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | 选项与修改器菜单 |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | 用手机购买房屋、汽车和商铺 |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | 用手柄切换第一人称视角 |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | 游戏内成就 |
+| [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | 在电台轮盘中加入 Spotify 电台 |
+
+VISE：目前请使用 0.9.10。使用 1.0.1 时，我们每 2 到 3 秒就会卡顿一次（[问题 523](https://github.com/letilav0/VISE/issues/523)）。
 
 [避免冲突的设置（英文）](docs/MODS-COMPATIBLES.md#english)
 

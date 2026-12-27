@@ -1,5 +1,6 @@
 #include "overlay_window.h"
 #include "blip_text.h"
+#include "gamersky_fold.h"
 #include "reshade.h"
 #include "game_build.h"
 #include "collect_notice.h"
@@ -544,6 +545,7 @@ void OverlayWindow::threadMain() {
 
     m_state.data.loadAll(m_state.baseDir);
     m_state.data.applyMarkerLanguage(m_state.baseDir / "data", m_state.cfg.uiLanguage);
+    foldGamersky(m_state.data, m_state.cfg, m_state.iniPath, ProgressStore::now());
     GameItemMap gameItems;
     const bool hasGameItems = gameItems.load(m_state.baseDir / "data" / "game_items.txt");
     if (m_bridge) m_bridge->gameSyncEnabled.store(m_state.cfg.gameSync, std::memory_order_relaxed);

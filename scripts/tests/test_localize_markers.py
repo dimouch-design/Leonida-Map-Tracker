@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from bpe_tokenizer import BpeTokenizer  # noqa: E402
 from localize_markers import localized_title, loops  # noqa: E402
 from marker_labels import LANGUAGES  # noqa: E402
+from split_marker_texts import write_markers_file  # noqa: E402
 
 
 class LocalizeMarkersTest(unittest.TestCase):
@@ -26,6 +27,17 @@ class LocalizeMarkersTest(unittest.TestCase):
             self.assertEqual(set(tables["HEADINGS"]), set(LANGUAGES["es"]["HEADINGS"]), code)
             self.assertEqual(set(tables["LABELS"]), set(LANGUAGES["es"]["LABELS"]), code)
             self.assertIn("{a}", tables["ROUTE"])
+
+    def test_rewriting_keeps_the_gamersky_part(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "markers.xx.json"
+            write_markers_file(path, "xx", {}, {}, {}, {"groups": {"重要": "Key"}})
+            write_markers_file(path, "xx", {"Style": "Stil"}, {}, {})
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(data["groups"], {"Style": "Stil"})
+            self.assertEqual(data["gamersky"], {"groups": {"重要": "Key"}})
 
     def test_loops(self):
         self.assertTrue(loops("Tipo: Van Van Van Van"))

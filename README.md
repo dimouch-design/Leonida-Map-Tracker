@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <sub>Version 1.44 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook ou/or VISE · par / by <b>Dimouch-Mod</b><br>
+  <sub>Version 1.47 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook ou/or VISE · par / by <b>Dimouch-Mod</b><br>
   Version dérivée, non officielle, de LeonidaInteractiveMap 1.0.0 (<a href="#licences-and-credits">crédits</a>) · <i>Unofficial derivative, not maintained by the original authors</i></sub>
 </p>
 
@@ -39,7 +39,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
   <br><sub>La carte du jeu en 1.33 (thème Stickers, sous VISE) : la recherche du menu, la fiche d'un objet avec ses boutons Itinéraire et Tournée, et le suivi de collecte.</sub>
 </p>
 
-- 🗺️ **Plus de 4 000 marqueurs** sur la carte de pause, avec une fiche expliquée en français, à la souris comme à la manette.
+- 🗺️ **Plus de 5 000 marqueurs** sur la carte de pause, avec une fiche expliquée en français, à la souris comme à la manette.
 - ✅ **Coche automatique** : le mod demande au jeu ce que vous avez trouvé, y compris avant de l'installer pour beaucoup d'objets.
 - 💯 **Onglet 100 %** : ce que le jeu compte, ligne par ligne, et ce qu'il vous reste à faire.
 - 🏙️ **Progression par quartier** : 29 quartiers, leur pourcentage, et une tournée de ce qui manque dans chacun.
@@ -85,7 +85,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 <summary><b>Mise à jour, vérification, désinstallation, VISE</b></summary>
 
 - **Avec VISE** (conseillé) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Le journal est alors `vise.log`, à côté de `vodka.exe`, où les lignes du mod commencent par `[ViceHook] [LeonidaMap]`. Testé avec VISE 0.9.1.
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.44`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.47`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et les dossiers `data` et `icons` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer. Même chose pour une ancienne copie du mod gardée sous un autre nom en `.asi` : elle serait lancée aussi.
 - **Votre progression** est dans `LeonidaMap\progress.json`, avec une copie de secours à côté (`progress.json.bak`). Pour repartir de zéro, supprimer les deux, jeu fermé. Le dossier `LeonidaMap\backups` garde en plus une copie par jour de jeu (les cinq dernières) : pour revenir à l'une d'elles, **Réglages > Synchronisation avec le jeu > Restaurer ma progression** (deux clics sur la copie). La progression remplacée reste dans cette liste. À la main, jeu fermé : copier la copie à la place de `progress.json`.
@@ -105,7 +105,6 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 | `U` | Itinéraire : en jeu, vers l'objet non trouvé le plus proche de vos filtres ; sur la carte, vers le point survolé (à nouveau : l'efface). Le suivant est choisi tout seul après chaque trouvaille |
 | `Maj` + `U` | Tournée : les 10 objets les plus proches (de vos filtres en jeu, de la catégorie du point survolé sur la carte), un arrêt après l'autre |
 | R3 + ↓ (manette) | En jeu : ouvrir ou fermer le menu à la manette |
-| `Tab` | Changer de source (MapGenie, Gamersky, les deux) |
 | `[` / `]` | Ajuster le délai de synchronisation de la carte (±5 ms) ; en jeu, avec Ctrl, celui de la mini-carte quand elle montre les icônes du mod. Ce sont les deux touches à droite de P : `^` et `$` sur un clavier AZERTY, `è` et `¨` sur un clavier suisse |
 
 **Pour changer une touche** : menu, onglet Réglages, section Touches, cliquez sur la ligne puis appuyez sur la nouvelle touche (Retour arrière : aucune touche).
@@ -115,7 +114,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 #### 🗺️ Sur la grande carte
 - **Des icônes dessinées pour le mod**, une par famille d'objets, en **quatre thèmes** : Néon, Arcade, Stickers et Braise. Le menu, les fiches et le suivi de collecte prennent le même style. Le thème se change d'un clic, en haut des réglages.
 - **Icônes au choix**, séparément du thème : réglage « Icônes » : celles du thème, « Style jeu » (comme les lieux du jeu), « Pastilles » (rondes, en couleur) ou « Sombres ».
-- **Plus de 4 000 marqueurs MapGenie** (et ceux de Gamersky, dont ses 106 coffres jaunes, ajoutés aussi à MapGenie) posés au bon endroit sur la carte du jeu, y compris sur écran ultralarge, sans clignotement pendant les déplacements.
+- **Plus de 5 000 marqueurs** : ceux de MapGenie, complétés par ce que seul Gamersky avait (645 marqueurs : événements aléatoires, easter eggs, missions… décochés au départ, et 106 coffres jaunes). Tous sont posés au bon endroit sur la carte du jeu, y compris sur écran ultralarge, sans clignotement pendant les déplacements.
 - **Fiche détaillée** au survol d'une icône : titre, emplacement expliqué en français (3 155 descriptions traduites), distance, et si l'objet est déjà collecté.
 - **À la souris comme à la manette** : la fiche s'ouvre aussi quand le sélecteur de la manette passe sur une icône ; **maintenir Y/△** la marque trouvée, **maintenir X/□** y téléporte (loin des icônes du jeu, X pose aussi un repère du jeu : un appui court sur X le retire).
 - **Guide de configuration** à la première ouverture de la carte : langue, marqueurs, premier filtre, mini-carte, son… Il se rouvre depuis les réglages.
@@ -324,7 +323,7 @@ Les icônes de la mini-carte se changent dans `LeonidaMap\data\minimap_icons.txt
 
 - **L'écran devient noir quand j'ouvre la carte** : une autre fenêtre (Discord, une notification…) est passée devant le jeu. Un clic ou Alt+Tab le fait revenir ; fermer Discord pendant la partie règle le problème. Ce n'est pas le mod.
 - **Un objet ramassé ne se coche pas** : vérifiez sa famille dans le tableau ci-dessus. Pour un magazine, un livre ou une BD, l'emplacement est peut-être un autre exemplaire d'un titre déjà trouvé.
-- **Une touche fait deux choses à la fois avec [TrueKeys](https://github.com/FiveNine/truekeys)** : `N`, `C` et `Tab` servent aux deux mods, et le mod vous le rappelle une fois. Choisissez d'autres touches dans le menu, onglet Réglages (par exemple `F9`, `K` et `J`).
+- **Une touche fait deux choses à la fois avec [TrueKeys](https://github.com/FiveNine/truekeys)** : `N` et `C` servent aux deux mods, et le mod vous le rappelle une fois. Choisissez d'autres touches dans le menu, onglet Réglages (par exemple `F9` et `K`).
 - **Sous Linux (Proton)** : depuis la 1.26, la carte et le menu du mod devraient s'afficher. Il y manque une partie de Windows (DirectComposition), et le mod passe alors tout seul par une copie de son image, comme ViceHook. Pas encore confirmé sous Linux : dites-nous si ça marche ([signalement 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8)). Le suivi de la progression et les repères de la mini-carte (`minimap_blips=10` dans `LeonidaMap\LeonidaNativeMap.ini`, jeu fermé) y marchent déjà.
 - **Rien ne s'affiche** : vérifiez la ligne `Initializing LeonidaNativeMap` dans `mods\ViceHook.log` et le build du jeu (`1794606036` uniquement).
 - **Sous PengVIn (Linux natif)** : une version expérimentale du mod pour PengVIn se compile depuis les mêmes sources (`native-overlay/leonida-map-tracker/build.sh`). Copiez `native-overlay/leonida-map-tracker/dist/leonida-map-tracker` dans le dossier des mods de PengVIn et activez le mod dans l'onglet **Mods** du lanceur ; son dossier `LeonidaMap` (réglages, progression) est alors `.pengvin/data/leonida-map-tracker/LeonidaMap` dans ce dossier. Elle marche en jeu chez des joueurs ; nous ne la testons nous-mêmes que sans le jeu : dites-nous si quelque chose ne va pas. Voir [native-overlay/leonida-map-tracker/README.md](native-overlay/leonida-map-tracker/README.md).
@@ -342,16 +341,19 @@ Sur un autre build, l'affichage sur la carte, la synchronisation et les repères
 
 #### Mods testés ensemble
 
-Ils ont tourné avec la carte dans la même partie, sans erreur dans le journal de VISE (25 décembre 2026, carte 1.41). Cliquez sur un nom pour ouvrir la page du mod.
+Ils ont tourné avec la carte dans la même partie, sans erreur dans le journal de VISE (27 décembre 2026, carte 1.46). Cliquez sur un nom pour ouvrir la page du mod.
 
 | Mod | Version testée | À quoi il sert |
 |---|---|---|
-| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.0.2 | Lance le jeu |
+| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.2 | Lance le jeu |
 | [VISE](https://github.com/letilav0/VISE) | 0.9.10 | Fait fonctionner les autres mods |
 | [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | Menu d'options et de triche |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | Maisons, voitures et commerces à acheter depuis le téléphone |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | Première personne à la manette |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | Succès affichés en jeu |
+| [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | Spotify comme station sur la roue des radios |
+
+VISE : restez en 0.9.10 pour l'instant. Avec la 1.0.1, nous avons eu une saccade toutes les 2 à 3 secondes ([signalement 523](https://github.com/letilav0/VISE/issues/523)).
 
 [Réglages à respecter pour éviter les conflits](docs/MODS-COMPATIBLES.md#français)
 
@@ -378,7 +380,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
   <br><sub>The game's map in 1.33 (Stickers theme, under VISE): the menu's search, an item's card with its Route and Tour buttons, and the collection tracker (interface in French here, also in English).</sub>
 </p>
 
-- 🗺️ **4,000+ markers** on the pause map, each with a detailed card, with the mouse or the controller.
+- 🗺️ **5,000+ markers** on the pause map, each with a detailed card, with the mouse or the controller.
 - ✅ **Automatic ticking**: the mod asks the game what you have found, for many items even before you installed it.
 - 💯 **100% tab**: what the game counts, line by line, and what you have left to do.
 - 📍 **Minimap**: the nearest missing items, shown with the game's own blips or the mod's icons (turn it on in the menu).
@@ -416,7 +418,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 <summary><b>Updating, checking, uninstalling, VISE</b></summary>
 
 - **With VISE** (recommended): copy the same items into the `plugins` folder instead of `mods`. The log is then `vise.log`, beside `vodka.exe`, where the mod's lines start with `[ViceHook] [LeonidaMap]`. Tested with VISE 0.9.1.
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.44`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.47`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` and `icons` folders (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present, and any older copy of this mod kept under another `.asi` name: it would be loaded too.
 - **Your progress** is in `LeonidaMap\progress.json`, with a backup beside it (`progress.json.bak`). To start again from zero, delete both with the game closed. The `LeonidaMap\backups` folder also keeps one copy per day played (the last five): to go back to one, **Settings > Game Sync > Restore My Progress** (two clicks on the copy). The progress it replaces stays in that list. By hand, with the game closed: copy it over `progress.json`.
@@ -436,7 +438,6 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 | `U` | Route: while playing, to the nearest item left in your filters; on the map, to the hovered point (again: clears it). The next one is picked after each find |
 | `Shift` + `U` | Tour: the 10 nearest items (of your filters while playing, of the hovered point's category on the map), one stop after another |
 | R3 + ↓ (controller) | While playing: open or close the controller menu |
-| `Tab` | Switch source (MapGenie, Gamersky, both) |
 | `[` / `]` | Map sync delay (±5 ms); while playing, with Ctrl, the minimap's when it shows the mod's icons. They are the two keys to the right of P, whatever the keyboard calls them |
 
 **To change a key**: menu, Settings tab, Keys section, click the line, then press the new key (Backspace: no key).
@@ -448,7 +449,7 @@ If the icons lag behind or run ahead while the map moves, try **Automatic Sync D
 - **Icons drawn for the mod**, one per family of items, in **four themes**: Neon, Arcade, Stickers and Ember. The menu, the cards and the collection tracker take the same look. Change the theme with one click, at the top of the settings.
 - **Pick the icons apart from the theme**: the "Icons" setting has the theme's own, "As the game" (like the places of the game), "Dots" (round, in full colour) or "Dark".
 - **Setup guide** the first time you open the map: language, markers, your first filter, minimap, sound… It can be opened again from the settings.
-- **On the pause map**: 4,000+ MapGenie markers (plus Gamersky's, whose 106 yellow boxes are added to MapGenie too) at the right place, ultrawide included, no flicker while panning. A detailed card on hover (title, location, distance, collected or not), **with the mouse or the controller's map selector**. With the controller, **hold Y/△** on the card's item to mark it found, **hold X/□** to teleport there (away from the game's icons, X also adds a game marker: a short press on X removes it). Menu (`N`) with filters (**kept from one session to the next**), **your own filter presets** (up to 8 named selections, one click to switch), search and settings; teleport (`G`) and manual marking (`C`).
+- **On the pause map**: 5,000+ markers at the right place, ultrawide included, no flicker while panning: MapGenie's, completed with what only Gamersky had (645 markers: random events, easter eggs, missions… hidden at first, and 106 yellow boxes). A detailed card on hover (title, location, distance, collected or not), **with the mouse or the controller's map selector**. With the controller, **hold Y/△** on the card's item to mark it found, **hold X/□** to teleport there (away from the game's icons, X also adds a game marker: a short press on X removes it). Menu (`N`) with filters (**kept from one session to the next**), **your own filter presets** (up to 8 named selections, one click to switch), search and settings; teleport (`G`) and manual marking (`C`).
 <p align="center">
   <img src="docs/images/themes.webp" alt="The mod's menu in its four themes: Neon, Arcade, Stickers and Ember" width="100%">
   <br><sub>The menu in its four themes: Neon, Arcade, Stickers and Ember (drawn by the mod outside the game).</sub>
@@ -531,7 +532,7 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 ### Known issues
 
 - **The screen turns black when opening the map**: another window (Discord, a notification…) came in front of the game. Click or Alt+Tab brings it back; closing Discord while playing fixes it. Not caused by the mod.
-- **One key does two things with [TrueKeys](https://github.com/FiveNine/truekeys)**: `N`, `C` and `Tab` are used by both mods, and the mod tells you once. Pick other keys in the menu, Settings tab (for example `F9`, `K` and `J`).
+- **One key does two things with [TrueKeys](https://github.com/FiveNine/truekeys)**: `N` and `C` are used by both mods, and the mod tells you once. Pick other keys in the menu, Settings tab (for example `F9` and `K`).
 - **On Linux (Proton)**: since 1.26 the mod's map and menu should show. A part of Windows (DirectComposition) is missing there, so the mod copies its picture to a plain window instead, as ViceHook does. Not confirmed on Linux yet: tell us whether it works ([issue 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8)). Progress tracking and the minimap blips (`minimap_blips=10` in `LeonidaMap\LeonidaNativeMap.ini`, with the game closed) already work there.
 - **Nothing shows up**: check for the `Initializing LeonidaNativeMap` line in `mods\ViceHook.log` and the game build (`1794606036` only).
 - **On PengVIn (native Linux)**: an experimental build of the mod for PengVIn is made from the same sources (`native-overlay/leonida-map-tracker/build.sh`). Copy `native-overlay/leonida-map-tracker/dist/leonida-map-tracker` into PengVIn's mods folder and turn the mod on in the launcher's **Mods** tab; its `LeonidaMap` folder (settings, progress) is then `.pengvin/data/leonida-map-tracker/LeonidaMap` in that folder. It works in the game for players who tried it; we only test it without the game ourselves: tell us if something goes wrong. See [native-overlay/leonida-map-tracker/README.md](native-overlay/leonida-map-tracker/README.md).
@@ -549,16 +550,19 @@ On another build, the map display, the game sync and the blips switch themselves
 
 #### Mods tested together
 
-They ran with the map in the same game session, with no error in VISE's log (25 December 2026, map 1.41). Click a name to open the mod's page.
+They ran with the map in the same game session, with no error in VISE's log (27 December 2026, map 1.46). Click a name to open the mod's page.
 
 | Mod | Tested version | What it does |
 |---|---|---|
-| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.0.2 | Runs the game |
+| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.2 | Runs the game |
 | [VISE](https://github.com/letilav0/VISE) | 0.9.10 | Runs the other mods |
 | [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | Options and trainer menu |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | Homes, cars and businesses to buy from the phone |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | First-person view on a gamepad |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | In-game achievements |
+| [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | Spotify as a station on the radio wheel |
+
+VISE: stay on 0.9.10 for now. With 1.0.1 we had a stutter every 2 to 3 seconds ([issue 523](https://github.com/letilav0/VISE/issues/523)).
 
 [Settings to follow to avoid conflicts](docs/MODS-COMPATIBLES.md#english)
 
@@ -597,7 +601,7 @@ Leonida-Map-Tracker is an **unofficial derivative** of **LeonidaInteractiveMap 1
 - **List of the 100% checklist** (lines, goals, weights and codes): [SumoNoir Achievements](https://github.com/Sumo1433/SumoNoir-Achievements), © 2026 SumoNoir, MIT, see [licenses/SumoNoir-Achievements-MIT.txt](licenses/SumoNoir-Achievements-MIT.txt). The mod asks the game itself for the figures.
 - **Positions of doubloons and basketball hoops**: map data from [jeanropke's interactive map](https://jeanropke.github.io/GTAVIMap/).
 - **Map icons and the four themes**: drawn for Leonida-Map-Tracker, MIT like the code. The flat packs ("As the game", "Dots", "Dark") use glyphs from [Material Design Icons](https://pictogrammers.com/library/mdi/), © Pictogrammers, Apache-2.0, see [licenses/Material-Design-Icons-Apache-2.0.txt](licenses/Material-Design-Icons-Apache-2.0.txt).
-- **Map data and the original icons**: [MapGenie](https://mapgenie.io/grand-theft-auto-6/maps/leonida) and [Gamersky](https://www.gamersky.com/tools/map/gta6/), as shipped by the original project. French texts are translations of MapGenie's descriptions.
+- **Map data and the original icons**: [MapGenie](https://mapgenie.io/grand-theft-auto-6/maps/leonida) and [Gamersky](https://www.gamersky.com/tools/map/gta6/), as shipped by the original project. French texts are translations of MapGenie's and Gamersky's descriptions.
 - **Idea of syncing with the game's own collectible ids, and the list of still-unnamed collectible ids**: [LootGoblinTracker](https://github.com/Matotoru/LootGoblinTracker) by Matotoru. None of its code is included.
 - **Runtime**: [ViceHook](https://github.com/0x000NULL/vicehook), [VODKA](https://github.com/skuza-oss/vodka).
 - **PengVIn build** (`native-overlay/leonida-map-tracker`): its interface header `sdk/pengvin_mod.h` comes from PengVIn, **GPL-3.0-or-later** ([licenses/GPL-3.0.txt](licenses/GPL-3.0.txt)), so the Linux library built with it is distributed under GPL-3.0-or-later as a whole; the Windows `.asi` does not use it. `third_party/stb_image.h` and `third_party/stb_truetype.h`: Sean Barrett, MIT or public domain. `fonts/` (Noto Sans, Noto Sans Symbols 2): the Noto Project Authors, SIL Open Font License 1.1.

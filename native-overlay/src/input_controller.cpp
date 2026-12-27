@@ -22,12 +22,6 @@ const wchar_t* tr(const OverlayAppState& st, const char* key) {
 
 constexpr float kRowH = 31.0f;
 
-const wchar_t* kQuickSearchTagsZh[5] = {
-    L"收藏卡", L"火烈鸟", L"改款武器", L"藏身处", L"出众载具"
-};
-const wchar_t* kQuickSearchTagsEn[5] = {
-    L"Card", L"Mural", L"Stunt", L"Safehouse", L"ATM"
-};
 }  // namespace
 
 bool windowsCursorUsable(bool showing, bool hasPicture, const RECT& clip) {
@@ -686,6 +680,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.listCursor = 0;
             break;
         case BTN_SRC_GAMERSKY:
+            if (!st.cfg.sourceChoice()) break;  // its key: nothing to choose
             st.endProgressFocus();
             st.cfg.source = MapSource::Gamersky;
             st.searchDirty = true;
@@ -702,6 +697,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.showToast(tr(st, "input.data_source_mapgenie_en"));
             break;
         case BTN_SRC_BOTH:
+            if (!st.cfg.sourceChoice()) break;
             st.endProgressFocus();
             st.cfg.source = MapSource::Both;
             st.searchDirty = true;
@@ -760,9 +756,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         case BTN_QUICK_TAG_2:
         case BTN_QUICK_TAG_3:
         case BTN_QUICK_TAG_4: {
-            int idx = btnId - BTN_QUICK_TAG_0;
-            bool useEnTags = (st.cfg.source == MapSource::MapGenie) || (st.cfg.source == MapSource::Both && !st.cfg.isChinese());
-            st.searchW = useEnTags ? kQuickSearchTagsEn[idx] : kQuickSearchTagsZh[idx];
+            st.searchW = st.quickTagTerm(btnId - BTN_QUICK_TAG_0);
             st.searchDirty = true;
             st.listScroll = 0.0f;
             st.listCursor = 0;
@@ -1453,6 +1447,10 @@ void InputController::captureKey(OverlayAppState& st, UINT vk) {
         default:
             for (int i = 0; i < kKeyActions; ++i) {
                 if (i == st.keyCapture || st.cfg.key(static_cast<KeyAction>(i)) != vk) continue;
+                if (static_cast<KeyAction>(i) == KeyAction::Source && !st.cfg.sourceChoice()) {  // not in the list: given up
+                    st.cfg.setKey(KeyAction::Source, 0);
+                    continue;
+                }
                 st.showToast(tr(st, "input.key_used"), 4.0);
                 return;
             }
@@ -1579,7 +1577,7 @@ void InputController::onMouseWheel(OverlayAppState& st, float x, float y, int de
     float notches = static_cast<float>(delta) / 120.0f;
 
     if (st.activeDetailMarker().valid() && ptInRect(st.detailRect, x, y)) {
-        st.detailScroll = std::max(0.0f, st.detailScroll - notches * 44.0f);
+        st.detailScroll = std::clamp(st.detailScroll - notches * 44.0f, 0.0f, st.detailMaxScroll);
         return;
     }
     if (ptInRect(st.menuRect, x, y)) {
