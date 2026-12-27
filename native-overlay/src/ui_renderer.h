@@ -59,6 +59,7 @@ private:
     static D2D1_COLOR_F raw(uint32_t rgb, float a = 1.0f);
 
     void useLook(int iconStyle);
+    void rebuildFonts(const std::wstring& locale);
     D2D1_ROUNDED_RECT round(const D2D1_RECT_F& r, float radius) const;
     void drawGlow(ID2D1DeviceContext* dc, const D2D1_ROUNDED_RECT& r, uint32_t rgb, float strength = 1.0f);
     void drawBevel(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, uint32_t lightRgb, float alpha);
@@ -87,6 +88,8 @@ private:
     static constexpr int kFonts = 10;
     std::array<Microsoft::WRL::ComPtr<IDWriteTextFormat>*, kFonts> fontSlots();
     Microsoft::WRL::ComPtr<IDWriteTextFormat> m_lookFonts[kUiLooks][kFonts];
+    std::wstring m_fontLocale;
+    bool m_fontsBuilt = false;
 
     Microsoft::WRL::ComPtr<ID2D1Factory1> m_d2dFactory;
     Microsoft::WRL::ComPtr<IDWriteFactory> m_dwrite;

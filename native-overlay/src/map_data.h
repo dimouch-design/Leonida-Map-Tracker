@@ -155,6 +155,8 @@ public:
     struct District {
         std::string name;
         std::wstring wname;
+        std::wstring wnameLocal;  // name in the interface language, empty: wname
+        const std::wstring& displayName() const { return wnameLocal.empty() ? wname : wnameLocal; }
         std::vector<int> markers;    // indices into mapgenie.markers
         double wx = 0.0, wy = 0.0;   // the middle of them, where its name goes on the map
     };
@@ -316,6 +318,8 @@ private:
     bool m_filtersLocked = false;
     std::vector<std::string> m_otherFilterLines;  // filters.txt lines of categories not loaded, written back as read
     static bool setEdit(Marker& m, const MarkerEdit* edit);  // true: its place changed
+    void applyDistrictLanguage(const std::string& code);
+    std::string m_markerLangCode;
     mutable std::unordered_map<std::string, MarkerRef> m_keyIndex;  // built on first use
     void ensureKeyIndex() const;
 };

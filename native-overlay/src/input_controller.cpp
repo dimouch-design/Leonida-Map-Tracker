@@ -1191,7 +1191,7 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
         } else if (st.startDistrictFocus(row.progressIdx)) {
             wchar_t buf[200];
             std::swprintf(buf, 200, tr(st, "input.progress_left_d"), st.districtCounts()[row.progressIdx].left);
-            st.showToast(st.data.districts[row.progressIdx].wname + buf, 4.0);
+            st.showToast(st.data.districts[row.progressIdx].displayName() + buf, 4.0);
         } else {
             st.showToast(tr(st, "input.district_done"), 3.0);
         }

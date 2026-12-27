@@ -140,7 +140,7 @@ std::string Config::normalizeLanguage(const std::string& value) {
     if (l == "fr" || l == "french") return "fr";
     if (l == "de" || l == "german" || l == "deutsch") return "de";
     if (l == "ru" || l == "russian") return "ru";
-    if (l == "zh" || l == "cn" || l == "chinese") return "zh";
+    if (l == "zh" || l == "cn" || l == "chinese" || l == "zh-cn" || l == "zh_cn" || l == "zh-hans") return "zh";
     return v;
 }
 
