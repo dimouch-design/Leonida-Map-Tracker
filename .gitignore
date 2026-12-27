@@ -2,6 +2,7 @@
 build/
 dist/
 out/
+release/
 .vs/
 *.user
 *.suo

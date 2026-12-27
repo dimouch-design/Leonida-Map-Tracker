@@ -2431,8 +2431,11 @@ int main(int argc, char** argv) {
                     CHECK(!label.empty() && !found.empty());
                 }
             }
-            CHECK(!st.data.applyMarkerLanguage(dataDir, "zh"));
+            CHECK(st.data.applyMarkerLanguage(dataDir, "zh"));
             for (const auto& m : st.data.gamersky.markers) CHECK(m.displayTitle() == m.wtitle && m.guideText() == m.wdesc);
+            for (const auto& g : st.data.mapgenie.groups) CHECK(!g.wnameLocal.empty());
+            for (const auto& c : st.data.mapgenie.categories) CHECK(!c.wnameLocal.empty());
+            for (const auto& d : st.data.districts) CHECK(!d.wnameLocal.empty());
         }
         // Gamersky's texts come from their own part of the file: an id of both sources is never mixed up
         {

@@ -620,7 +620,7 @@ struct OverlayAppState {
     std::wstring quickTagTerm(int i) const {
         static constexpr const wchar_t* kMapGenie[5] = {L"Card", L"Mural", L"Stunt", L"Safehouse", L"ATM"};
         static constexpr const wchar_t* kGamersky[5] = {L"收藏卡", L"火烈鸟", L"改款武器", L"藏身处", L"出众载具"};
-        if (!gamerskyTags()) return kMapGenie[i];
+        if (!gamerskyTags()) return cfg.isChinese() ? std::wstring(quickTagLabel(i)) : std::wstring(kMapGenie[i]);
         if (cfg.isChinese()) return kGamersky[i];
         for (const auto& c : data.gamersky.categories) {
             if (c.wname.find(kGamersky[i]) != std::wstring::npos) return c.displayName();
