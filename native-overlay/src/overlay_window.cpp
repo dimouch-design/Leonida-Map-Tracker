@@ -439,6 +439,7 @@ void OverlayWindow::setMenuMode(bool open, bool refocusGame) {
         return;
     }
     m_state.menuOpen = open;
+    m_state.menuHoverPreview = false;
     m_state.searchFocused = false;
     m_state.leavePresetEditing();
     m_state.leaveNote(true);
@@ -1267,6 +1268,11 @@ void OverlayWindow::threadMain() {
             // A copied window lets the mouse through where it is see-through: the open menu takes it everywhere
             m_ui.setBackdrop(m_copyMode && m_state.menuOpen ? 1.0f / 255.0f : 0.0f);
             m_ui.render(m_d2dCtx.Get(), m_state, m_icons, tel, viewW, viewH);
+            // Re-evaluate hover against freshly projected `st.visiblePins` so frame-1 map open or fast pan settle
+            // never lags behind by a stale frame; if hover changed, force RedrawGate to present the card next pass.
+            if (m_input.syncHoverToVisiblePins(m_state)) {
+                m_redraw.reset();
+            }
             HRESULT hr = m_copyMode ? (presentCopy() ? S_OK : E_FAIL) : m_swapChain->Present(1, 0);
             if (SUCCEEDED(hr)) {
                 m_latencyTokenConsumed = false;

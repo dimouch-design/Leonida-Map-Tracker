@@ -13,10 +13,12 @@ Api& api() { static Api a{}; return a; }
 namespace {
 int hidLoads = 0, setupLoads = 0, xSamples = 0, vhSamples = 0;
 WORD xboxButtons = XINPUT_GAMEPAD_Y, hookButtons = 0;
+SHORT xboxThumbLX = 0;
 DWORD WINAPI mockXInput(DWORD slot, XINPUT_STATE* state) {
     ++xSamples;
     if (slot != 0) return ERROR_DEVICE_NOT_CONNECTED;
     state->Gamepad.wButtons = xboxButtons;
+    state->Gamepad.sThumbLX = xboxThumbLX;
     return ERROR_SUCCESS;
 }
 BOOL mockViceHook(vh::VhPad* pad) {
@@ -60,5 +62,13 @@ int main() {
     // Positive control: the same reader must attempt PlayStation discovery when enabled.
     REQUIRE(reader.read(connected, true) == XINPUT_GAMEPAD_A && connected);
     REQUIRE(hidLoads == 1 && setupLoads == 1);
-    std::puts("[PASS] playstation_hid=1: discovery attempted, no real device opened");
+    // Stick deflection without face buttons sets outPadActive=true, while centered stick sets outPadActive=false.
+    hookButtons = 0;
+    xboxButtons = 0;
+    xboxThumbLX = 0;
+    bool padActive = true;
+    REQUIRE(reader.read(connected, false, &padActive) == 0 && connected && !padActive);
+    xboxThumbLX = 18000;
+    REQUIRE(reader.read(connected, false, &padActive) == 0 && connected && padActive);
+    std::puts("[PASS] playstation_hid=1: discovery attempted, no real device opened, stick activity detected");
 }

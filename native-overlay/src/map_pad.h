@@ -285,25 +285,44 @@ private:
 // The buttons of every controller, as one mask of XInput's bits. connected: one was seen.
 class MapPadReader {
 public:
-    uint32_t read(bool& connected, bool playstationHid) {
+    uint32_t read(bool& connected, bool playstationHid, bool* outPadActive = nullptr) {
         connected = false;
+        bool padActive = false;
         uint32_t out = 0;
+        constexpr int kStickDeadzone = 8600;
+        constexpr int kTriggerDeadzone = 35;
 #ifdef _WIN32
         // HID enumeration can block the overlay on a virtual controller.
         // Skip the entire scan when disabled, keeping ViceHook and XInput available.
-        if (playstationHid) out = m_ps.read(connected);
+        if (playstationHid) {
+            out = m_ps.read(connected);
+            if (out != 0) padActive = true;
+        }
 #endif
         if (vh::api().getPadState) {
             vh::VhPad pad{};
             if (vh::api().getPadState(&pad) != FALSE) {
                 connected = true;
                 out |= pad.buttons;
+                if (pad.buttons != 0 || pad.leftTrigger > kTriggerDeadzone || pad.rightTrigger > kTriggerDeadzone ||
+                    std::abs(static_cast<int>(pad.thumbLX)) > kStickDeadzone ||
+                    std::abs(static_cast<int>(pad.thumbLY)) > kStickDeadzone ||
+                    std::abs(static_cast<int>(pad.thumbRX)) > kStickDeadzone ||
+                    std::abs(static_cast<int>(pad.thumbRY)) > kStickDeadzone) {
+                    padActive = true;
+                }
             }
         }
 #ifdef _WIN32
-        if (out != 0) return out & kMapPadFaceAndShoulders;
+        if (out != 0) {
+            if (outPadActive) *outPadActive = true;
+            return out & kMapPadFaceAndShoulders;
+        }
         const uint64_t nowMs = GetTickCount64();
-        if (nowMs < m_xinputNextMs) return out & kMapPadFaceAndShoulders;
+        if (nowMs < m_xinputNextMs) {
+            if (outPadActive) *outPadActive = padActive;
+            return out & kMapPadFaceAndShoulders;
+        }
         using GetState = DWORD(WINAPI*)(DWORD, XINPUT_STATE*);
         static const GetState getState = [] {
             HMODULE dll = LoadLibraryExW(L"xinput1_4.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
@@ -316,10 +335,19 @@ public:
             if (getState(i, &s) != ERROR_SUCCESS) continue;
             any = true;
             out |= s.Gamepad.wButtons;
+            if (s.Gamepad.wButtons != 0 || s.Gamepad.bLeftTrigger > kTriggerDeadzone ||
+                s.Gamepad.bRightTrigger > kTriggerDeadzone ||
+                std::abs(static_cast<int>(s.Gamepad.sThumbLX)) > kStickDeadzone ||
+                std::abs(static_cast<int>(s.Gamepad.sThumbLY)) > kStickDeadzone ||
+                std::abs(static_cast<int>(s.Gamepad.sThumbRX)) > kStickDeadzone ||
+                std::abs(static_cast<int>(s.Gamepad.sThumbRY)) > kStickDeadzone) {
+                padActive = true;
+            }
         }
         if (!any) m_xinputNextMs = nowMs + 2000;  // asking for a controller that is not there is slow
         connected = connected || any;
 #endif
+        if (outPadActive) *outPadActive = padActive || (out != 0);
         return out & kMapPadFaceAndShoulders;
     }
 

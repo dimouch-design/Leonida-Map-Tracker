@@ -37,21 +37,28 @@ bool windowsCursorUsableNow() {
            windowsCursorUsable((cursor.flags & CURSOR_SHOWING) != 0, cursor.hCursor != nullptr, clip);
 }
 
-bool steeredMapCursor(const NativeMapSnapshot& map, bool windowsCursorOk, float viewW, float viewH, float& x, float& y) {
+bool steeredMapCursor(const NativeMapSnapshot& map, bool windowsCursorOk, float viewW, float viewH, float& x, float& y,
+                      bool gameCursorEverMoved) {
     if (windowsCursorOk || !map.active || map.vpW <= 1.0f || map.vpH <= 1.0f) return false;
     if (map.cursorX == 0.0f && map.cursorY == 0.0f) return false;  // never set
     const float nx = map.cursorX / map.vpW, ny = map.cursorY / map.vpH;
     if (!(nx >= 0.0f && nx <= 1.0f && ny >= 0.0f && ny <= 1.0f)) return false;
-    if (std::fabs(nx - 0.5f) < 0.002f && std::fabs(ny - 0.5f) < 0.002f) return false;
+    if (!gameCursorEverMoved && std::fabs(nx - 0.5f) < 0.002f && std::fabs(ny - 0.5f) < 0.002f) return false;
     x = nx * viewW;
     y = ny * viewH;
     return true;
 }
 
 MapPointer chooseMapPointer(bool& padSelector, bool windowsCursorMoved, bool gameCursorSteered, bool gameCursorMoved,
-                            bool mapPanned) {
-    if (windowsCursorMoved || (gameCursorSteered && gameCursorMoved)) padSelector = false;
-    else if (mapPanned) padSelector = true;
+                            bool mapPanned, bool mouseActiveRecently, bool padInputActive) {
+    const bool mouseMovedNow = windowsCursorMoved || (gameCursorSteered && gameCursorMoved);
+    if (mouseMovedNow) {
+        padSelector = false;
+    } else if (padInputActive && !mouseActiveRecently) {
+        padSelector = true;
+    } else if (mapPanned && !mouseActiveRecently) {
+        padSelector = true;
+    }
     if (padSelector) return MapPointer::PadSelector;
     return gameCursorSteered ? MapPointer::GameCursor : MapPointer::Windows;
 }
@@ -91,24 +98,135 @@ int pickRaisedSpot(const NativeMapSnapshot& map, float viewW, float viewH, float
 }
 
 MarkerRef InputController::pickProjectedPinNear(const OverlayAppState& st, float sx, float sy, float radiusDip,
-                                               MarkerRef currentHover) const {
+                                               MarkerRef currentHover, float* outDistDip) const {
+    if (st.visiblePins.empty() && st.nativeMap.active && st.cfg.overlayEnabled) {
+        return pickLiveMapPinNear(st, sx, sy, radiusDip, currentHover, outDistDip);
+    }
     MarkerRef best{};
     float bestD2 = radiusDip * radiusDip;
     const float releaseRadius = radiusDip + 4.0f;
     float hoverD2 = releaseRadius * releaseRadius;
     for (const auto& pin : st.visiblePins) {
-        float dx = pin.sx - sx;
-        float dy = pin.sy - sy;
-        float d2 = dx * dx + dy * dy;
-        if (pin.ref == currentHover && d2 < hoverD2) hoverD2 = d2;
-        if (d2 < bestD2) {
+        float rowRadius = radiusDip;
+        if (st.gameBlipsLive) {
+            if (const Marker* m = st.data.getMarker(pin.ref); m && st.underGameBlip(*m)) {
+                rowRadius = std::max(radiusDip, 28.0f);
+            }
+        }
+        const float dx = pin.sx - sx;
+        const float dy = pin.sy - sy;
+        const float d2 = dx * dx + dy * dy;
+        const float rowRel = rowRadius + 4.0f;
+        if (pin.ref == currentHover && d2 < rowRel * rowRel && d2 < hoverD2) hoverD2 = d2;
+        if (d2 < rowRadius * rowRadius && d2 < bestD2) {
             bestD2 = d2;
             best = pin.ref;
         }
     }
-    if (hoverD2 < releaseRadius * releaseRadius &&
-        (!best.valid() || std::sqrt(hoverD2) <= std::sqrt(bestD2) + 3.0f)) return currentHover;
+    if (currentHover.valid() && hoverD2 < releaseRadius * releaseRadius &&
+        (!best.valid() || std::sqrt(hoverD2) <= std::sqrt(bestD2) + 3.0f)) {
+        if (outDistDip) *outDistDip = std::sqrt(hoverD2);
+        return currentHover;
+    }
+    if (best.valid() && outDistDip) *outDistDip = std::sqrt(bestD2);
     return best;
+}
+
+MarkerRef InputController::pickLiveMapPinNear(const OverlayAppState& st, float sx, float sy, float radiusDip,
+                                              MarkerRef currentHover, float* outDistDip) const {
+    if (!st.nativeMap.active || st.viewW <= 1.0f || st.viewH <= 1.0f) return {};
+    MarkerRef best{};
+    float bestD2 = radiusDip * radiusDip;
+    const float releaseRadius = std::max(radiusDip, 28.0f) + 4.0f;
+    float hoverD2 = releaseRadius * releaseRadius;
+
+    double rectMinWx = 0.0, rectMinWy = 0.0, rectMaxWx = 0.0, rectMaxWy = 0.0;
+    const bool haveRect = st.nativeMap.visibleWorldRect(st.viewW, st.viewH, 32.0f,
+                                                        rectMinWx, rectMinWy, rectMaxWx, rectMaxWy);
+    const double padM = static_cast<double>(st.data.searchCircleM) + 450.0;
+    if (haveRect) {
+        rectMinWx -= st.cfg.offsetWx + padM;
+        rectMaxWx -= st.cfg.offsetWx - padM;
+        rectMinWy -= st.cfg.offsetWy + padM;
+        rectMaxWy -= st.cfg.offsetWy - padM;
+    }
+    std::vector<int> candidates;
+    auto scanDs = [&](const Dataset& ds) {
+        if (!ds.loaded) return;
+        if (haveRect) {
+            ds.queryWorldRect(rectMinWx, rectMinWy, rectMaxWx, rectMaxWy, candidates);
+        } else {
+            candidates.resize(ds.markers.size());
+            for (int i = 0; i < static_cast<int>(ds.markers.size()); ++i) candidates[i] = i;
+        }
+        for (int i : candidates) {
+            const Marker& m = ds.markers[i];
+            if ((m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) || !st.data.inDistrict(m)) continue;
+            if (st.hidingCollected() && m.collectedCached) continue;
+            double wx = 0.0, wy = 0.0;
+            float wz = 0.0f;
+            st.markerWorldPos3D(m, wx, wy, wz);
+            float px = 0.0f, py = 0.0f;
+            if (!st.nativeMap.projectWorldToDip(wx, wy, wz, st.viewW, st.viewH, px, py)) continue;
+            float rowRadius = (st.gameBlipsLive && st.underGameBlip(m)) ? std::max(radiusDip, 28.0f) : radiusDip;
+            const float dx = px - sx;
+            const float dy = py - sy;
+            const float d2 = dx * dx + dy * dy;
+            const MarkerRef ref{ds.source, i};
+            const float rowRel = rowRadius + 4.0f;
+            if (ref == currentHover && d2 < rowRel * rowRel && d2 < hoverD2) hoverD2 = d2;
+            if (d2 < rowRadius * rowRadius && d2 < bestD2) {
+                bestD2 = d2;
+                best = ref;
+            }
+        }
+    };
+    if (st.cfg.source == MapSource::Gamersky || st.cfg.source == MapSource::Both) scanDs(st.data.gamersky);
+    if (st.cfg.source == MapSource::MapGenie || st.cfg.source == MapSource::Both) scanDs(st.data.mapgenie);
+
+    if (currentHover.valid() && hoverD2 < releaseRadius * releaseRadius &&
+        (!best.valid() || std::sqrt(hoverD2) <= std::sqrt(bestD2) + 3.0f)) {
+        if (outDistDip) *outDistDip = std::sqrt(hoverD2);
+        return currentHover;
+    }
+    if (best.valid() && outDistDip) *outDistDip = std::sqrt(bestD2);
+    return best;
+}
+
+MarkerRef InputController::pickMapMarkerAt(const OverlayAppState& st, float sx, float sy, float pinRadiusDip,
+                                           float raisedSideDip, float raisedMatchDip, MarkerRef currentHover,
+                                           float* outRaisedHeight, float* outPinX, float* outPinY,
+                                           float* outHitDistDip) const {
+    float hitDist = std::numeric_limits<float>::max();
+    MarkerRef picked = pickProjectedPinNear(st, sx, sy, pinRadiusDip, currentHover, &hitDist);
+    if (picked.valid()) {
+        if (outHitDistDip) *outHitDistDip = hitDist;
+        return picked;
+    }
+    if (st.gameBlipSpots.empty()) return {};
+    float height = 0.0f, gx2 = 0.0f, gy2 = 0.0f;
+    const int spot = pickRaisedSpot(st.nativeMap, st.viewW, st.viewH, sx, sy, st.gameBlipSpots,
+                                    14.0f, 320.0f, raisedSideDip, &height, &st.gameBlipSpotZs);
+    if (spot < 0) return {};
+    const double spotZ = st.nativeMap.inInterior
+        ? static_cast<double>(st.nativeMap.zPlane)
+        : (st.nativeMap.hasFlatZ && std::isfinite(st.nativeMap.flatZ))
+            ? static_cast<double>(st.nativeMap.flatZ)
+            : (static_cast<size_t>(spot) < st.gameBlipSpotZs.size())
+                ? static_cast<double>(st.gameBlipSpotZs[static_cast<size_t>(spot)])
+                : static_cast<double>(st.nativeMap.zPlane);
+    if (st.nativeMap.projectWorldToDip(st.gameBlipSpots[spot].first, st.gameBlipSpots[spot].second,
+                                       spotZ, st.viewW, st.viewH, gx2, gy2)) {
+        float pinDist = std::numeric_limits<float>::max();
+        picked = pickProjectedPinNear(st, gx2, gy2, raisedMatchDip, currentHover, &pinDist);
+        if (picked.valid()) {
+            if (outRaisedHeight) *outRaisedHeight = height;
+            if (outPinX) *outPinX = gx2;
+            if (outPinY) *outPinY = gy2;
+            if (outHitDistDip) *outHitDistDip = std::hypot(sx - gx2, sy - gy2);
+        }
+    }
+    return picked;
 }
 
 // A key the player gave to an action keeps to it: the delay's keys follow the keyboard, and may land on one
@@ -1167,6 +1285,7 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
                 }
             }
             st.pinnedMarker = row.markerRef;
+            st.menuHoverPreview = false;
             st.detailScroll = 0.0f;
             st.showToast(tr(st, "input.pinned") + m->displayTitle() +
                          tr(st, "input.view_details_on_right_or_press"), 2.5);
@@ -1291,25 +1410,53 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
     // The menu closed mid-drag (key press, focus loss): keep where the panel was dropped.
     if (m_dragTracker && !st.menuOpen) onLButtonUp(st);
 
-    // 2. Track live OS mouse hover over the game's native world map EVEN WHILE CLICK-THROUGH!
+    // 2. Track live OS mouse / game cursor / controller reticle hover over the game's native world map EVEN WHILE CLICK-THROUGH!
     if (ourProcFg && st.nativeMap.active && st.cfg.overlayEnabled && !st.menuOpen && gameHwnd) {
+        const uint64_t nowMs = GetTickCount64();
         POINT screen{};
         const bool haveMouse = GetCursorPos(&screen) != FALSE;
         const bool mouseMoved = haveMouse && m_haveSelectorRef &&
                                 (screen.x != m_lastMouseScreen.x || screen.y != m_lastMouseScreen.y);
         const bool mapPanned = m_haveSelectorRef &&
                                std::fabs(st.nativeMap.targetX - m_lastTargetX) + std::fabs(st.nativeMap.targetY - m_lastTargetY) > 0.5f;
-        float pickRadius = 20.0f;
+        const bool mouseButtonsDown = ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) |
+                                        GetAsyncKeyState(VK_MBUTTON)) & 0x8000) != 0;
+        if (!m_gameCursorEverMoved && st.nativeMap.vpW > 1.0f && st.nativeMap.vpH > 1.0f &&
+            (st.nativeMap.cursorX != 0.0f || st.nativeMap.cursorY != 0.0f)) {
+            const float cnx = st.nativeMap.cursorX / st.nativeMap.vpW;
+            const float cny = st.nativeMap.cursorY / st.nativeMap.vpH;
+            if (cnx >= 0.0f && cnx <= 1.0f && cny >= 0.0f && cny <= 1.0f &&
+                (std::fabs(cnx - 0.5f) >= 0.002f || std::fabs(cny - 0.5f) >= 0.002f)) {
+                m_gameCursorEverMoved = true;
+            }
+        }
         float gx = 0.0f, gy = 0.0f, sx = 0.0f, sy = 0.0f;
-        const bool steered = steeredMapCursor(st.nativeMap, windowsCursorUsableNow(), st.viewW, st.viewH, gx, gy);
+        const bool steered = steeredMapCursor(st.nativeMap, windowsCursorUsableNow(), st.viewW, st.viewH, gx, gy,
+                                              m_gameCursorEverMoved);
         const bool gameCursorMoved = m_haveSelectorRef &&
                                      std::fabs(st.nativeMap.cursorX - m_lastGameCursorX) + std::fabs(st.nativeMap.cursorY - m_lastGameCursorY) > 0.5f;
-        MapPointer pointer = chooseMapPointer(m_padSelector, mouseMoved, steered, gameCursorMoved, mapPanned);
-        if (pointer == MapPointer::PadSelector &&
-            !st.nativeMap.projectWorldToDip(st.nativeMap.targetX, st.nativeMap.targetY,
-                                            st.nativeMap.terrainOrPlaneZ(st.nativeMap.targetX, st.nativeMap.targetY),
-                                            st.viewW, st.viewH, sx, sy)) {
-            pointer = steered ? MapPointer::GameCursor : MapPointer::Windows;
+        if (mouseMoved || (steered && gameCursorMoved) || mouseButtonsDown) {
+            noteMouseActivity(nowMs);
+        }
+        const bool mouseActiveRecently = mouseButtonsDown ||
+                                         (m_lastMouseActivityMs != 0 && nowMs >= m_lastMouseActivityMs &&
+                                          nowMs - m_lastMouseActivityMs < kMouseActivityHoldMs);
+
+        bool padThere = false, padInputActive = false;
+        const uint32_t buttons = m_mapPadReader.read(padThere, st.cfg.playstationHid, &padInputActive);
+
+        MapPointer pointer = chooseMapPointer(m_padSelector, mouseMoved, steered, gameCursorMoved, mapPanned,
+                                              mouseActiveRecently, padInputActive);
+        const float centerX = st.viewW * 0.5f, centerY = st.viewH * 0.5f;
+        bool hasTargetDip = false;
+        if (pointer == MapPointer::PadSelector) {
+            hasTargetDip = st.nativeMap.projectWorldToDip(
+                st.nativeMap.targetX, st.nativeMap.targetY,
+                st.nativeMap.terrainOrPlaneZ(st.nativeMap.targetX, st.nativeMap.targetY),
+                st.viewW, st.viewH, sx, sy);
+            if (!hasTargetDip && st.viewW <= 1.0f) {
+                pointer = steered ? MapPointer::GameCursor : MapPointer::Windows;
+            }
         }
         if (haveMouse) m_lastMouseScreen = screen;
         m_lastTargetX = st.nativeMap.targetX;
@@ -1318,10 +1465,22 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         m_lastGameCursorY = st.nativeMap.cursorY;
         m_haveSelectorRef = haveMouse;
 
+        const float baseR = st.estimateMapPinRadiusDip();
+        float pickRadius = std::max(22.0f, baseR + 10.0f);
+        float raisedSideDip = 30.0f;
+        m_lastPointerWasPad = (pointer == MapPointer::PadSelector);
+        m_hasAltPadProbe = false;
+
         if (pointer == MapPointer::PadSelector) {
-            st.mouseX = sx;
-            st.mouseY = sy;
-            pickRadius = 26.0f;  // the game's selector ring is wider than the mouse tip
+            st.mouseX = hasTargetDip ? sx : centerX;
+            st.mouseY = hasTargetDip ? sy : centerY;
+            pickRadius = std::max(28.0f, baseR + 14.0f);
+            raisedSideDip = 36.0f;  // covers controller magnetic snap onto the 5 native blips
+            if (hasTargetDip && (std::fabs(sx - centerX) > 1.0f || std::fabs(sy - centerY) > 1.0f)) {
+                m_hasAltPadProbe = true;
+                m_altPadProbeX = centerX;
+                m_altPadProbeY = centerY;
+            }
         } else if (pointer == MapPointer::GameCursor) {
             st.mouseX = gx;
             st.mouseY = gy;
@@ -1343,40 +1502,37 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
                     m_padSelector ? "the controller's selector" : "the mouse", st.mouseX, st.mouseY, st.viewW, st.viewH,
                     st.nativeMap.cursorX, st.nativeMap.cursorY, steered ? 1 : 0);
         }
-        MarkerRef picked = pickProjectedPinNear(st, st.mouseX, st.mouseY, pickRadius, st.hoveredMarker);
-        // The selector on a blip the game lifted off the mod's pin: the card of that pin
-        if (!picked.valid()) {
-            float height = 0.0f, gx2 = 0.0f, gy2 = 0.0f;
-            const int spot = pickRaisedSpot(st.nativeMap, st.viewW, st.viewH, st.mouseX, st.mouseY, st.gameBlipSpots,
-                                            14.0f, 320.0f, 18.0f, &height, &st.gameBlipSpotZs);
-            const double spotZ = st.nativeMap.inInterior
-                ? static_cast<double>(st.nativeMap.zPlane)
-                : (st.nativeMap.hasFlatZ && std::isfinite(st.nativeMap.flatZ))
-                    ? static_cast<double>(st.nativeMap.flatZ)
-                    : (spot >= 0 && static_cast<size_t>(spot) < st.gameBlipSpotZs.size())
-                        ? static_cast<double>(st.gameBlipSpotZs[static_cast<size_t>(spot)])
-                        : static_cast<double>(st.nativeMap.zPlane);
-            if (spot >= 0 && st.nativeMap.projectWorldToDip(st.gameBlipSpots[spot].first, st.gameBlipSpots[spot].second,
-                                                            spotZ, st.viewW, st.viewH, gx2, gy2)) {
-                picked = pickProjectedPinNear(st, gx2, gy2, 10.0f, st.hoveredMarker);
-                if (picked.valid() && !m_raisedLogged) {
-                    m_raisedLogged = true;
-                    vh::log("Map pointer: the pointer is on a blip the game drew %.0f m above its pin (%.0f, %.0f, pin at %.0f, %.0f)",
-                            height, st.mouseX, st.mouseY, gx2, gy2);
-                }
+
+        float height = 0.0f, gx2 = 0.0f, gy2 = 0.0f, hitDist = std::numeric_limits<float>::max();
+        MarkerRef picked = pickMapMarkerAt(st, st.mouseX, st.mouseY, pickRadius, raisedSideDip, 24.0f,
+                                           st.hoveredMarker, &height, &gx2, &gy2, &hitDist);
+        if (m_hasAltPadProbe) {
+            float altHeight = 0.0f, altGx = 0.0f, altGy = 0.0f, altDist = std::numeric_limits<float>::max();
+            const MarkerRef altPicked = pickMapMarkerAt(st, m_altPadProbeX, m_altPadProbeY, pickRadius,
+                                                        raisedSideDip, 24.0f, st.hoveredMarker,
+                                                        &altHeight, &altGx, &altGy, &altDist);
+            if (altPicked.valid() && (!picked.valid() || altDist < hitDist)) {
+                picked = altPicked;
+                height = altHeight;
+                gx2 = altGx;
+                gy2 = altGy;
             }
         }
-        if (picked != st.hoveredMarker) {
+        if (picked.valid() && (gx2 != 0.0f || gy2 != 0.0f) && !m_raisedLogged) {
+            m_raisedLogged = true;
+            vh::log("Map pointer: the pointer is on a blip the game drew %.0f m above its pin (%.0f, %.0f, pin at %.0f, %.0f)",
+                    height, st.mouseX, st.mouseY, gx2, gy2);
+        }
+        if (picked != st.hoveredMarker || st.menuHoverPreview) {
             st.hoveredMarker = picked;
+            st.menuHoverPreview = false;
             st.detailScroll = 0.0f;
         }
         updatePinFade(st, dt);
 
         // The controller: a button held on the card's marker (issue 19)
-        bool padThere = false;
-        const uint32_t buttons = m_mapPadReader.read(padThere, st.cfg.playstationHid);
-        if (mouseMoved) st.mapPadInUse = false;
-        else if (buttons != 0 || m_padSelector) st.mapPadInUse = true;
+        if (mouseMoved || mouseButtonsDown) st.mapPadInUse = false;
+        else if (padInputActive || buttons != 0 || m_padSelector) st.mapPadInUse = true;
         const MapPadAction act = m_mapPadHold.update(buttons, st.cfg.mapPadCollect, st.cfg.mapPadTeleport,
                                                      st.activeDetailMarker().valid(), dt);
         if (act == MapPadAction::Collect) {
@@ -1390,8 +1546,12 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         st.mapPadProgress = m_mapPadHold.progress();
     } else if (!st.nativeMap.active) {
         st.hoveredMarker = {};
+        st.menuHoverPreview = false;
         m_padSelector = false;
         m_haveSelectorRef = false;
+        m_gameCursorEverMoved = false;
+        m_lastPointerWasPad = false;
+        m_hasAltPadProbe = false;
         m_mapPadHold = {};
         st.mapPadHolding = 0;
         st.mapPadProgress = 0.0f;
@@ -1476,9 +1636,38 @@ void InputController::captureKey(OverlayAppState& st, UINT vk) {
     st.showToast(tr(st, "input.key_refused"), 4.0);
 }
 
+bool InputController::syncHoverToVisiblePins(OverlayAppState& st) {
+    if (!st.nativeMap.active || !st.cfg.overlayEnabled || st.visiblePins.empty()) return false;
+    if (st.menuOpen) {
+        if (ptInRect(st.menuRect, st.mouseX, st.mouseY) ||
+            (st.activeDetailMarker().valid() && ptInRect(st.detailRect, st.mouseX, st.mouseY))) {
+            return false;
+        }
+    }
+    const float baseR = st.estimateMapPinRadiusDip();
+    const float pickRadius = m_lastPointerWasPad ? std::max(28.0f, baseR + 14.0f) : std::max(22.0f, baseR + 10.0f);
+    const float raisedSideDip = m_lastPointerWasPad ? 36.0f : 30.0f;
+    float hitDist = std::numeric_limits<float>::max();
+    MarkerRef picked = pickMapMarkerAt(st, st.mouseX, st.mouseY, pickRadius, raisedSideDip, 24.0f,
+                                       st.hoveredMarker, nullptr, nullptr, nullptr, &hitDist);
+    if (!st.menuOpen && m_lastPointerWasPad && m_hasAltPadProbe) {
+        float altDist = std::numeric_limits<float>::max();
+        const MarkerRef altPicked = pickMapMarkerAt(st, m_altPadProbeX, m_altPadProbeY, pickRadius,
+                                                    raisedSideDip, 24.0f, st.hoveredMarker,
+                                                    nullptr, nullptr, nullptr, &altDist);
+        if (altPicked.valid() && (!picked.valid() || altDist < hitDist)) picked = altPicked;
+    }
+    if (picked == st.hoveredMarker) return false;
+    st.hoveredMarker = picked;
+    if (st.menuOpen) st.menuHoverPreview = picked.valid();
+    st.detailScroll = 0.0f;
+    return true;
+}
+
 void InputController::onMouseMove(OverlayAppState& st, float x, float y) {
     st.mouseX = x;
     st.mouseY = y;
+    noteMouseActivity(GetTickCount64());
 
     if (m_dragTracker) {
         st.cfg.trackerX = std::max(0.0f, x - m_dragOffsetX);
@@ -1486,11 +1675,25 @@ void InputController::onMouseMove(OverlayAppState& st, float x, float y) {
         return;
     }
 
-    if (st.nativeMap.active && !ptInRect(st.menuRect, x, y) &&
-        !(st.activeDetailMarker().valid() && ptInRect(st.detailRect, x, y))) {
-        MarkerRef picked = pickProjectedPinNear(st, x, y, 20.0f, st.hoveredMarker);
-        if (picked != st.hoveredMarker) {
+    if (st.nativeMap.active) {
+        if (ptInRect(st.menuRect, x, y)) {
+            if (st.hoveredMarker.valid() || st.menuHoverPreview) {
+                st.hoveredMarker = {};
+                st.menuHoverPreview = false;
+                st.detailScroll = 0.0f;
+            }
+            return;
+        }
+        if (st.activeDetailMarker().valid() && ptInRect(st.detailRect, x, y)) {
+            return;
+        }
+        const float baseR = st.estimateMapPinRadiusDip();
+        const float pickRadius = std::max(22.0f, baseR + 10.0f);
+        MarkerRef picked = pickMapMarkerAt(st, x, y, pickRadius, 30.0f, 24.0f, st.hoveredMarker);
+        const bool wantPreview = picked.valid();
+        if (picked != st.hoveredMarker || st.menuHoverPreview != wantPreview) {
             st.hoveredMarker = picked;
+            st.menuHoverPreview = wantPreview;
             st.detailScroll = 0.0f;
         }
     }
@@ -1499,6 +1702,7 @@ void InputController::onMouseMove(OverlayAppState& st, float x, float y) {
 void InputController::onLButtonDown(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, float x, float y) {
     st.mouseX = x;
     st.mouseY = y;
+    noteMouseActivity(GetTickCount64());
     st.searchFocused = false;
     st.keyCapture = -1;
     if (st.noteEditing) {  // nothing else before the note is saved or given up
@@ -1563,14 +1767,17 @@ void InputController::onLButtonDown(OverlayAppState& st, SharedBridge& bridge, c
     }
 
     if (st.nativeMap.active) {
-        MarkerRef picked = pickProjectedPinNear(st, x, y, 22.0f);
+        const float baseR = st.estimateMapPinRadiusDip();
+        MarkerRef picked = pickMapMarkerAt(st, x, y, std::max(22.0f, baseR + 10.0f), 30.0f, 24.0f, {});
         if (picked.valid()) {
             st.pinnedMarker = picked;
+            st.menuHoverPreview = false;
             st.detailScroll = 0.0f;
             return;
         }
         if (st.pinnedMarker.valid()) {  // the empty map lets the pinned marker go first, then closes the menu
             st.pinnedMarker = {};
+            st.menuHoverPreview = false;
             st.detailScroll = 0.0f;
             return;
         }
@@ -1589,6 +1796,7 @@ void InputController::onLButtonUp(OverlayAppState& st) {
 }
 
 void InputController::onMouseWheel(OverlayAppState& st, float x, float y, int delta) {
+    noteMouseActivity(GetTickCount64());
     float notches = static_cast<float>(delta) / 120.0f;
 
     if (st.activeDetailMarker().valid() && ptInRect(st.detailRect, x, y)) {

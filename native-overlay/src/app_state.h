@@ -317,6 +317,7 @@ struct OverlayAppState {
 
     // Marker selection: hovered on native map OR pinned from search/menu
     MarkerRef hoveredMarker{};
+    bool menuHoverPreview = false;  // true only when hoveredMarker was picked live on the map while menuOpen == true
     // The pins fade while the pointer rests on the map off them: the game's own card is read there,
     // and the pins, drawn over the game, would cover it. Back as soon as the pointer or the map moves.
     static constexpr float kPinRestAlpha = 0.12f;
@@ -463,11 +464,29 @@ struct OverlayAppState {
     double toastTimer = 0.0;
     double animTime = 0.0;
 
-    // The marker the card, and the keys to tick it or go there, are about. With the menu open the pinned one
-    // stays, so that the mouse can reach the card; closed, the pin under the mouse comes first (#7).
+    // Estimate live pause-map pin radius (DIPs), matching UiRenderer::renderNativeMapPins.
+    float estimateMapPinRadiusDip() const {
+        float p0x = 0.0f, p0y = 0.0f, p1x = 0.0f, p1y = 0.0f;
+        float pxPer100m = 18.0f;
+        if (nativeMap.active &&
+            nativeMap.projectWorldToDip(nativeMap.camCenterX, nativeMap.camCenterY, viewW, viewH, p0x, p0y) &&
+            nativeMap.projectWorldToDip(nativeMap.camCenterX + 100.0, nativeMap.camCenterY, viewW, viewH, p1x, p1y)) {
+            pxPer100m = std::hypot(p1x - p0x, p1y - p0y);
+        }
+        float baseR = std::clamp(7.5f + std::log2(std::max(1.0f, pxPer100m)) * 1.15f, 7.5f, 13.5f) * cfg.iconScale;
+        return baseR / std::max(0.5f, cfg.uiScale);
+    }
+
+    // The marker the card, and the keys to tick it or go there, are about.
+    // With the menu closed, `hoveredMarker` comes first (falling back to `pinnedMarker`).
+    // With the menu open, a pinned card stays shown unless the mouse actively hovers a map pin outside the
+    // menu/detail panels (`menuHoverPreview == true` and not editing a note); leaving map pins restores `pinnedMarker`.
     MarkerRef activeDetailMarker() const {
         const bool hover = cfg.showDetailOnHover && hoveredMarker.valid();
-        if (pinnedMarker.valid() && (menuOpen || !hover)) return pinnedMarker;
+        if (pinnedMarker.valid()) {
+            if (!hover) return pinnedMarker;
+            if (menuOpen && (noteEditing || !menuHoverPreview)) return pinnedMarker;
+        }
         return hover ? hoveredMarker : MarkerRef{};
     }
 

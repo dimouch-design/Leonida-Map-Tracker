@@ -5182,8 +5182,15 @@ int main(int argc, char** argv) {
 
         input.onLButtonDown(st, bridge, tel, 600.0f, 400.0f);
         CHECK(st.pinnedMarker == pinned && closed == 0);
-        input.onMouseMove(st, 900.0f, 400.0f);  // menu open: the mouse may cross pins on its way to the card
-        CHECK(st.hoveredMarker == other && st.activeDetailMarker() == pinned);
+        input.onMouseMove(st, 900.0f, 400.0f);  // menu open: hovering another map pin previews its card live
+        CHECK(st.hoveredMarker == other && st.activeDetailMarker() == other);
+        input.onMouseMove(st, 750.0f, 400.0f);  // off map pins (or moving across empty map / into menu): reverts to pinned
+        CHECK(!st.hoveredMarker.valid() && st.activeDetailMarker() == pinned);
+        input.onMouseMove(st, 900.0f, 400.0f);
+        CHECK(st.hoveredMarker == other && st.activeDetailMarker() == other);
+        st.noteEditing = true;  // while actively editing a note on the pinned card, pinned stays locked
+        CHECK(st.activeDetailMarker() == pinned);
+        st.noteEditing = false;
 
         st.menuOpen = false;  // menu closed: the pin under the mouse, then the pinned one again
         CHECK(st.activeDetailMarker() == other);
@@ -6571,6 +6578,115 @@ int main(int argc, char** argv) {
 
             VirtualFree(heap, 0, MEM_RELEASE);
             VirtualFree(img, 0, MEM_RELEASE);
+        }
+
+        // 7. Pause-map hover & info-card regressions (#121):
+        //    (a) Mouse drag-pan inertia (`mapPanned` while `mouseActiveRecently == true`) stays on mouse pointer,
+        //        while genuine controller input (`padInputActive == true`) or idle pan switches to `PadSelector`.
+        {
+            using lmap::MapPointer;
+            bool pad = false;
+            // Mouse drag inertia: cursor stopped moving this frame, map target still coasting, mouse active <700ms ago -> stays GameCursor/Windows!
+            CHECK(lmap::chooseMapPointer(pad, false, true, false, true, /*mouseActiveRecently=*/true, /*padInputActive=*/false) == MapPointer::GameCursor && !pad);
+            CHECK(lmap::chooseMapPointer(pad, false, false, false, true, /*mouseActiveRecently=*/true, /*padInputActive=*/false) == MapPointer::Windows && !pad);
+            // Once mouse has been idle (>=700ms), genuine controller input or controller map pan switches to PadSelector
+            CHECK(lmap::chooseMapPointer(pad, false, true, false, false, /*mouseActiveRecently=*/false, /*padInputActive=*/true) == MapPointer::PadSelector && pad);
+            pad = false;
+            CHECK(lmap::chooseMapPointer(pad, false, true, false, true, /*mouseActiveRecently=*/false, /*padInputActive=*/false) == MapPointer::PadSelector && pad);
+            // Moving mouse immediately exits PadSelector
+            CHECK(lmap::chooseMapPointer(pad, true, false, false, true, /*mouseActiveRecently=*/true, /*padInputActive=*/true) == MapPointer::Windows && !pad);
+        }
+
+        //    (b) `steeredMapCursor` with `gameCursorEverMoved == true` tracks smoothly across exact center (0.5, 0.5)
+        {
+            lmap::NativeMapSnapshot curSnap;
+            curSnap.active = true;
+            curSnap.vpW = 3840.0f;
+            curSnap.vpH = 2160.0f;
+            curSnap.cursorX = 1920.0f;  // exact (0.5, 0.5)
+            curSnap.cursorY = 1080.0f;
+            float gx = 0.0f, gy = 0.0f;
+            // Before game cursor ever moved: center means controller -> false
+            CHECK(!lmap::steeredMapCursor(curSnap, false, 2560.0f, 1440.0f, gx, gy, /*gameCursorEverMoved=*/false));
+            // Once steered off center during this map session: passing across exact center has ZERO deadzone hole!
+            CHECK(lmap::steeredMapCursor(curSnap, false, 2560.0f, 1440.0f, gx, gy, /*gameCursorEverMoved=*/true));
+            CHECK(std::fabs(gx - 1280.0f) < 0.01f && std::fabs(gy - 720.0f) < 0.01f);
+        }
+
+        //    (c) Widened native-blip hit-testing (`sideDip=30/36`, `gx2/gy2=24`), stale/empty `visiblePins` live fallback,
+        //        menu-open `pickRaisedSpot` + hover preview, and `syncHoverToVisiblePins` refresh
+        {
+            lmap::OverlayAppState hSt;
+            hSt.viewW = 2560.0f;
+            hSt.viewH = 1440.0f;
+            hSt.cfg.source = lmap::MapSource::MapGenie;
+            hSt.cfg.overlayEnabled = true;
+            hSt.cfg.showDetailOnHover = true;
+            hSt.nativeMap.active = true;
+            hSt.nativeMap.vpW = 2560.0f;
+            hSt.nativeMap.vpH = 1440.0f;
+            hSt.nativeMap.zPlane = 0.0f;
+            hSt.nativeMap.fullComposite.c[0][0] = 1.0f;
+            hSt.nativeMap.fullComposite.c[1][1] = -1.0f;
+            hSt.nativeMap.fullComposite.c[2][1] = -2.0f;  // +15 m Z lift moves blip -30 DIP upward
+            hSt.nativeMap.fullComposite.c[3][0] = 1280.0f;
+            hSt.nativeMap.fullComposite.c[3][1] = 720.0f;
+            hSt.nativeMap.fullComposite.c[3][3] = 1.0f;
+
+            auto& ds = hSt.data.mapgenie;
+            ds.loaded = true;
+            ds.source = lmap::MapSource::MapGenie;
+            lmap::CategoryGroup grp; grp.id = 1; grp.name = "Cards"; grp.wname = L"Cards";
+            ds.groups = {grp};
+            lmap::Category cat; cat.id = 1; cat.name = "Card"; cat.wname = L"Card"; cat.groupIndex = 0; cat.enabled = true;
+            ds.categories = {cat};
+            ds.catIdToIndex[1] = 0;
+
+            // Marker 0: native blip at world (100, 0, wz=5) -> pin DIP = (1380, 710)
+            // Game lifts its native 43-DIP sticker +15 m above baseZ (Z=20 -> blip center at (1380, 680))
+            lmap::Marker m0{};
+            m0.id = 1091901; m0.source = lmap::MapSource::MapGenie; m0.catId = 1; m0.catIndex = 0;
+            m0.progressKey = "mg:1091901"; m0.title = "Crystal"; m0.wtitle = L"Crystal";
+            m0.wx = 100.0; m0.wy = 0.0; m0.ox = 100.0; m0.oy = 0.0; m0.wz = 5.0f; m0.hasWz = true; m0.exact3d = true;
+
+            // Marker 1: D2D marker at visual screen center (0, 0, wz=0) -> DIP = (1280, 720)
+            lmap::Marker m1 = m0;
+            m1.id = 1091902; m1.progressKey = "mg:1091902"; m1.title = "Center Pin"; m1.wtitle = L"Center Pin";
+            m1.wx = 0.0; m1.wy = 0.0; m1.ox = 0.0; m1.oy = 0.0; m1.wz = 0.0f;
+
+            ds.markers = {m0, m1};
+            ds.buildWorldGrid();
+
+            hSt.gameBlipsLive = true;
+            hSt.gameBlipSpots = {{100.0, 0.0}};
+            hSt.gameBlipSpotZs = {5.0f};
+
+            lmap::InputController hInput;
+            // Frame 1 before renderNativeMapPins has populated `visiblePins` (`visiblePins.empty()`):
+            // Hovering 25 DIP to the right of the lifted native sticker `(1380 + 25 = 1405, 680)` (outside old 18 DIP!)
+            // MUST hit `m0` via widened `sideDip=30` + live projection fallback, EVEN with `menuOpen == true` and `m1` pinned!
+            hSt.menuOpen = true;
+            hSt.menuRect = D2D1::RectF(18.0f, 58.0f, 420.0f, 900.0f);
+            hSt.pinnedMarker = {lmap::MapSource::MapGenie, 1};
+            CHECK(hSt.visiblePins.empty());
+            hInput.onMouseMove(hSt, 1405.0f, 680.0f);
+            CHECK(hSt.hoveredMarker == (lmap::MarkerRef{lmap::MapSource::MapGenie, 0}));
+            CHECK(hSt.activeDetailMarker() == (lmap::MarkerRef{lmap::MapSource::MapGenie, 0}));
+
+            // Moving cursor into left-hand menu clears map hover and restores pinned card `m1`
+            hInput.onMouseMove(hSt, 120.0f, 200.0f);
+            CHECK(!hSt.hoveredMarker.valid() && hSt.activeDetailMarker() == (lmap::MarkerRef{lmap::MapSource::MapGenie, 1}));
+
+            // Stale `visiblePins` after fast pan settles: cursor sits at `(1280, 720)` while stale `visiblePins` had `m1` at `(1500, 720)`;
+            // once `renderNativeMapPins` refreshes `visiblePins` to `(1280, 720)`, `syncHoverToVisiblePins` immediately catches `m1`!
+            hSt.menuOpen = false;
+            hSt.pinnedMarker = {};
+            hSt.mouseX = 1280.0f;
+            hSt.mouseY = 720.0f;
+            hSt.visiblePins = {{{lmap::MapSource::MapGenie, 1}, 1500.0f, 720.0f, false}};
+            CHECK(!hInput.syncHoverToVisiblePins(hSt) && !hSt.hoveredMarker.valid());
+            hSt.visiblePins = {{{lmap::MapSource::MapGenie, 1}, 1280.0f, 720.0f, false}};
+            CHECK(hInput.syncHoverToVisiblePins(hSt) && hSt.hoveredMarker == (lmap::MarkerRef{lmap::MapSource::MapGenie, 1}));
         }
         std::printf("[PASS] Minimap 3D Z, pickRaisedSpot guard, F00DFD81 reading sub-pool, and b/M/F Stranger sync verified\n");
     }
