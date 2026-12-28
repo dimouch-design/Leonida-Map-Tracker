@@ -546,6 +546,9 @@ void OverlayWindow::threadMain() {
     m_state.data.loadAll(m_state.baseDir);
     m_state.data.applyMarkerLanguage(m_state.baseDir / "data", m_state.cfg.uiLanguage);
     foldGamersky(m_state.data, m_state.cfg, m_state.iniPath, ProgressStore::now());
+    if (const int mirrored = m_state.data.syncGamerskyTwins(); mirrored > 0) {
+        vh::log("Gamersky: %d linked marker(s) mirrored between Gamersky and MapGenie", mirrored);
+    }
     GameItemMap gameItems;
     const bool hasGameItems = gameItems.load(m_state.baseDir / "data" / "game_items.txt");
     if (m_bridge) m_bridge->gameSyncEnabled.store(m_state.cfg.gameSync, std::memory_order_relaxed);
@@ -725,6 +728,9 @@ void OverlayWindow::threadMain() {
                 m_state.refreshDistrictFocus();
             }
             m_state.viseFound = m_bridge->viseIcons.load(std::memory_order_acquire);
+            if (m_bridge->saveReloaded.exchange(false, std::memory_order_acq_rel)) {
+                gameSyncResolver = GameSyncResolver{};
+            }
             foundHashes.clear();
             m_bridge->takeFound(foundHashes);
             foundAt.clear();

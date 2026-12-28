@@ -2529,7 +2529,9 @@ int main(int argc, char** argv) {
             CHECK(items.find(item.hash) == &item);
             CHECK(item.kind == 'c' || item.kind == 'g' || item.kind == 'k' || item.kind == 's' ||
                   item.kind == 'n' || item.kind == 't' || item.kind == 'r' || item.kind == 'd' ||
-                  item.kind == 'h' || item.kind == 'v' || lmap::isCounterKind(item.kind) || item.kind == 'a' || lmap::isPoolKind(item.kind));
+                  item.kind == 'h' || item.kind == 'v' || item.kind == 'o' || item.kind == 'f' ||
+                  item.kind == 'l' || item.kind == 'e' || lmap::isCounterKind(item.kind) || item.kind == 'a' ||
+                  lmap::isPoolKind(item.kind));
             if (lmap::isSetKind(item.kind)) {
                 CHECK(items.sets().count(item.progressKey) == 1);
                 ++resolved;
@@ -2595,7 +2597,7 @@ int main(int argc, char** argv) {
         {
             const auto* ahol = items.pool("ahol");
             CHECK(ahol != nullptr && ahol->size() == 9);  // the others have their own marker
-            CHECK(items.pool("watch") != nullptr && items.pool("watch")->size() == 32);
+            CHECK(items.pool("watch") != nullptr && items.pool("watch")->size() == 24);
             const lmap::Marker* target = nullptr;
             for (const auto& m : st.data.mapgenie.markers) {
                 if (m.progressKey == ahol->front()) { target = &m; break; }
@@ -2687,7 +2689,7 @@ int main(int argc, char** argv) {
             // a counter reported without a position is tested below)
             const lmap::GameItem* reading = items.find(0xF00DFD81u);
             CHECK(reading != nullptr && reading->kind == 'n' && reading->progressKey == "reading");
-            CHECK(items.pool("reading") != nullptr && items.pool("reading")->size() == 60);
+            CHECK(items.pool("reading") != nullptr && items.pool("reading")->size() == 13);
             // Minimap icon rules: a category rule wins over its group's rule
             lmap::MinimapIconRules iconRules;
             CHECK(iconRules.load(assetsDir / "data" / "minimap_icons.txt"));
@@ -2746,7 +2748,7 @@ int main(int argc, char** argv) {
             CHECK(defaults.match("Unique Weapon Variant", "") != nullptr && defaults.match("Safe", "Robberies") == nullptr);
             size_t counters = 0;
             for (const auto& item : items.items()) counters += item.kind == 'n' ? 1 : 0;
-            CHECK(counters == 6);
+            CHECK(counters == 2);
 
             // Statistic ids as the game reads them: 32-bit {base, qualifier, owner}
             {
@@ -2792,7 +2794,7 @@ int main(int argc, char** argv) {
                     exactRob += item.kind == 'r' ? 1 : 0;
                     pairRob += item.kind == 'q' ? 1 : 0;
                 }
-                CHECK(exactRob == 160 && pairRob == 8);
+                CHECK(exactRob == 165 && pairRob == 8);
                 CHECK(lmap::isPoolKind('q') && !lmap::isPoolKind('r'));
                 for (const auto& item : items.items()) {
                     if (item.kind != 'q') continue;
@@ -2868,7 +2870,7 @@ int main(int argc, char** argv) {
                 CHECK(lmap::gameStatOf(*items.find(0xCBAC4A98u), stat) && stat.base == lmap::joaat("robbed") && stat.done(1));
                 for (const auto& item : items.items()) {
                     const bool read = lmap::gameStatOf(item, stat);
-                    CHECK(read == (std::string("tjmrqdhavxyu").find(item.kind) != std::string::npos));
+                    CHECK(read == (std::string("tjmrqdhavxyuofle").find(item.kind) != std::string::npos));
                     if (item.kind == 'm') CHECK(stat.isBool && stat.base == 0xA74BEE3Du && stat.done(1) && !stat.done(0));
                 }
                 std::printf("[PASS] Activities: 42 drone routes, 13 race challenges, 12 shooting ranges\n");
@@ -3102,7 +3104,7 @@ int main(int argc, char** argv) {
             const std::vector<uint32_t> aholIds = poolHashes("ahol");
             const std::vector<uint32_t> watchIds = poolHashes("watch");
             CHECK(aholIds.size() == 9 && items.poolItemCount("ahol") == 9);
-            CHECK(watchIds.size() == 32 && items.poolItemCount("watch") == 32);
+            CHECK(watchIds.size() == 24 && items.poolItemCount("watch") == 24);
             const std::filesystem::path learnedPath = std::filesystem::temp_directory_path() / "leonidanativemap_learned_test.txt";
             std::filesystem::remove(learnedPath);
             {
@@ -3159,12 +3161,12 @@ int main(int argc, char** argv) {
             catchUp.resolve(items, watchAllButOne, caught, nullptr);
             CHECK(caught.empty());
             catchUp.resolve(items, {watchIds.back()}, caught, nullptr);
-            CHECK(caught.size() == 32 && caught == *items.pool("watch"));
+            CHECK(caught.size() == 24 && caught == *items.pool("watch"));
             caught.clear();
             catchUp.resolve(items, watchIds, caught, nullptr);
             CHECK(caught.empty());
-            // ...never for a pool with fewer ids than markers
-            CHECK(items.poolItemCount("reading") < items.pool("reading")->size());
+            // ...never for a pool with fewer ids than markers (and a category counter for the unknown ids)
+            CHECK(items.poolItemCount("reading") < items.pool("reading")->size() && items.hasCategoryCounter("reading"));
             catchUp.resolve(items, poolHashes("reading"), caught, nullptr);
             CHECK(caught.empty());
             // Found before the mod: a scan is ticked at load by its own marker (The Wonder Whale), and a pair
@@ -3176,11 +3178,11 @@ int main(int argc, char** argv) {
             // A category counter reported without a position means the whole category is found
             uint32_t catId = 0;
             for (const auto& item : items.items()) {
-                if (item.kind == 'n' && item.progressKey == "cat_37aacdeb") catId = item.hash;
+                if (item.kind == 'n' && item.progressKey == "meteorite") catId = item.hash;
             }
-            CHECK(catId == 0x37AACDEBu);
+            CHECK(catId == 0x364E85A0u);
             catchUp.resolve(items, {catId}, caught, nullptr);
-            CHECK(caught.size() == 24 && caught == *items.pool("cat_37aacdeb"));
+            CHECK(caught.size() == 304 && caught == *items.pool("meteorite"));
             caught.clear();
             catchUp.resolve(items, {catId}, caught, nullptr);
             CHECK(caught.empty());

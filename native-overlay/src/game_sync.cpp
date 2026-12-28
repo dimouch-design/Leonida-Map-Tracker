@@ -16,6 +16,7 @@ bool GameItemMap::load(const std::filesystem::path& path) {
     m_sets.clear();
     m_pools.clear();
     m_poolItems.clear();
+    m_countedPools.clear();
     m_companions.clear();
     std::ifstream f(path);
     if (!f.is_open()) return false;
@@ -57,6 +58,7 @@ bool GameItemMap::load(const std::filesystem::path& path) {
         if (m_byHash.emplace(item.hash, m_items.size()).second) {
             if (isSetKind(item.kind)) m_sets[item.progressKey].memberCount++;
             if (isPoolKind(item.kind)) m_poolItems[item.progressKey]++;
+            if (item.kind == 'n') m_countedPools.insert(item.progressKey);
             m_items.push_back(std::move(item));
         }
     }
@@ -107,6 +109,26 @@ bool gameStatOf(const GameItem& item, GameStat& out) {
         case 'v':
             stat.base = joaat("uniqueraceswon");
             stat.minimum = item.statMinimum;
+            break;
+        case 'o':  // opponent pool defeated at venue
+            stat.base = 0x68EA5B9Fu;
+            stat.isBool = true;
+            break;
+        case 'f':  // adventure mini-golf course completed (owner = course)
+            stat.base = joaat("coursecompleted");
+            stat.owner = item.hash;
+            stat.qualifier = 0;
+            stat.isBool = true;
+            break;
+        case 'l':  // free gym used (Muscle Sands)
+            stat.base = joaat("gymused");
+            stat.isBool = true;
+            break;
+        case 'e':  // arcade game started (owner = game, 1-member set of its cabinet markers)
+            stat.base = joaat("started");
+            stat.owner = item.hash;
+            stat.qualifier = 0;
+            stat.isBool = true;
             break;
         default:
             return false;
@@ -296,7 +318,9 @@ void GameSyncResolver::resolve(const GameItemMap& map, const std::vector<uint32_
             if (std::find(seen.begin(), seen.end(), hash) != seen.end()) continue;
             seen.push_back(hash);
             const size_t count = map.poolItemCount(item->progressKey);
-            if (pool && count == pool->size() && seen.size() == count) completePool(map, item->progressKey, outKeys);
+            if (pool && count > 0 && seen.size() == count && !map.hasCategoryCounter(item->progressKey)) {
+                completePool(map, item->progressKey, outKeys);
+            }
             continue;
         }
         if (!isSetKind(item->kind)) {

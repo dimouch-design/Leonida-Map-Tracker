@@ -398,6 +398,7 @@ void scriptLoop() {
         double pendingWy = 0.0;
         int poolSize = 0;         // markers of the pool
         bool completeSent = false;  // whole category found: every marker of the pool reported once
+        std::vector<size_t> poolScanIndices;  // scanHashes indices targeting this pool
     };
     const bool hasCategoryTotal = vh::nativeAvailable(ID_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES);
     std::vector<CategoryCounter> counters;
@@ -406,10 +407,12 @@ void scriptLoop() {
         lmap::GameItemMap gameItems;
         if (g_bridge.gameVersion == kSyncBuild && vh::nativeAvailable(ID_COLLECTABLE_GET_NUM_FOUND) &&
             gameItems.load(dataDir / "data" / "game_items.txt")) {
+            std::vector<std::string> scanTargets;
             for (const auto& item : gameItems.items()) {
                 if (item.kind == 'c' || item.kind == 's' || item.kind == 'p') {
                     scanHashes.push_back(item.hash);
                     scanByPosition.push_back(item.kind == 'p');
+                    scanTargets.push_back(item.progressKey);
                 }
             }
             scanReported.assign(scanHashes.size(), false);
@@ -422,7 +425,10 @@ void scriptLoop() {
                         counter.pool = item.progressKey;
                         const auto* pool = gameItems.pool(item.progressKey);
                         counter.poolSize = pool ? static_cast<int>(pool->size()) : 0;
-                        counters.push_back(counter);
+                        for (size_t i = 0; i < scanTargets.size(); ++i) {
+                            if (scanByPosition[i] && scanTargets[i] == counter.pool) counter.poolScanIndices.push_back(i);
+                        }
+                        counters.push_back(std::move(counter));
                     }
                 }
             }
@@ -488,18 +494,23 @@ void scriptLoop() {
     uint64_t progressResumeMs = 0;
     lmap::GameProgress progressRead;
     float progressLogged = -1.0f;
-    size_t statCursor = 0;
-    bool statBaselineDone = false;
-    uint64_t statResumeMs = 0;
-    size_t statLastLogged = static_cast<size_t>(-1);
+    const bool hasCharacterInventory = vh::nativeAvailable(ID_INVENTORY_GET_CHARACTER_ID);
+    const bool hasInventoryValid = vh::nativeAvailable(ID_INVENTORY_GET_INVENTORY_IS_VALID);
+    const bool hasVehicleInventory = vh::nativeAvailable(ID_INVENTORY_GET_ID_FROM_VEHICLE) &&
+                                     vh::nativeAvailable(ID_GET_VEHICLE_PED_IS_USING);
+    lmap::SyncSessionFlags syncFlags;
+    size_t& statCursor = syncFlags.statCursor;
+    bool& statBaselineDone = syncFlags.statBaselineDone;
+    uint64_t& statResumeMs = syncFlags.statResumeMs;
+    size_t& statLastLogged = syncFlags.statLastLogged;
     std::vector<std::pair<double, double>> recentPath;  // one point a second, about two minutes
     uint64_t pathNextMs = 0;
-    const bool hasCharacterInventory = vh::nativeAvailable(ID_INVENTORY_GET_CHARACTER_ID);
-    size_t opCursor = 0, kitCursor = 0;
-    uint64_t extraResumeMs = 0;
-    bool extraSummaryLogged = false;
-    size_t extraLastTotal = 0;
-    uint32_t inventoryIds[4] = {0, 0, 0, 0};
+    size_t& opCursor = syncFlags.opCursor;
+    size_t& kitCursor = syncFlags.kitCursor;
+    uint64_t& extraResumeMs = syncFlags.extraResumeMs;
+    bool& extraSummaryLogged = syncFlags.extraSummaryLogged;
+    size_t& extraLastTotal = syncFlags.extraLastTotal;
+    uint32_t inventoryIds[16] = {};
     int inventoryCount = 0;
     bool inventoryLogged = false;
     uint64_t lastPedInventoryRaw = 0;
@@ -618,9 +629,9 @@ void scriptLoop() {
     };
     lookForVise();
     std::string viseLoggedError;
-    size_t scanCursor = 0;
-    bool scanBaselineDone = false;  // first full pass: what was already found before this session
-    uint64_t scanResumeMs = 0;
+    size_t& scanCursor = syncFlags.scanCursor;
+    bool& scanBaselineDone = syncFlags.scanBaselineDone;  // first full pass: what was already found before this session
+    uint64_t& scanResumeMs = syncFlags.scanResumeMs;
     uint64_t pedValidTicks = 0;
     ActiveTeleport& teleport = g_teleport;
     lmap::SaveWatch saveWatch;
@@ -799,12 +810,12 @@ void scriptLoop() {
             pickupWatch.reset();
             openPickups.clear();
             if (scanBaselineDone) vh::log("Game sync: a save is loading, the finds are read again");
-            scanBaselineDone = statBaselineDone = false;
-            scanCursor = statCursor = 0;
-            scanReported.assign(scanReported.size(), false);
+            syncFlags.reset(told, scanReported, opReported, opAnswered, kitReported);
+            g_bridge.saveReloaded.store(true, std::memory_order_release);
             for (auto& counter : counters) counter.pending = counter.completeSent = false;
             for (auto& item : statItems) {
                 item.reported = false;
+                item.answered = false;
                 item.counter = lmap::CounterRise{};
                 item.counterLogged = 0xFFFFFFFFu;
             }
@@ -821,11 +832,6 @@ void scriptLoop() {
         // told to the overlay too, which unticks it. One whole pass of each kind of question, a minute at most.
         if (g_bridge.resyncRequested.exchange(false, std::memory_order_acq_rel) && !resyncActive) {
             restartSync(false);
-            told.clear();  // what this save holds is told again, and what it finds later too
-            opReported.assign(opReported.size(), false);
-            opAnswered.assign(opAnswered.size(), false);
-            opCursor = kitCursor = 0;
-            scanResumeMs = statResumeMs = extraResumeMs = 0;
             resyncActive = true;
             resyncDeadlineMs = nowMs + 60000;
             resyncScanDone = scanHashes.empty();
@@ -911,14 +917,23 @@ void scriptLoop() {
                     const int found = vh::invoke<int>(ID_COLLECTABLE_CATEGORY_GET_NUM_FOUND,
                                                       static_cast<uint64_t>(counter.category), static_cast<uint64_t>(0));
                     const int unexplained = found - known;
-                    // The whole category found and as many markers as the game has items: all of them
-                    if (!counter.completeSent && hasCategoryTotal && counter.poolSize > 0 && found == counter.poolSize &&
-                        vh::invoke<int>(ID_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES,
-                                        static_cast<uint64_t>(counter.category), static_cast<uint64_t>(0)) == counter.poolSize) {
-                        counter.completeSent = true;
-                        pushFoundOnce(counter.category);
-                        vh::log("Game sync: category %08X (%s) complete, its %d markers ticked",
-                                counter.category, counter.pool.c_str(), counter.poolSize);
+                    // The whole category found (and any sibling category of a multi-category pool like meteorite)
+                    if (!counter.completeSent && hasCategoryTotal && counter.poolSize > 0) {
+                        const int total = vh::invoke<int>(ID_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES,
+                                                          static_cast<uint64_t>(counter.category), static_cast<uint64_t>(0));
+                        bool otherCategoriesDone = true;
+                        for (size_t idx : counter.poolScanIndices) {
+                            if (scanCategory[idx] != 0 && scanCategory[idx] != counter.category && !scanReported[idx]) {
+                                otherCategoriesDone = false;
+                                break;
+                            }
+                        }
+                        if (total > 0 && found == total && otherCategoriesDone) {
+                            counter.completeSent = true;
+                            pushFoundOnce(counter.category);
+                            vh::log("Game sync: category %08X (%s) complete (%d/%d), its %d markers ticked",
+                                    counter.category, counter.pool.c_str(), found, total, counter.poolSize);
+                        }
                     }
                     if (!scanBaselineDone) {
                         counter.unexplained = unexplained;
@@ -957,32 +972,38 @@ void scriptLoop() {
             }
         }
 
-        // 4b. Gang locations cleared and weapon kits owned
+        // 4b. Gang locations cleared and weapon kits / gym memberships owned across both protagonists
         if ((!opHashes.empty() || !kitHashes.empty()) && scanBaselineDone && pedValidTicks > 120 &&
             nowMs >= extraResumeMs && g_bridge.gameSyncEnabled.load(std::memory_order_relaxed)) {
             if (opCursor == 0 && kitCursor == 0) {
-                // Inventories to look into, refreshed at the start of every pass
+                // Inventories to look into, refreshed at the start of every pass (both Lucia 0xC0000002 and Jason 0xC0000003)
                 inventoryCount = 0;
-                uint64_t rawIds[4] = {0, 0, 0, 0};
-                auto addInventory = [&](uint64_t raw) {
-                    const uint32_t id = static_cast<uint32_t>(raw & 0xFFFFFFFFull);
-                    if (id == 0 || id == 0xFFFFFFFFu || inventoryCount >= 4) return;
-                    for (int i = 0; i < inventoryCount; ++i) if (inventoryIds[i] == id) return;
-                    inventoryIds[inventoryCount++] = id;
-                };
                 if (!kitHashes.empty() && ped.valid()) {
-                    rawIds[0] = vh::invoke<uint64_t>(ID_INVENTORY_GET_ID_FROM_PED, ped);
-                    addInventory(rawIds[0]);
-                    for (uint64_t character = 0; hasCharacterInventory && character <= 2; ++character) {
-                        rawIds[character + 1] = vh::invoke<uint64_t>(ID_INVENTORY_GET_CHARACTER_ID, character);
-                        addInventory(rawIds[character + 1]);
+                    const uint64_t pedRaw = vh::invoke<uint64_t>(ID_INVENTORY_GET_ID_FROM_PED, ped);
+                    std::vector<uint64_t> extraRaws;
+                    if (hasCharacterInventory) {
+                        for (uint32_t slot : lmap::kVirtualCharacterInventorySlots) {
+                            extraRaws.push_back(vh::invoke<uint64_t>(ID_INVENTORY_GET_CHARACTER_ID, static_cast<uint64_t>(slot)));
+                        }
                     }
-                    if (!inventoryLogged || rawIds[0] != lastPedInventoryRaw) {
+                    if (hasVehicleInventory && tel.inVehicle) {
+                        const vh::Vehicle veh = getVehiclePedIsUsing(ped, FALSE);
+                        if (veh.valid() && doesEntityExist(veh)) {
+                            extraRaws.push_back(vh::invoke<uint64_t>(ID_INVENTORY_GET_ID_FROM_VEHICLE, veh));
+                        }
+                    }
+                    const auto discovered = lmap::collectInventoryIds(
+                        pedRaw, extraRaws, hasInventoryValid, [](uint32_t id) {
+                            return vh::invoke<int>(ID_INVENTORY_GET_INVENTORY_IS_VALID, static_cast<uint64_t>(id)) != 0;
+                        });
+                    for (uint32_t id : discovered) {
+                        if (inventoryCount < static_cast<int>(std::size(inventoryIds))) inventoryIds[inventoryCount++] = id;
+                    }
+                    if (!inventoryLogged || pedRaw != lastPedInventoryRaw) {
                         inventoryLogged = true;
-                        lastPedInventoryRaw = rawIds[0];
-                        vh::log("Game sync: inventory ids raw: ped=0x%llX character0=0x%llX character1=0x%llX character2=0x%llX (%d usable)",
-                                static_cast<unsigned long long>(rawIds[0]), static_cast<unsigned long long>(rawIds[1]),
-                                static_cast<unsigned long long>(rawIds[2]), static_cast<unsigned long long>(rawIds[3]),
+                        lastPedInventoryRaw = pedRaw;
+                        vh::log("Game sync: inventory ids: ped=0x%llX lucia=0x%08X jason=0x%08X (%d usable)",
+                                static_cast<unsigned long long>(pedRaw), lmap::kLuciaInventoryId, lmap::kJasonInventoryId,
                                 inventoryCount);
                     }
                 }
@@ -1101,7 +1122,7 @@ void scriptLoop() {
             }
             if (statCursor >= statItems.size()) {
                 settleFinds(statFinds, true);
-                size_t stunts = 0, baseJumps = 0, spots = 0, robbed = 0, drones = 0, challenges = 0, courses = 0, circuits = 0;
+                size_t stunts = 0, baseJumps = 0, spots = 0, robbed = 0, drones = 0, challenges = 0, courses = 0, circuits = 0, extras = 0;
                 for (const auto& item : statItems) {
                     if (!item.reported) continue;
                     stunts += item.kind == 't' ? 1 : 0;
@@ -1112,8 +1133,9 @@ void scriptLoop() {
                     challenges += item.kind == 'h' ? 1 : 0;
                     courses += item.kind == 'a' ? 1 : 0;
                     circuits += item.kind == 'v' ? 1 : 0;
+                    extras += (item.kind == 'o' || item.kind == 'f' || item.kind == 'l' || item.kind == 'e') ? 1 : 0;
                 }
-                const size_t total = stunts + baseJumps + spots + robbed + drones + challenges + courses + circuits;
+                const size_t total = stunts + baseJumps + spots + robbed + drones + challenges + courses + circuits + extras;
                 if (total != statLastLogged) {
                     statLastLogged = total;
                     vh::log("Game sync: %zu stunts, %zu base jumps, %zu meditation spots, %zu robbery locations done (game stats)",

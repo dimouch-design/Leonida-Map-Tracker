@@ -29,21 +29,16 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also when run with python -I
-from game_item_rules import joaat, load_item_table, norm  # noqa: E402
+from game_item_rules import (  # noqa: E402
+    BOOK_TITLES,
+    CONSPIRACY_PREPPER_TITLES,
+    CONSPIRACY_PREPPER_TOPICS,
+    MAGAZINE_TITLES,
+    joaat,
+    load_item_table,
+    norm,
+)
 
-# Game magazine topic (collectiblemagazine<topic>) -> titles of its markers on the map.
-# conspiracy/prepper could not be told apart yet (11:59 and Foiled): left out until one is found.
-MAGAZINE_TITLES = {
-    "cars": ("Drive Shaft", "DriveShaft"),
-    "fishing": ("Off the Hook",),
-    "fitness": ("Body Copy",),
-    "guns": ("Trigger Happy",),
-    "wealth": ("High Rollerz",),
-    "superrich": ("Pêche",),
-    "spanishgossip": ("¡Bombazo!",),
-    "femaleporno": ("Endowed",),
-    "maleporno": ("Manly Gaze",),
-}
 STUNT_CATEGORIES = {"stunt-jumps": "Stunt Jump", "under-bridges": "Under the Bridge", "knife-flights": "Knife Flight"}
 
 
@@ -79,17 +74,22 @@ def main():
         if category in ("collectible", "gang_operation"):
             found_hashes.add(item_hash)
             kind, key = table.get(item_hash, (None, None))
-            if kind in ("c", "w", "g", "k") and key in by_key:
+            if kind in ("c", "w", "g", "k", "r", "f", "o", "l") and key in by_key:
                 matched.append((category, item.get("name") or "%08x" % item_hash, by_key[key]))
             elif kind is None or kind == "p":
                 unmatched["%s (%s)" % (category, key or "unknown id")] += 1
         elif category == "robbery_location":
-            hits = [m for m in mapgenie["markers"]
-                    if categories[m["catId"]][0] == "Robberies" and norm(m["title"]) == norm(item.get("name", ""))]
-            if len(hits) == 1:
-                matched.append(("robbery", item["name"], hits[0]))
+            found_hashes.add(item_hash)
+            kind, key = table.get(item_hash, (None, None))
+            if kind == "r" and key in by_key:
+                matched.append(("robbery", item.get("name") or "%08x" % item_hash, by_key[key]))
             else:
-                unmatched["robbery (no single marker of that name)"] += 1
+                hits = [m for m in mapgenie["markers"]
+                        if categories[m["catId"]][0] == "Robberies" and norm(m["title"]) == norm(item.get("name", ""))]
+                if len(hits) == 1:
+                    matched.append(("robbery", item["name"], hits[0]))
+                else:
+                    unmatched["robbery (no single marker of that name)"] += 1
         elif category == "stunts":
             target = None
             for sg_category, mg_category in STUNT_CATEGORIES.items():
@@ -121,6 +121,18 @@ def main():
                 continue
             if re.sub(r"\s+\d+$", "", marker["title"]) in titles:
                 matched.append(("magazine", topic, marker))
+
+    if all(joaat("collectiblemagazine" + t) in found_hashes for t in CONSPIRACY_PREPPER_TOPICS):
+        for marker in mapgenie["markers"]:
+            if categories[marker["catId"]][1] == "Magazine, Book, or Comic" and re.sub(r"\s+\d+$", "", marker["title"]) in CONSPIRACY_PREPPER_TITLES:
+                matched.append(("magazine", "conspiracy+prepper", marker))
+
+    for book_hash, titles in BOOK_TITLES.items():
+        if book_hash not in found_hashes:
+            continue
+        for marker in mapgenie["markers"]:
+            if categories[marker["catId"]][1] == "Magazine, Book, or Comic" and re.sub(r"\s+\d+$", "", marker["title"]) in titles:
+                matched.append(("book", titles[0], marker))
 
     new, seen = [], set()
     for rule, label, marker in matched:

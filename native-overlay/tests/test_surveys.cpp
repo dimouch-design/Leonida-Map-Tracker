@@ -1023,6 +1023,97 @@ int testGamerskyFold(const std::filesystem::path& assets) {
     std::printf("[PASS] Gamersky's progress, filters and notes at MapGenie\n");
     return 0;
 }
+
+int testSaveSyncRegressions(const std::filesystem::path& assets) {
+    // 1. 100%-complete position pools whose game hash count differs from marker count (18 meditation stats -> 11 markers,
+    //    2 conspiracy+prepper magazines -> 5 markers, 6 remaining scans -> 1 marker)
+    GameItemMap items;
+    CHECK(items.load(assets / "data" / "game_items.txt"));
+    std::vector<uint32_t> meditationHashes;
+    for (const auto& item : items.items()) {
+        if (item.kind == 'm' && item.progressKey == "meditation") meditationHashes.push_back(item.hash);
+    }
+    CHECK(meditationHashes.size() == 18 && items.pool("meditation") && items.pool("meditation")->size() == 11);
+    GameSyncResolver resolver;
+    std::vector<std::string> resolved;
+    resolver.resolve(items, meditationHashes, resolved);
+    CHECK(resolved.size() == 11 && resolved == *items.pool("meditation"));
+    resolved.clear();
+    resolver.resolve(items, {joaat("collectiblemagazineconspiracy")}, resolved);
+    CHECK(resolved.empty());
+    resolver.resolve(items, {joaat("collectiblemagazineprepper")}, resolved);
+    CHECK(resolved.size() == 5 && resolved == *items.pool("reading_conspiracy_prepper"));
+
+    // 2. Named multi-spawn magazines, Wyman completed cars, and Arcade cabinet games resolve as 1-member sets
+    resolved.clear();
+    resolver.resolve(items, {joaat("collectiblemagazinecars")}, resolved);
+    CHECK(resolved.size() == 4);
+    resolved.clear();
+    resolver.resolve(items, {joaat("wymantransgressorvehicle")}, resolved);
+    CHECK(resolved.size() == 3);
+    resolved.clear();
+    resolver.resolve(items, {joaat("arcadegamesurvivor")}, resolved);
+    CHECK(resolved.size() == 16);
+
+    // 3. Chinese (foldGamersky == false): syncGamerskyTwins, markCollectedKeys, toggleCollected, and resyncProgress mirror gs <-> mg
+    const auto base = freshFolder("zh_twin_sync");
+    std::filesystem::create_directories(base / "data");
+    for (const char* name : {"gamersky.json", "mapgenie.json", "gamersky_links.txt", "markers.zh.json"}) {
+        std::filesystem::copy_file(assets / "data" / name, base / "data" / name, std::filesystem::copy_options::overwrite_existing);
+    }
+    const auto [gsFirst, mgFirst] = [&] {
+        MapDataStore tmp;
+        tmp.loadAll(base);
+        return std::make_pair(tmp.gamersky.markers[static_cast<size_t>(tmp.gamerskyLinks[0].first)].progressKey,
+                              tmp.mapgenie.markers[static_cast<size_t>(tmp.gamerskyLinks[0].second)].progressKey);
+    }();
+    { std::ofstream(base / "progress.json", std::ios::binary) << "{\"collected\":[\"gs:918204\"]}"; }
+    MapDataStore data;
+    CHECK(data.loadAll(base));
+    CHECK(data.applyMarkerLanguage(base / "data", "zh") && !data.foldGamersky && !data.gamerskyLinks.empty());
+    CHECK(data.syncGamerskyTwins(true) == 1);
+    CHECK(data.progress.isCollected("gs:918204") && data.progress.isCollected("mg:918204"));
+    CHECK(data.isCollected(data.refOf("gs:918204")) && data.isCollected(data.refOf("mg:918204")));
+
+    CHECK(data.markCollectedKeys({mgFirst}, false) == 1);
+    CHECK(data.progress.isCollected(mgFirst) && data.progress.isCollected(gsFirst));
+    CHECK(data.isCollected(data.refOf(mgFirst)) && data.isCollected(data.refOf(gsFirst)));
+    CHECK(!data.toggleCollected(data.refOf(mgFirst)));
+    CHECK(!data.progress.isCollected(mgFirst) && !data.progress.isCollected(gsFirst));
+    CHECK(!data.isCollected(data.refOf(mgFirst)) && !data.isCollected(data.refOf(gsFirst)));
+    CHECK(data.toggleCollected(data.refOf(gsFirst)));
+    CHECK(data.progress.isCollected(mgFirst) && data.progress.isCollected(gsFirst));
+    CHECK(data.resyncProgress({mgFirst}, "20261228-120000") == 1);
+    CHECK(!data.progress.isCollected(mgFirst) && !data.progress.isCollected(gsFirst));
+
+    // 4. Both protagonists' persistent inventories (Lucia 0xC0000002 + Jason 0xC0000003) are always included
+    const auto invJasonActive = collectInventoryIds(
+        0xFFFFFFFFC0000003ull, {0xFFFFFFFFFFFFFFFFull, 0xFFFFFFFFFFFFFFFFull, 0xFFFFFFFFFFFFFFFFull},
+        true, [](uint32_t id) { return id == kLuciaInventoryId || id == kJasonInventoryId; });
+    CHECK((invJasonActive == std::vector<uint32_t>{kJasonInventoryId, kLuciaInventoryId}));
+    const auto invTempPed = collectInventoryIds(
+        0xFFFFFFFFC0000007ull, {0xC000000Au}, true,
+        [](uint32_t id) { return id == kLuciaInventoryId || id == kJasonInventoryId || id == 0xC000000Au; });
+    CHECK((invTempPed == std::vector<uint32_t>{0xC0000007u, kLuciaInventoryId, kJasonInventoryId, 0xC000000Au}));
+
+    // 5. Save reload resets told, opReported, opAnswered, kitReported, cursors, and timers completely
+    SyncSessionFlags flags;
+    flags.scanBaselineDone = flags.statBaselineDone = flags.extraSummaryLogged = true;
+    flags.scanCursor = flags.statCursor = flags.opCursor = flags.kitCursor = 5;
+    flags.scanResumeMs = flags.statResumeMs = flags.extraResumeMs = 9999;
+    flags.extraLastTotal = 51;
+    flags.statLastLogged = 29;
+    std::unordered_set<uint32_t> told = {0x11111111u, 0x22222222u};
+    std::vector<bool> scanRep = {true, true}, opRep = {true}, opAns = {true}, kitRep = {true, false};
+    flags.reset(told, scanRep, opRep, opAns, kitRep);
+    CHECK(!flags.scanBaselineDone && !flags.statBaselineDone && !flags.extraSummaryLogged);
+    CHECK(flags.scanCursor == 0 && flags.statCursor == 0 && flags.opCursor == 0 && flags.kitCursor == 0);
+    CHECK(flags.scanResumeMs == 0 && flags.statResumeMs == 0 && flags.extraResumeMs == 0);
+    CHECK(told.empty() && !scanRep[0] && !scanRep[1] && !opRep[0] && !opAns[0] && !kitRep[0]);
+
+    std::printf("[PASS] Save sync regressions: pool completion, Chinese gs/mg twin sync, protagonist inventories, save reload reset\n");
+    return 0;
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -1030,7 +1121,7 @@ int main(int argc, char** argv) {
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (testPickupWatch() || testSurveyStore() || testSurveyRules() || testSurveyRecorder() || testSurveyPending() || testSurveySettings() ||
         testMarkerEdits() || testTextBox() || testCorrections() || testPhotoView() || testKnownHeight() || testMovedMarkers(assets) ||
-        testSurveyDesk(assets) || testGamerskyFold(assets)) return 1;
+        testSurveyDesk(assets) || testGamerskyFold(assets) || testSaveSyncRegressions(assets)) return 1;
     std::printf("All survey tests passed\n");
     return 0;
 }

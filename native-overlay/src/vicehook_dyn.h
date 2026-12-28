@@ -177,10 +177,13 @@ constexpr uint64_t ID_STAT_ID_IS_VALID                  = 0xE368BC003B701E68ull;
 constexpr uint64_t ID_STAT_ID_GET_BOOL                  = 0x518C0B70EE4A192Dull;
 constexpr uint64_t ID_STAT_ID_GET_INT                   = 0x37FD10C1898043D5ull;
 constexpr uint64_t ID_STAT_ID_GET_FLOAT                 = 0x63953AB228519363ull;
-// INVENTORY: id of a ped's inventory, id of a story character's inventory (0..2),
+// INVENTORY: id of a ped's inventory, id of a story character's inventory,
+// whether an inventory id is valid, id of a vehicle's trunk inventory,
 // and how many of an item an inventory holds (inventoryId, itemHash, bool) -> int
 constexpr uint64_t ID_INVENTORY_GET_ID_FROM_PED         = 0x5C09919CEC2DCB5Dull;
 constexpr uint64_t ID_INVENTORY_GET_CHARACTER_ID        = 0x1D700EA3D8997483ull;
+constexpr uint64_t ID_INVENTORY_GET_ID_FROM_VEHICLE     = 0xE4281958371DFEECull;
+constexpr uint64_t ID_INVENTORY_GET_INVENTORY_IS_VALID  = 0x966C9177B27F5C85ull;
 constexpr uint64_t ID_INVENTORY_GET_ITEM_COUNT          = 0x0368842118780FA2ull;
 // MAP/HUD blips (build 1794606036): BLIP_ADD_FOR_COORDS(styleHash, vector3) -> int handle,
 // DOES_BLIP_EXIST(handle), GET_BLIP_COORDS(handle), SET_BLIP_COORDS(handle, vector3)

@@ -34,7 +34,7 @@ class KnownMarkers(unittest.TestCase):
         kind = {r[0]: r[1:] for r in rows if len(r[0]) == 8}
         pairs = [line.split() for line in (ROOT / "scripts/data/collectable_markers.txt").read_text(encoding="ascii").splitlines()
                  if not line.startswith("#")]
-        self.assertEqual(len(pairs), 338)
+        self.assertEqual(len(pairs), 349)
         for item, marker in pairs:
             self.assertEqual(kind[item], ["c", marker])
         exact = [r[2] for r in rows if len(r) == 3 and r[1] == "c"]

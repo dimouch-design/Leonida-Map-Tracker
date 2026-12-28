@@ -29,7 +29,22 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also when run with python -I
-from game_item_rules import KENTON_SET, activity_lines, atm_lines, build_matches, circuit_lines, kenton_block, lab_lines, norm, safe_lines, standout_lines  # noqa: E402
+from game_item_rules import (  # noqa: E402
+    KENTON_SET,
+    activity_lines,
+    atm_lines,
+    build_matches,
+    circuit_lines,
+    extra_activity_lines,
+    gym_lines,
+    kenton_block,
+    lab_lines,
+    norm,
+    reading_lines,
+    safe_lines,
+    standout_lines,
+    wyman_lines,
+)
 
 # Markers of the mixed pools (several map categories the game does not tell apart):
 # MapGenie group or category names, or a callable on (group, category, marker).
@@ -135,10 +150,14 @@ def robbery_lines(root, mapgenie, per_category):
     sys.path.insert(0, str(root / "engine"))
     import robberies  # noqa: E402  (Save Garage, GPL-3: only its ids are used)
     categories = {c["id"]: (g["name"], c["name"]) for g in mapgenie["groups"] for c in g["categories"]}
-    by_title = {}
+    by_title, cross_by_title = {}, {}
+    extra_robbery_cats = {"Ammu-Nation", "Cafes & Takeout", "Street Food"}
     for m in mapgenie["markers"]:
-        if categories[m["catId"]][0] == "Robberies":
+        grp, cat = categories[m["catId"]]
+        if grp == "Robberies":
             by_title.setdefault(norm(m["title"]), []).append(m)
+        elif cat in extra_robbery_cats:
+            cross_by_title.setdefault(norm(m["title"]), []).append(m)
     brands = {"fleeca": "Fleeca", "lombank": "Lombank", "shorefront": "Shorefront"}
 
     def names_for(typ, label, flags):
@@ -161,6 +180,10 @@ def robbery_lines(root, mapgenie, per_category):
             for m in by_title.get(norm(name), []):
                 if m not in found and (not free_only or m["id"] not in used):
                     found.append(m)
+            if not found and free_only:
+                for m in cross_by_title.get(norm(name), []):
+                    if m not in found and m["id"] not in used:
+                        found.append(m)
             if found and not name.endswith(" 1"):
                 break
         return found
@@ -193,7 +216,7 @@ def robbery_lines(root, mapgenie, per_category):
 
 
 def save_garage_names(engine_dir):
-    """(collectibles, weapons, operations) as lists of (id, name), names in the form the rules expect."""
+    """(collectibles, weapons, operations, wyman_info) as lists of (id, name), names in the form the rules expect."""
     sys.path.insert(0, str(engine_dir))
     import carddata  # noqa: E402
     import collectibles2 as coll  # noqa: E402
@@ -201,7 +224,7 @@ def save_garage_names(engine_dir):
     import gangs  # noqa: E402
     import weapontypes  # noqa: E402
 
-    items = [(key, label) for key, _item, _team, _player, label in carddata.CARDS]
+    items = [(key, "%s\t%s" % (team, label)) for key, _item, team, _player, label in carddata.CARDS]
     items += [(key, "pinkflamingoslocation" + suffix) for suffix, key in coll.FLAMINGOS.items()]
     items += [(key, "collectiblelibrarybook" + number) for number, key in coll.BOOKSWAPS.items()]
     items += [(key, "Kenton's Treasure #%d" % n) for n, key in enumerate(coll.KENTON_TREASURES, 1)]
@@ -218,12 +241,15 @@ def save_garage_names(engine_dir):
     operations = [(key, value[1] if isinstance(value, (tuple, list)) else str(value)) for key, value in gangs._MAP.items()]
     # Not one of the 39 that count for 100 %, but a place of the map with the same statistic
     operations += [(key, value[0]) for key, value in gangs._NOT.items() if value[0] == "Illegal Goods Store"]
-    return items, weapons, operations
+    wyman_info = (dict(getattr(coll, "WYMAN", {})), dict(getattr(coll, "WYMAN_SHELLS", {})), tuple(getattr(coll, "WYMAN_SHELLS_ALL", ())))
+    return items, weapons, operations, wyman_info
 
 
 # Game category of the magazines, books and comics (45 collectables, most of them without a known id)
 READING_CATEGORY = "F00DFD81"
 READING_MAP_CATEGORY = "Magazine, Book, or Comic"
+# Game category of Unique Playlist: The Sniper of La Perle (4 tapes; 2 already linked via collectable_markers.txt)
+LAPERLE_PLAYLIST_CATEGORY = "595A1E75"
 
 
 def read_categories(path):
@@ -284,23 +310,45 @@ def link_known_markers(lines, path):
     return linked
 
 
-def category_counters(path, lines, mapgenie, categories):
+def category_counters(path, lines, mapgenie, categories, claimed_reading_markers=()):
     """Lines to append for the game categories that hold more collectables than ids are known.
 
     The game counts what is found per category, so a find whose id is unknown still shows up there:
     '<category> n <pool>' tells the mod to tick the nearest uncollected marker of the pool when the
     counter rises by more than its known ids explain. Also moves (in place) the unnamed reading ids
-    from the mixed 'misc' pool to a 'reading' pool made of the reading markers only.
+    from the mixed 'misc' pool to a 'reading' pool made of the unlinked reading markers only, and
+    isolates The Sniper of La Perle (595A1E75) into its own 4-marker playlist pool.
     """
     totals, item_category = read_categories(path)
     pool_misc_by_category(lines, item_category)
     marker_category = {"mg:%d" % m["id"]: categories[m["catId"]][1] for m in mapgenie["markers"]}
     pools_present = {line.split()[1] for line in lines if line.startswith("@ ")}
 
+    laperle_markers = {
+        "mg:%d" % m["id"]
+        for m in mapgenie["markers"]
+        if categories[m["catId"]][1] == "Unique Playlist" and m["title"].startswith("The Sniper of La Perle")
+    }
+    reading_all_markers = {
+        "mg:%d" % m["id"]
+        for m in mapgenie["markers"]
+        if categories[m["catId"]][1] == READING_MAP_CATEGORY
+    }
+    has_laperle = False
     for index, line in enumerate(lines):
         parts = line.split()
-        if len(parts) == 3 and parts[1] == "p" and parts[2] == "misc" and item_category.get(parts[0]) == READING_CATEGORY:
-            lines[index] = "%s p reading" % parts[0]
+        if len(parts) == 3 and parts[1] == "p" and parts[2] == "misc":
+            if item_category.get(parts[0]) == READING_CATEGORY:
+                lines[index] = "%s p reading" % parts[0]
+            elif item_category.get(parts[0]) == LAPERLE_PLAYLIST_CATEGORY:
+                lines[index] = "%s p playlist_laperle" % parts[0]
+                has_laperle = True
+
+    # Remove reading markers and La Perle playlist markers from generic @ misc
+    lines[:] = [
+        line for line in lines
+        if not (line.startswith("@ misc ") and (line.split()[2] in reading_all_markers or line.split()[2] in laperle_markers))
+    ]
 
     known = {}  # game category -> list of (kind, target) of its ids in the table
     for line in lines:
@@ -309,14 +357,25 @@ def category_counters(path, lines, mapgenie, categories):
             known.setdefault(item_category[parts[0]], []).append((parts[1], parts[2]))
 
     out = []
-    reading = [m for m in mapgenie["markers"] if categories[m["catId"]][1] == READING_MAP_CATEGORY]
+    reading = [
+        m for m in mapgenie["markers"]
+        if categories[m["catId"]][1] == READING_MAP_CATEGORY and m["id"] not in claimed_reading_markers
+    ]
     out += ["@ reading mg:%d" % m["id"] for m in reading]
+    if has_laperle:
+        out += [
+            "@ playlist_laperle mg:%d" % m["id"]
+            for m in mapgenie["markers"]
+            if "mg:%d" % m["id"] in laperle_markers
+        ]
     for category, total in sorted(totals.items()):
         entries = known.get(category, [])
         if not entries or total <= len(entries):
             continue
         kinds = {kind for kind, _target in entries}
-        if kinds == {"p"} and len({target for _kind, target in entries}) == 1:
+        if category == READING_CATEGORY and any(k == "p" and t == "reading" for k, t in entries):
+            pool = "reading"
+        elif kinds == {"p"} and len({target for _kind, target in entries}) == 1:
             pool = entries[0][1]  # an existing position pool
         elif kinds == {"c"}:
             map_categories = {marker_category.get(target) for _kind, target in entries}
@@ -347,13 +406,24 @@ def main():
     args = parser.parse_args()
 
     root = Path(args.save_garage)
-    collectibles, weapons, operations = save_garage_names(root / "engine")
+    collectibles, weapons, operations, wyman_info = save_garage_names(root / "engine")
+    known = {item_hash for item_hash, _name in collectibles}
+    known.update(wyman_info[0].values())
+    known.update(wyman_info[2])
     if args.unnamed_ids:
-        known = {item_hash for item_hash, _name in collectibles}
         for number, hex_id in enumerate(json.loads(Path(args.unnamed_ids).read_text(encoding="utf-8")), 1):
             if int(hex_id, 16) not in known:
                 known.add(int(hex_id, 16))
                 collectibles.append((int(hex_id, 16), "Unnamed collectible #%d" % number))
+    elif args.categories:
+        _totals, item_cat = read_categories(Path(args.categories))
+        number = 0
+        for hex_id in sorted(item_cat):
+            val = int(hex_id, 16)
+            if val not in known:
+                number += 1
+                known.add(val)
+                collectibles.append((val, "Unnamed collectible #%d" % number))
     mapgenie = json.loads(Path(args.mapgenie).read_text(encoding="utf-8"))
 
     places_path = root / "ui" / "map" / "places.json"
@@ -401,6 +471,14 @@ def main():
                 per_category["exact position (doubloons, hoops)"] = per_category.get("exact position (doubloons, hoops)", 0) + 1
 
     categories = {c["id"]: (g["name"], c["name"]) for g in mapgenie["groups"] for c in g["categories"]}
+    # Named magazines and identified books (Magazine, Book, or Comic)
+    reading_mapped, claimed_reading_hashes, claimed_reading_markers = reading_lines(mapgenie)
+    lines += reading_mapped
+    for rline in reading_mapped:
+        parts = rline.split()
+        if parts[0] not in ("=", "@", "+") and parts[1] == "c":
+            seen_keys.add(parts[2])
+    per_category["magazines and books, named/titled"] = len(claimed_reading_hashes)
     # The four doubloon finds of the Nuestra Señora del Ocio wreck: unnamed, so all or nothing,
     # like Kenton's other wrecks.
     ocio_ids = [item_hash for item_hash, name in collectibles if name.startswith("Ocio doubloons #")]
@@ -411,7 +489,7 @@ def main():
         lines += ["%08X s ocio_wreck" % item_hash for item_hash in ocio_ids]
         lines += ["= ocio_wreck mg:%d" % marker["id"] for marker in ocio_markers]
         per_category["Ocio wreck (set)"] = len(ocio_markers)
-    used_hashes = {int(line.split()[0], 16) for line in lines if not line.startswith("=")}
+    used_hashes = {int(line.split()[0], 16) for line in lines if line.split()[0] not in ("=", "@", "+")}
     pool_markers = {}
     for item_hash, name in collectibles:
         for prefix, pool, group, category in POOLS:
@@ -441,14 +519,20 @@ def main():
     safes = safe_lines(mapgenie)
     atms = atm_lines(mapgenie)
     standouts = standout_lines(mapgenie)
-    lines += circuits + safes + atms + lab_lines(mapgenie) + standouts
+    wymans = wyman_lines(mapgenie, *wyman_info)
+    gyms = gym_lines(mapgenie)
+    extra_acts = extra_activity_lines(mapgenie)
+    lines += circuits + safes + atms + lab_lines(mapgenie) + standouts + wymans + gyms + extra_acts
     per_category["pool atm_tow"] = len(atms) - 1
     per_category["pool standout"] = len(standouts) - 1
     per_category["race circuits"] = sum(1 for line in circuits if line.split()[1] == "v")
     per_category["safes, with their operation"] = len(safes)
+    per_category["Wyman's Untowables (cars + shells)"] = sum(1 for line in wymans if line.split()[0] not in ("=", "@"))
+    per_category["gyms (memberships + Muscle Sands)"] = len(gyms)
+    per_category["mini-golf, opponent pool, arcade games"] = sum(1 for line in extra_acts if line.split()[0] != "=")
 
     if args.categories:
-        counters = category_counters(Path(args.categories), lines, mapgenie, categories)
+        counters = category_counters(Path(args.categories), lines, mapgenie, categories, claimed_reading_markers)
         lines += counters
         per_category["category counters (families with unknown ids)"] = sum(1 for c in counters if " n " in c)
 

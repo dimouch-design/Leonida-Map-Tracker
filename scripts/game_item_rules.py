@@ -17,7 +17,19 @@ import math
 import re
 import unicodedata
 
-CARD_ALIASES = {"rightwing": "right wing", "junior taufua": "tusi taufua"}
+CARD_ALIASES = {
+    "rightwing": "right wing",
+    "right wing": "rightwing",
+    "junior taufua": "tusi taufua",
+    "tusi taufua": "junior taufua",
+    "maleek river": "maleek rivers",
+}
+CARD_TEAM_CATEGORIES = {
+    "eduni": "Ed Universe",
+    "hooker": "America's Next Top Hooker",
+    "delights": "Delights",
+    "manatees": "Vice City Manatees",
+}
 # Treasure names as written in the wreck descriptions -> title of the treasure marker.
 TREASURE_ALIASES = {"cermonial knife": "ceremonial knife", "santa eulalia bell": "sierra santa bell"}
 KENTON_SET = "kenton_wrecks"
@@ -99,9 +111,18 @@ def build_matches(table, found, mapgenie):
         elif re.fullmatch(r"collectiblelibrarybook\d+", name):
             marker = books.get("Book Swap %d" % int(name[-3:]))
         elif category == "collectibles" and not re.search(r"\d+[a-d]?$", name):
-            person, variant = re.fullmatch(r"(.*?)(?: \(([^)]+)\))?", name).groups()
+            team, raw_label = name.split("\t", 1) if "\t" in name else ("", name)
+            person, variant = re.fullmatch(r"(.*?)(?: \(([^)]+)\))?", raw_label).groups()
             key = norm(person)
-            candidates = cards.get(key) or cards.get(CARD_ALIASES.get(key, ""), [])
+            candidates = list(cards.get(key, []))
+            alias = CARD_ALIASES.get(key, "")
+            if alias and alias != key:
+                candidates += cards.get(alias, [])
+            if team in CARD_TEAM_CATEGORIES:
+                want_cat = CARD_TEAM_CATEGORIES[team]
+                filtered = [(v, m) for v, m in candidates if categories[m["catId"]][1] == want_cat]
+                if filtered:
+                    candidates = filtered
             wanted = norm(variant) if variant else "standard"
             hits = [m for v, m in candidates if (norm(v).split() or ["standard"])[-1] == wanted]
             if not hits and not variant and len(candidates) == 1:
@@ -253,18 +274,194 @@ def standout_lines(mapgenie):
         "@ standout mg:%d" % m["id"] for m in mapgenie["markers"] if groups[m["catId"]] == "Standout Vehicles"]
 
 
+# Game magazine topic (collectiblemagazine<topic>) -> titles of its markers on the map.
+MAGAZINE_TITLES = {
+    "cars": ("Drive Shaft", "DriveShaft"),
+    "fishing": ("Off the Hook",),
+    "fitness": ("Body Copy",),
+    "guns": ("Trigger Happy",),
+    "wealth": ("High Rollerz",),
+    "superrich": ("Pêche",),
+    "spanishgossip": ("¡Bombazo!",),
+    "femaleporno": ("Endowed",),
+    "maleporno": ("Manly Gaze",),
+}
+CONSPIRACY_PREPPER_TOPICS = ("conspiracy", "prepper")
+CONSPIRACY_PREPPER_TITLES = ("11:59", "Foiled")
+# Identified book titles in UniqueCollectibles (Save Garage collectibles2.MAGAZINE_BOOK_TITLES + runtime survey).
+BOOK_TITLES = {
+    0x970DEBE3: ("Orca - A Whole Different Animal",),
+    0x01832C64: ("Ashes of Glory",),
+    0xF23C4E7E: ("Lethal by Design",),
+    0x71722012: ("Dicked Down in Deep Space",),
+}
+
+
+def reading_lines(mapgenie):
+    """Named magazines and identified books in Magazine, Book, or Comic (category F00DFD81).
+    Single-marker titles become exact 'c' items; multi-location titles become 1-member sets 's' because
+    picking up any copy marks that title found in UniqueCollectibles; conspiracy/prepper share a 5-marker
+    position pool (ticked by position during play, or all 5 together once both topics are found)."""
+    categories = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
+    reading = [m for m in mapgenie["markers"] if categories[m["catId"]] == "Magazine, Book, or Comic"]
+    by_base = collections.defaultdict(list)
+    for m in reading:
+        by_base[re.sub(r"\s+\d+$", "", m["title"])].append(m)
+
+    out, claimed_markers, claimed_hashes = [], set(), set()
+    for topic, titles in sorted(MAGAZINE_TITLES.items()):
+        h = joaat("collectiblemagazine" + topic)
+        markers = [m for t in titles for m in by_base.get(t, [])]
+        if not markers:
+            continue
+        claimed_hashes.add(h)
+        claimed_markers.update(m["id"] for m in markers)
+        if len(markers) == 1:
+            out.append("%08X c mg:%d" % (h, markers[0]["id"]))
+        else:
+            set_name = "mag_" + topic
+            out.append("%08X s %s" % (h, set_name))
+            out += ["= %s mg:%d" % (set_name, m["id"]) for m in markers]
+
+    cp_markers = [m for t in CONSPIRACY_PREPPER_TITLES for m in by_base.get(t, [])]
+    if cp_markers:
+        for topic in CONSPIRACY_PREPPER_TOPICS:
+            h = joaat("collectiblemagazine" + topic)
+            claimed_hashes.add(h)
+            out.append("%08X p reading_conspiracy_prepper" % h)
+        claimed_markers.update(m["id"] for m in cp_markers)
+        out += ["@ reading_conspiracy_prepper mg:%d" % m["id"] for m in cp_markers]
+
+    for h, titles in sorted(BOOK_TITLES.items()):
+        markers = [m for t in titles for m in by_base.get(t, [])]
+        if not markers:
+            continue
+        claimed_hashes.add(h)
+        claimed_markers.update(m["id"] for m in markers)
+        if len(markers) == 1:
+            out.append("%08X c mg:%d" % (h, markers[0]["id"]))
+        else:
+            set_name = "book_" + "_".join(norm(titles[0]).split()[:3])
+            out.append("%08X s %s" % (h, set_name))
+            out += ["= %s mg:%d" % (set_name, m["id"]) for m in markers]
+
+    return out, claimed_hashes, claimed_markers
+
+
+WYMAN_CAR_PREFIXES = {
+    "transgressor": "Untowable '67 Transgressor",
+    "riata": "Untowable '70 Riata",
+    "mamba": "Untowable '64 Mamba GT",
+    "kitcar": "Untowable Reynolds Kit Car",
+}
+
+
+def wyman_lines(mapgenie, wyman_cars, wyman_shells, wyman_shells_all):
+    """Wyman's Untowables: completed car collectibles ('s' 1-member sets) and individual shell collectibles ('p' pools)."""
+    categories = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
+    markers = [m for m in mapgenie["markers"] if categories[m["catId"]] == "Wyman's Untowables"]
+    out = []
+    for car, prefix in WYMAN_CAR_PREFIXES.items():
+        h = wyman_cars.get(car)
+        car_markers = [m for m in markers if m["title"].startswith(prefix)]
+        if h and car_markers:
+            set_name = "wyman_car_" + car
+            out.append("%08X s %s" % (h, set_name))
+            out += ["= %s mg:%d" % (set_name, m["id"]) for m in car_markers]
+
+    trans_shells = tuple(wyman_shells.get("transgressor", ()))
+    trans_markers = [m for m in markers if m["title"].startswith(WYMAN_CAR_PREFIXES["transgressor"])]
+    if trans_shells and len(trans_shells) == len(trans_markers):
+        out += ["%08X p wyman_transgressor" % h for h in trans_shells]
+        out += ["@ wyman_transgressor mg:%d" % m["id"] for m in trans_markers]
+        other_shells = [h for h in wyman_shells_all if h not in trans_shells]
+        other_markers = [m for m in markers if not m["title"].startswith(WYMAN_CAR_PREFIXES["transgressor"])]
+    else:
+        other_shells = list(wyman_shells_all)
+        other_markers = markers
+    if other_shells and other_markers:
+        out += ["%08X p wyman_shells" % h for h in other_shells]
+        out += ["@ wyman_shells mg:%d" % m["id"] for m in other_markers]
+    return out
+
+
+GYM_MEMBERSHIP_TITLES = {
+    "zenith": "Zenith",
+    "vice7": "Vice Seven Condominiums Gym",
+    "majestic_hotel": "Grand Majestic Gym",
+    "bayside": "Dynamix Fitness",
+    "ocean_beach": "Venus Fitness",
+    "ajax": "Ajax Gym / Lawton Theater",
+    "zenith_y_hotel": "Y Hotel Fitness Club",
+    "aichi": "Aichi Condominiums Outdoor Gym",
+}
+
+
+def gym_lines(mapgenie):
+    """Gyms: 8 paid membership document items in character inventories (kind k) + Muscle Sands (kind l: stat gymused)."""
+    categories = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
+    by_title = {m["title"]: m for m in mapgenie["markers"] if categories[m["catId"]] == "Gym"}
+    out = []
+    for gym_id, title in GYM_MEMBERSHIP_TITLES.items():
+        if title in by_title:
+            out.append("%08X k mg:%d" % (joaat("document_membership_gym_" + gym_id), by_title[title]["id"]))
+    if "Muscle Sands" in by_title:
+        out.append("%08X l mg:%d" % (joaat("musclesands"), by_title["Muscle Sands"]["id"]))
+    return out
+
+
+MINIGOLF_TITLES = {
+    "Frontier Adventure Golf": "frontieradventuregolf",
+    "King Gator Adventure Golf": "kinggatoradventuregolf",
+}
+OPPONENT_POOL_VENUES = {
+    "Opponent Pool - Delights": joaat("pooldelights"),
+    "Opponent Pool - Jacob's Tavern": 0x02EE1E5A,
+    "Opponent Pool - Kowaachobee": joaat("poolkowaachobee"),
+    "Opponent Pool - Rusty Anchor": joaat("poolrustyanchor"),
+    "Opponent Pool - Skeeter's Bar": joaat("poolskeetersbar"),
+    "Opponent Pool - The Thirsty Wolf": joaat("poolthethirstywolf"),
+    "Opponent Pool - Zotico's": joaat("poolzoticos"),
+}
+ARCADE_GAMES = {
+    "Street Trash 3: Dezombifier": ("arcadegamesurvivor", "arcade_survivor"),
+    "Bang For Your Buck": ("arcadegamebangforyourbuck", "arcade_bang"),
+}
+
+
+def extra_activity_lines(mapgenie):
+    """Adventure Mini-Golf (kind f: coursecompleted), Opponent Pool (kind o: 0x68EA5B9F.<venue>),
+    and Arcade Machines (kind e: started, 1-member sets per cabinet game)."""
+    categories = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
+    out, arcade_markers = [], collections.defaultdict(list)
+    for m in mapgenie["markers"]:
+        cat, key = categories[m["catId"]], "mg:%d" % m["id"]
+        if cat == "Mini-Golf Course" and m["title"] in MINIGOLF_TITLES:
+            out.append("%08X f %s" % (joaat(MINIGOLF_TITLES[m["title"]]), key))
+        elif cat == "Pool Table" and m["title"] in OPPONENT_POOL_VENUES:
+            out.append("%08X o %s" % (OPPONENT_POOL_VENUES[m["title"]], key))
+        elif cat == "Arcade Machine" and m["title"] in ARCADE_GAMES:
+            arcade_markers[m["title"]].append(key)
+    for title, (owner_name, set_name) in ARCADE_GAMES.items():
+        keys = arcade_markers.get(title, [])
+        if keys:
+            out.append("%08X e %s" % (joaat(owner_name), set_name))
+            out += ["= %s %s" % (set_name, k) for k in keys]
+    return out
+
+
 def load_item_table(path):
     """data/game_items.txt -> ({hash: (kind, key or set/pool name)}, {set: [keys]}, {set: [member hashes]})."""
     from pathlib import Path
     items, sets, set_members = {}, collections.defaultdict(list), collections.defaultdict(list)
     for line in Path(path).read_text(encoding="ascii").splitlines():
         parts = line.split()
-        if len(parts) != 3 or parts[0].startswith("#"):
+        if len(parts) < 3 or parts[0].startswith("#"):
             continue
         if parts[0] == "=":
             sets[parts[1]].append(parts[2])
         elif parts[0] not in ("@", "+"):
             items[int(parts[0], 16)] = (parts[1], parts[2])
-            if parts[1] == "s":
+            if parts[1] in ("s", "a", "v", "e"):
                 set_members[parts[2]].append(int(parts[0], 16))
     return items, sets, set_members

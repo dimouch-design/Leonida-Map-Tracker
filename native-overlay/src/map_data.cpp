@@ -780,6 +780,8 @@ static bool readMarkerTexts(const std::filesystem::path& dataDir, const std::str
 
 int MapDataStore::loadGamerskyLinks(const std::filesystem::path& path) {
     gamerskyLinks.clear();
+    m_twinKeys.clear();
+    m_twinIndexBuilt = false;
     std::ifstream in(path, std::ios::binary);
     if (!in) return 0;
     std::unordered_map<int64_t, int> gs, mg;
@@ -842,17 +844,69 @@ bool MapDataStore::applyMarkerLanguage(const std::filesystem::path& dataDir, con
     return found;
 }
 
+void MapDataStore::ensureTwinIndex() const {
+    if (m_twinIndexBuilt) return;
+    m_twinKeys.clear();
+    for (const auto& [gsIdx, mgIdx] : gamerskyLinks) {
+        if (gsIdx < 0 || gsIdx >= static_cast<int>(gamersky.markers.size()) ||
+            mgIdx < 0 || mgIdx >= static_cast<int>(mapgenie.markers.size())) continue;
+        const std::string& gsKey = gamersky.markers[static_cast<size_t>(gsIdx)].progressKey;
+        const std::string& mgKey = mapgenie.markers[static_cast<size_t>(mgIdx)].progressKey;
+        auto& gList = m_twinKeys[gsKey];
+        if (std::find(gList.begin(), gList.end(), mgKey) == gList.end()) gList.push_back(mgKey);
+        auto& mList = m_twinKeys[mgKey];
+        if (std::find(mList.begin(), mList.end(), gsKey) == mList.end()) mList.push_back(gsKey);
+    }
+    m_twinIndexBuilt = true;
+}
+
+bool MapDataStore::setKeyCollected(const std::string& key, bool wantCollected) {
+    ensureKeyIndex();
+    auto it = m_keyIndex.find(key);
+    if (it == m_keyIndex.end()) return false;
+    auto& ds = datasetFor(it->second.source);
+    Marker& marker = ds.markers[static_cast<size_t>(it->second.index)];
+    if (marker.collectedCached == wantCollected && progress.isCollected(key) == wantCollected) return false;
+    if (wantCollected) progress.collected.insert(key);
+    else progress.collected.erase(key);
+    if (marker.collectedCached != wantCollected) {
+        marker.collectedCached = wantCollected;
+        if (marker.catIndex >= 0 && marker.catIndex < static_cast<int>(ds.categories.size())) {
+            ds.categories[marker.catIndex].collectedCount += wantCollected ? 1 : -1;
+            if (ds.categories[marker.catIndex].collectedCount < 0) ds.categories[marker.catIndex].collectedCount = 0;
+        }
+    }
+    return true;
+}
+
+int MapDataStore::syncGamerskyTwins(bool saveToDisk) {
+    if (foldGamersky || gamerskyLinks.empty()) return 0;
+    int mirrored = 0;
+    for (const auto& [gsIdx, mgIdx] : gamerskyLinks) {
+        if (gsIdx < 0 || gsIdx >= static_cast<int>(gamersky.markers.size()) ||
+            mgIdx < 0 || mgIdx >= static_cast<int>(mapgenie.markers.size())) continue;
+        const std::string& gsKey = gamersky.markers[static_cast<size_t>(gsIdx)].progressKey;
+        const std::string& mgKey = mapgenie.markers[static_cast<size_t>(mgIdx)].progressKey;
+        const bool hasGs = progress.isCollected(gsKey);
+        const bool hasMg = progress.isCollected(mgKey);
+        if (hasGs && !hasMg && setKeyCollected(mgKey, true)) ++mirrored;
+        else if (hasMg && !hasGs && setKeyCollected(gsKey, true)) ++mirrored;
+    }
+    if (mirrored > 0 && saveToDisk) saveProgress();
+    return mirrored;
+}
+
 bool MapDataStore::toggleCollected(const MarkerRef& ref) {
     const Marker* m = getMarker(ref);
     if (!m) return false;
-    bool nowCollected = progress.toggle(m->progressKey);
-    auto& ds = datasetFor(ref.source);
-    if (ref.index >= 0 && ref.index < static_cast<int>(ds.markers.size())) {
-        ds.markers[ref.index].collectedCached = nowCollected;
-    }
-    if (m->catIndex >= 0 && m->catIndex < static_cast<int>(ds.categories.size())) {
-        ds.categories[m->catIndex].collectedCount += nowCollected ? 1 : -1;
-        if (ds.categories[m->catIndex].collectedCount < 0) ds.categories[m->catIndex].collectedCount = 0;
+    const std::string key = m->progressKey;
+    const bool nowCollected = !m->collectedCached;
+    setKeyCollected(key, nowCollected);
+    if (!foldGamersky && !gamerskyLinks.empty()) {
+        ensureTwinIndex();
+        if (auto it = m_twinKeys.find(key); it != m_twinKeys.end()) {
+            for (const auto& twin : it->second) setKeyCollected(twin, nowCollected);
+        }
     }
     saveProgress();
     return nowCollected;
@@ -892,8 +946,17 @@ int MapDataStore::resyncProgress(const std::vector<std::string>& untick, const s
     after.stamp = stamp;
     after.readable = true;
     after.collected = progress.collected;
+    const bool mirrorTwins = !foldGamersky && !gamerskyLinks.empty();
+    if (mirrorTwins) ensureTwinIndex();
     int removed = 0;
-    for (const auto& key : untick) removed += static_cast<int>(after.collected.erase(key));
+    for (const auto& key : untick) {
+        removed += static_cast<int>(after.collected.erase(key));
+        if (mirrorTwins) {
+            if (auto it = m_twinKeys.find(key); it != m_twinKeys.end()) {
+                for (const auto& twin : it->second) after.collected.erase(twin);
+            }
+        }
+    }
     if (removed == 0) return 0;
     if (!restoreProgress(after, stamp)) return -1;
     vh::log("Progress: resync to the loaded save, %d marker(s) unticked, %zu left", removed, progress.collected.size());
@@ -1104,20 +1167,21 @@ void MapDataStore::uncollectedRefs(MapSource activeSource, MapSource onlySource,
 int MapDataStore::markCollectedKeys(const std::vector<std::string>& keys, bool saveToDisk) {
     if (keys.empty()) return 0;
     ensureKeyIndex();
+    const bool mirrorTwins = !foldGamersky && !gamerskyLinks.empty();
+    if (mirrorTwins) ensureTwinIndex();
     int added = 0;
+    int mirrored = 0;
     for (const auto& key : keys) {
-        auto it = m_keyIndex.find(key);
-        if (it == m_keyIndex.end() || datasetFor(it->second.source).markers[it->second.index].collectedCached) continue;
-        progress.collected.insert(key);
-        auto& ds = datasetFor(it->second.source);
-        ds.markers[it->second.index].collectedCached = true;
-        const int catIndex = ds.markers[it->second.index].catIndex;
-        if (catIndex >= 0 && catIndex < static_cast<int>(ds.categories.size())) {
-            ds.categories[catIndex].collectedCount++;
+        if (setKeyCollected(key, true)) ++added;
+        if (mirrorTwins) {
+            if (auto it = m_twinKeys.find(key); it != m_twinKeys.end()) {
+                for (const auto& twin : it->second) {
+                    if (setKeyCollected(twin, true)) ++mirrored;
+                }
+            }
         }
-        ++added;
     }
-    if (added > 0 && saveToDisk) saveProgress();
+    if ((added > 0 || mirrored > 0) && saveToDisk) saveProgress();
     return added;
 }
 

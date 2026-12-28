@@ -217,6 +217,8 @@ public:
     // data/gamersky_links.txt, "<Gamersky id> <MapGenie id>" per line: the same object in both sources. How many were read.
     int loadGamerskyLinks(const std::filesystem::path& path);
     std::vector<std::pair<int, int>> gamerskyLinks;  // index in gamersky.markers -> index in mapgenie.markers
+    // In Chinese (foldGamersky == false), mirrors any collected linked "gs:" <-> "mg:" pair across both sources.
+    int syncGamerskyTwins(bool saveToDisk = true);
     bool toggleCollected(const MarkerRef& ref);
     // Something to tell the player about progress.json, once
     enum class ProgressNotice { None, Recovered, Restored, Lost, NotSaved };
@@ -330,7 +332,11 @@ private:
     void applyDistrictLanguage(const std::string& code);
     std::string m_markerLangCode;
     mutable std::unordered_map<std::string, MarkerRef> m_keyIndex;  // built on first use
+    mutable std::unordered_map<std::string, std::vector<std::string>> m_twinKeys;
+    mutable bool m_twinIndexBuilt = false;
     void ensureKeyIndex() const;
+    void ensureTwinIndex() const;
+    bool setKeyCollected(const std::string& key, bool wantCollected);
 };
 
 }  // namespace lmap
