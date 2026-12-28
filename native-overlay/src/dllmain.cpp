@@ -16,6 +16,7 @@
 #include "blip_tracker.h"
 #include "vise_icons.h"
 #include "family_cooldowns.h"
+#include "object_pool_scan.h"
 #include "game_build.h"
 #include "game_sync.h"
 #include "gps_route.h"
@@ -614,6 +615,7 @@ void scriptLoop() {
     const bool hasBlipSprite = vh::nativeAvailable(ID_SET_BLIP_SPRITE);
     const bool hasBlipLabel = vh::nativeAvailable(ID_SET_BLIP_LABEL_KEY);
     const bool hasBlipModifier = vh::nativeAvailable(lmap::ID_BLIP_ADD_MODIFIER);
+    const bool hasSetBlipCoords = vh::nativeAvailable(ID_SET_BLIP_COORDS);
     // The marker's own name on the game's card (blip_text.h), on the known build only: the game calls back into the mod
     const bool hasBlipText = g_bridge.gameVersion == kSyncBuild && vh::nativeAvailable(lmap::ID_BLIP_SET_TEXT);
     bool blipTextLogged = false;
@@ -646,12 +648,14 @@ void scriptLoop() {
     // Path-3 Safe Runtime 3D Auto-Correction (build 1794606036 only, script fiber only)
     lmap::Runtime3dNatives path3Natives;
     if (g_bridge.gameVersion == kSyncBuild) {
+        const bool hasObjectPool = g_bridge.gameBase != nullptr;
+        const bool hasNativeClosestFallback = vh::nativeAvailable(ID_GET_CLOSEST_OBJECT_OF_TYPE) &&
+                                              vh::nativeAvailable(ID_DOES_ENTITY_EXIST) &&
+                                              vh::nativeAvailable(ID_GET_ENTITY_COORDS);
         path3Natives.hasGuidProp = vh::nativeAvailable(ID_COLLECTABLE_GET_DATA_GUID) &&
                                    vh::nativeAvailable(ID_GET_PROP_WORLD_POSITION);
         path3Natives.hasSpawnModel = vh::nativeAvailable(ID_COLLECTABLE_GET_SPAWN_MODEL) &&
-                                     vh::nativeAvailable(ID_GET_CLOSEST_OBJECT_OF_TYPE) &&
-                                     vh::nativeAvailable(ID_DOES_ENTITY_EXIST) &&
-                                     vh::nativeAvailable(ID_GET_ENTITY_COORDS);
+                                     (hasObjectPool || hasNativeClosestFallback);
         path3Natives.hasLocation = vh::nativeAvailable(ID_GET_LOCATION_BLIP_COORDS);
         path3Natives.getGuid = [](uint32_t hash, vh::Entity& outGuid) {
             return collectableGetDataGuid(hash, kCollectableFieldGuid, &outGuid);
@@ -662,7 +666,17 @@ void scriptLoop() {
         path3Natives.getSpawnModel = [](uint32_t hash) {
             return collectableGetSpawnModel(hash);
         };
-        path3Natives.snapClosestModel = [](const vh::Vector3& center, float radius, uint64_t model64, vh::Vector3& outPos) {
+        path3Natives.snapClosestModel = [hasNativeClosestFallback](const vh::Vector3& center, float radius,
+                                                                   uint64_t model64, vh::Vector3& outPos) {
+            // Primary: read-only SEH-guarded CObject fwPool scan (sees script/scenario-spawned collectible cards
+            // & pickups that OBJECT::GET_CLOSEST_OBJECT_OF_TYPE filters out via popMask=0x9036 / [ent+0xCC]).
+            lmap::ObjectPoolMatch hit{};
+            if (lmap::findNearestObjectInPoolByModel64(g_bridge.gameBase, g_bridge.gameVersion,
+                                                       center.x, center.y, center.z, radius, model64, hit)) {
+                outPos = vh::Vector3{hit.wx, hit.wy, hit.wz, 0.0f};
+                return true;
+            }
+            if (!hasNativeClosestFallback) return false;
             const vh::Object obj = getClosestObjectOfType(center, radius, model64, FALSE);
             if (!obj.valid() || doesEntityExist(obj) == FALSE) return false;
             outPos = getEntityCoords(obj, FALSE);
@@ -1498,7 +1512,25 @@ void scriptLoop() {
         const bool canUpdate = hasBlips && tel.valid && !tel.screenFadedOut;
         const bool newTargets = canUpdate && !catalogActive && pedValidTicks > 120 &&
                                 g_bridge.takeMinimapTargets(blipSeenVersion, blipTargets);
-        if (newTargets) g_blips.refresh(blipTargets);
+        if (newTargets) {
+            const float moveFallbackZ = static_cast<float>(tel.wz);
+            g_blips.refresh(blipTargets, [&](int pinHandle, const lmap::SharedBridge::MinimapTarget& t, uint32_t curOwnStyle) {
+                if (!hasSetBlipCoords) return false;
+                // Only move in place when style/theme did not change (pure coordinate update such as Path-3 3D snap);
+                // theme/icon switches retire and recreate with the new style.
+                if ((t.icon != nullptr) != (curOwnStyle != 0u)) return false;
+                if (t.icon && curOwnStyle != 0u) {
+                    const uint32_t baseStyle = t.style != 0 ? t.style : (defaultStyle != 0 ? defaultStyle : kBlipStylePickupObject);
+                    const uint32_t wantStyle = g_viseIcons.styleFor(
+                        t.iconName, *t.icon, [](uint32_t own) { return g_blips.usesStyle(own); }, baseStyle);
+                    if (wantStyle != curOwnStyle) return false;
+                }
+                const float z = (t.hasWz && std::isfinite(t.wz)) ? t.wz : moveFallbackZ;
+                const vh::Vector3 movedPos{static_cast<float>(t.wx), static_cast<float>(t.wy), z, 0.0f};
+                vh::invoke<void>(ID_SET_BLIP_COORDS, static_cast<uint64_t>(static_cast<uint32_t>(pinHandle)), movedPos);
+                return true;
+            });
+        }
         if (canUpdate) g_blips.retryRemovals();
         const bool wantCreate = canUpdate && !catalogActive && pedValidTicks > 120 && !blipFailed &&
                                 (newTargets || std::any_of(blipTargets.begin(), blipTargets.end(),

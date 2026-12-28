@@ -193,14 +193,35 @@ class SaveSyncDataFixesTest(unittest.TestCase):
         non_f_hashes = [r[0] for r in self.rows if r[0] not in ("=", "@", "+") and r[1] != "F"]
         self.assertEqual(len(non_f_hashes), len(set(non_f_hashes)))
 
-        # Verify 55 newly upgraded Stranger/Event/Vehicle markers have exact3d=True (total 4,352 MG / 3,993 GS)
+        # Verify newly upgraded Stranger/Event/Vehicle + scenarioregions.rpf markers have exact3d=True
+        # (4,353 MG / 4,008 GS exact3d, and Crystal mg:1091901 snapped from GTAVIMap proxy (-484.38, -161.76)
+        # to exact spr_dn_21.zmt card spawn (-485.16, -157.81, 4.94)!)
         exact_mg = sum(1 for m in self.mapgenie["markers"] if m.get("exact3d") is True)
-        self.assertEqual(exact_mg, 4352)
+        self.assertEqual(exact_mg, 4353)
         for sample_key in ("mg:1091187", "mg:920303", "mg:918755", "mg:918575", "mg:932980", "mg:932986", "mg:915669"):
             self.assertTrue(self.markers[sample_key].get("exact3d"), f"{sample_key} expected exact3d=True")
+        crystal = self.markers["mg:1091901"]
+        self.assertTrue(crystal.get("exact3d"))
+        self.assertAlmostEqual(crystal["wx"], -485.16, places=2)
+        self.assertAlmostEqual(crystal["wy"], -157.81, places=2)
+        self.assertAlmostEqual(crystal["wz"], 4.94, places=2)
+        # Chastity - Standard (mg:1097809) keeps its Salton spawn (-1168.28, -702.89), NOT the 2899 m 2nd spawn
+        chastity = self.markers["mg:1097809"]
+        self.assertAlmostEqual(chastity["wx"], -1168.28, places=2)
+        self.assertAlmostEqual(chastity["wy"], -702.89, places=2)
         gamersky = json.loads((ROOT / "assets/data/gamersky.json").read_text(encoding="utf-8"))
         exact_gs = sum(1 for m in gamersky["markers"] if m.get("exact3d") is True)
-        self.assertEqual(exact_gs, 3993)
+        self.assertEqual(exact_gs, 4008)
+        gs_by_id = {m["id"]: m for m in gamersky["markers"]}
+        # Check Crystal Gamersky twin is also at (-485.16, -157.81, 4.94)
+        crystal_gs = [
+            gs_by_id[int(l.split()[0])]
+            for l in (ROOT / "assets/data/gamersky_links.txt").read_text(encoding="ascii").splitlines()
+            if len(l.split()) == 2 and l.split()[1] == "1091901" and int(l.split()[0]) in gs_by_id
+        ]
+        self.assertEqual(len(crystal_gs), 1)
+        self.assertAlmostEqual(crystal_gs[0]["wx"], -485.16, places=2)
+        self.assertAlmostEqual(crystal_gs[0]["wy"], -157.81, places=2)
 
 
 if __name__ == "__main__":

@@ -50,6 +50,7 @@
 #include "../src/teleport_plan.h"
 #include "../src/runtime_3d_refine.h"
 #include "../src/family_cooldowns.h"
+#include "../src/object_pool_scan.h"
 #include "../src/update_check.h"
 #include "../src/ui_renderer.h"
 #include "../src/vicehook_dyn.h"
@@ -6430,6 +6431,145 @@ int main(int argc, char** argv) {
             CHECK(!lmap::readExhaustedFamilyCooldowns(img, lmap::kKnownGameBuild, exhausted));
 
             VirtualFree(grpMem, 0, MEM_RELEASE);
+            VirtualFree(img, 0, MEM_RELEASE);
+        }
+
+        // 6. SEH-guarded findNearestObjectInPoolByModel64 on synthetic CObject fwPool (RVA 0x0ABBE2E8) + CModelInfo table
+        {
+            constexpr size_t kPoolImgSize = 0x0ACC0000;
+            auto* img = static_cast<uint8_t*>(VirtualAlloc(nullptr, kPoolImgSize, MEM_RESERVE, PAGE_READWRITE));
+            auto* heap = static_cast<uint8_t*>(VirtualAlloc(nullptr, 0x4000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+            CHECK(img && heap);
+            CHECK(VirtualAlloc(img + 0x076D5000, 0x1000, MEM_COMMIT, PAGE_READWRITE) != nullptr);
+            CHECK(VirtualAlloc(img + 0x0ABBE000, 0x1000, MEM_COMMIT, PAGE_READWRITE) != nullptr);
+
+            // Layout inside `heap`:
+            // +0x0000: RawFwPoolHeader (0x38 B)
+            // +0x0100: uint32_t slots[8] (32 B)
+            // +0x0200: CObject storage[8 * 0x110] (0x880 B)
+            // +0x0C00: Archetype records[4 * 0x80] (modelIndex at +0x5C)
+            // +0x0E00: CModelInfo bitmap[16]
+            // +0x0E40: uintptr_t modelArray[8] (stride 8)
+            // +0x0F00: CModelInfo entries[4 * 0x80] (uint64_t modelHash64 at +0x60)
+            // +0x1200: Fake vtable (0x20 B)
+            uint8_t* poolHdr    = heap + 0x0000;
+            auto* slots         = reinterpret_cast<uint32_t*>(heap + 0x0100);
+            uint8_t* storage    = heap + 0x0200;
+            uint8_t* archetypes = heap + 0x0C00;
+            uint8_t* bitmap     = heap + 0x0E00;
+            auto* modelArray    = reinterpret_cast<uintptr_t*>(heap + 0x0E40);
+            uint8_t* modelInfos = heap + 0x0F00;
+            const uintptr_t fakeVtable = reinterpret_cast<uintptr_t>(heap + 0x1200);
+
+            constexpr uint64_t kCrystalCardModel64 = 0xA5DB08D2796DF217ull;  // prop_am_card_delights_f_crystal_reg_01a
+            constexpr uint64_t kChairModel64       = 0x1122334455667788ull;
+
+            // Register modelIdx=3 -> kCrystalCardModel64, modelIdx=5 -> kChairModel64
+            bitmap[3 >> 3] |= static_cast<uint8_t>(1u << (3 & 7));
+            bitmap[5 >> 3] |= static_cast<uint8_t>(1u << (5 & 7));
+            modelArray[3] = reinterpret_cast<uintptr_t>(modelInfos + 0 * 0x80);
+            modelArray[5] = reinterpret_cast<uintptr_t>(modelInfos + 1 * 0x80);
+            std::memcpy(modelInfos + 0 * 0x80 + 0x60, &kCrystalCardModel64, 8);
+            std::memcpy(modelInfos + 1 * 0x80 + 0x60, &kChairModel64, 8);
+
+            const uint32_t archIdx3 = 0x80000003u;  // high bits set: masked with 0x3FFFFF -> 3
+            const uint32_t archIdx5 = 5u;
+            std::memcpy(archetypes + 0 * 0x80 + 0x5C, &archIdx3, 4);
+            std::memcpy(archetypes + 1 * 0x80 + 0x5C, &archIdx5, 4);
+
+            // Wire globals in pretend EXE image
+            const uintptr_t poolHdrAddr = reinterpret_cast<uintptr_t>(poolHdr);
+            const uintptr_t modelArrAddr = reinterpret_cast<uintptr_t>(modelArray);
+            const uint32_t modelStride = sizeof(uintptr_t);
+            const uintptr_t bitmapAddr = reinterpret_cast<uintptr_t>(bitmap);
+            std::memcpy(img + 0x0ABBE2E8, &poolHdrAddr, sizeof(uintptr_t));
+            std::memcpy(img + 0x076D5C98, &modelArrAddr, sizeof(uintptr_t));
+            std::memcpy(img + 0x076D5CA0, &modelStride, sizeof(uint32_t));
+            std::memcpy(img + 0x076D5CC0, &bitmapAddr, sizeof(uintptr_t));
+
+            // Wire fwPool header: capacity=6, stride=0x110, mask=0x0001FFFF
+            const uintptr_t storageAddr = reinterpret_cast<uintptr_t>(storage);
+            const uintptr_t slotsAddr = reinterpret_cast<uintptr_t>(slots);
+            const uint32_t objStride = 0x110u, cap = 6u, used = 5u, mask = 0x0001FFFFu;
+            std::memcpy(poolHdr + 0x00, &storageAddr, sizeof(uintptr_t));
+            std::memcpy(poolHdr + 0x08, &objStride, 4);
+            std::memcpy(poolHdr + 0x0C, &cap, 4);
+            std::memcpy(poolHdr + 0x10, &used, 4);
+            std::memcpy(poolHdr + 0x28, &slotsAddr, sizeof(uintptr_t));
+            std::memcpy(poolHdr + 0x30, &mask, 4);
+
+            auto writeObjSlot = [&](size_t slot, bool occupied, uint8_t entType, size_t archSlot,
+                                    float wx, float wy, float wz) {
+                slots[slot] = occupied ? (0x00240000u | mask) : 0x00240002u;  // unoccupied lacks all mask bits
+                uint8_t* ent = storage + slot * objStride;
+                const uintptr_t archPtr = reinterpret_cast<uintptr_t>(archetypes + archSlot * 0x80);
+                std::memcpy(ent + 0x00, &fakeVtable, sizeof(uintptr_t));
+                std::memcpy(ent + 0x20, &archPtr, sizeof(uintptr_t));
+                ent[0x30] = entType;
+                const int16_t sx = static_cast<int16_t>(std::floor(wx / 32.0f));
+                const int16_t sy = static_cast<int16_t>(std::floor(wy / 32.0f));
+                const float lx = wx - 32.0f * static_cast<float>(sx);
+                const float ly = wy - 32.0f * static_cast<float>(sy);
+                const uint32_t sector = (static_cast<uint32_t>(static_cast<uint16_t>(sy)) << 16u) |
+                                        static_cast<uint32_t>(static_cast<uint16_t>(sx));
+                std::memcpy(ent + 0x70, &lx, 4);
+                std::memcpy(ent + 0x74, &ly, 4);
+                std::memcpy(ent + 0x78, &wz, 4);
+                std::memcpy(ent + 0x7C, &sector, 4);
+            };
+
+            // Slot 0: closer chair (0.5 m from proxy, wrong model -> must be ignored)
+            writeObjSlot(0, true, 4u, 1, -484.56f, -157.53f, 4.94f);
+            // Slot 1: unoccupied slot with Crystal model right on top of proxy -> must be ignored!
+            writeObjSlot(1, false, 4u, 0, -484.38f, -161.76f, 4.94f);
+            // Slot 2: non-object entityType=3 (ped) with Crystal archetype -> must be ignored!
+            writeObjSlot(2, true, 3u, 0, -484.40f, -161.70f, 4.94f);
+            // Slot 3: farther Crystal card copy (9.5 m away, still inside 15 m)
+            writeObjSlot(3, true, 4u, 0, -490.00f, -154.00f, 4.94f);
+            // Slot 4: true Crystal card spawn at (-485.1573, -157.8114, 4.9362) (~4.02 m from GTAVIMap proxy) -> WINNER!
+            writeObjSlot(4, true, 4u, 0, -485.1573f, -157.8114f, 4.9362f);
+            // Slot 5: out-of-range Crystal card (25 m away) -> ignored
+            writeObjSlot(5, true, 4u, 0, -510.00f, -161.76f, 4.94f);
+
+            lmap::ObjectPoolMatch hit{};
+            CHECK(lmap::findNearestObjectInPoolByModel64(img, lmap::kKnownGameBuild,
+                                                         -484.375f, -161.759f, 4.936f, 15.0f,
+                                                         kCrystalCardModel64, hit));
+            CHECK(std::fabs(hit.wx - (-485.1573f)) < 1e-3f &&
+                  std::fabs(hit.wy - (-157.8114f)) < 1e-3f &&
+                  std::fabs(hit.wz - 4.9362f) < 1e-3f &&
+                  hit.dist3d > 3.9f && hit.dist3d < 4.1f);
+
+            // Wrong build, tight radius (2.0 m < 4.02 m), or unknown model64 all return false cleanly
+            CHECK(!lmap::findNearestObjectInPoolByModel64(img, 1234u, -484.375f, -161.759f, 4.936f, 15.0f, kCrystalCardModel64, hit));
+            CHECK(!lmap::findNearestObjectInPoolByModel64(img, lmap::kKnownGameBuild, -484.375f, -161.759f, 4.936f, 2.0f, kCrystalCardModel64, hit));
+            CHECK(!lmap::findNearestObjectInPoolByModel64(img, lmap::kKnownGameBuild, -484.375f, -161.759f, 4.936f, 15.0f, 0xCAFEBABEull, hit));
+
+            // End-to-end Path-3 Runtime3dRefiner Channel 2 snaps Crystal (0x721099CD -> mg:1091901) via pool reader!
+            lmap::Runtime3dNatives poolP3;
+            poolP3.hasSpawnModel = true;
+            poolP3.getSpawnModel = [](uint32_t h) { return h == 0x721099CDu ? kCrystalCardModel64 : 0ull; };
+            poolP3.snapClosestModel = [img](const vh::Vector3& c, float rad, uint64_t m64, vh::Vector3& out) {
+                lmap::ObjectPoolMatch m{};
+                if (!lmap::findNearestObjectInPoolByModel64(img, lmap::kKnownGameBuild, c.x, c.y, c.z, rad, m64, m)) return false;
+                out = {m.wx, m.wy, m.wz, 0.0f};
+                return true;
+            };
+            lmap::Runtime3dRefiner cardRefiner;
+            cardRefiner.setTargets({{0x721099CDu, 'c', "mg:1091901", -484.38, -161.76, 4.94f, true}});
+            std::vector<lmap::RuntimeRefinedCoord> snappedOut;
+            cardRefiner.tick(2000, -485.47, -158.28, 5.87, poolP3, {}, snappedOut);
+            CHECK(snappedOut.size() == 1 && snappedOut[0].progressKey == "mg:1091901" &&
+                  snappedOut[0].channel == lmap::RefineChannel::SpawnModel &&
+                  std::fabs(snappedOut[0].wx - (-485.16)) < 1e-4 &&
+                  std::fabs(snappedOut[0].wy - (-157.81)) < 1e-4);
+
+            // SEH fault guard: unmapped pool pointer returns false without crashing
+            const uintptr_t badPoolPtr = reinterpret_cast<uintptr_t>(img + 0x02000000);
+            std::memcpy(img + 0x0ABBE2E8, &badPoolPtr, sizeof(uintptr_t));
+            CHECK(!lmap::findNearestObjectInPoolByModel64(img, lmap::kKnownGameBuild, -484.375f, -161.759f, 4.936f, 15.0f, kCrystalCardModel64, hit));
+
+            VirtualFree(heap, 0, MEM_RELEASE);
             VirtualFree(img, 0, MEM_RELEASE);
         }
         std::printf("[PASS] Minimap 3D Z, pickRaisedSpot guard, F00DFD81 reading sub-pool, and b/M/F Stranger sync verified\n");

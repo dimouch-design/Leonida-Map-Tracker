@@ -171,4 +171,34 @@ int main() {
     map.retryRemovals();
     CHECK(map.empty() && world.empty());
     std::puts("[PASS] Catalog, origin and nonfinite positions handled without unsafe deletion");
+
+    // Path-3 runtime 3D coordinate snap moves an active blip in place on the same tick via moveCoords
+    world[50] = {2, a};
+    map.track(1, 11, a, 50, 0, 0x4D535400u);
+    script = 1; // different script fiber from owner 2!
+    Target snapped = target(1, 99);
+    snapped.wx = -6450.25;
+    snapped.wy = 2828.75;
+    snapped.wz = 78.5f;
+    snapped.hasWz = true;
+    int movedCount = 0;
+    const int removesBeforeMove = removes;
+    map.refresh({snapped}, [&](int pinId, const Target& t, uint32_t ownStyle) {
+        CHECK(pinId == 50 && ownStyle == 0x4D535400u);
+        world[pinId].pos = {static_cast<float>(t.wx), static_cast<float>(t.wy), t.wz, 0.0f};
+        ++movedCount;
+        return true;
+    });
+    map.retryRemovals();
+    CHECK(movedCount == 1 && removes == removesBeforeMove && map.liveCount() == 1 && map.occupied(1));
+    // Subsequent refreshes at the new appearance id keep the moved pin live across scripts
+    script = 3;
+    map.refresh({snapped});
+    map.retryRemovals();
+    CHECK(map.liveCount() == 1 && std::abs(world[50].pos.x - (-6450.25f)) < 1e-3f);
+    script = 2;
+    map.retireAll();
+    map.retryRemovals();
+    CHECK(map.empty() && world.empty());
+    std::puts("[PASS] Runtime 3D coordinate snap moves active blip in place without deferred cross-script removal");
 }

@@ -18,6 +18,7 @@ add_library(LeonidaNativeMap SHARED
     native-overlay/src/native_map_cam.cpp
     native-overlay/src/minimap_cam.cpp
     native-overlay/src/family_cooldowns.cpp
+    native-overlay/src/object_pool_scan.cpp
     native-overlay/src/config.cpp
     native-overlay/src/map_data.cpp
     native-overlay/src/game_sync.cpp
@@ -70,6 +71,7 @@ add_executable(leonida_native_verify
     native-overlay/src/native_map_cam.cpp
     native-overlay/src/minimap_cam.cpp
     native-overlay/src/family_cooldowns.cpp
+    native-overlay/src/object_pool_scan.cpp
     native-overlay/src/config.cpp
     native-overlay/src/map_data.cpp
     native-overlay/src/game_sync.cpp
@@ -113,6 +115,7 @@ if (WIN32)
             native-overlay/src/native_map_cam.cpp
             native-overlay/src/minimap_cam.cpp
             native-overlay/src/family_cooldowns.cpp
+            native-overlay/src/object_pool_scan.cpp
             native-overlay/src/config.cpp
             native-overlay/src/map_data.cpp
             native-overlay/src/game_sync.cpp
@@ -142,6 +145,7 @@ if (WIN32)
             native-overlay/src/native_map_cam.cpp
             native-overlay/src/minimap_cam.cpp
             native-overlay/src/family_cooldowns.cpp
+            native-overlay/src/object_pool_scan.cpp
             native-overlay/src/config.cpp
             native-overlay/src/map_data.cpp
             native-overlay/src/game_sync.cpp

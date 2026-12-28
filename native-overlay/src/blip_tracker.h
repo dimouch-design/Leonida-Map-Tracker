@@ -97,17 +97,36 @@ public:
     }
 
     // Once per publication, including the empty list sent when switched off.
-    void refresh(const std::vector<SharedBridge::MinimapTarget>& targets) {
+    // When `moveCoords` is provided (MAP::SET_BLIP_COORDS), a live pin whose appearance changed only because
+    // its coordinates moved (e.g. Path-3 runtime 3D snap) is moved in place immediately on the same tick!
+    template <class MoveFn>
+    void refresh(const std::vector<SharedBridge::MinimapTarget>& targets, MoveFn&& moveCoords) {
         for (auto& e : entries) {
             if (e.leaving) continue;
-            e.leaving = std::none_of(targets.begin(), targets.end(), [&](const auto& t) {
+            const auto exact = std::find_if(targets.begin(), targets.end(), [&](const auto& t) {
                 return t.markerId == e.marker && t.id == e.appearance;
             });
-            if (!e.leaving) {
+            if (exact != targets.end()) {
                 locate(e.pin, e);
                 if (!e.pin.id) e.leaving = true;  // e.g. the game loaded another save
+                continue;
             }
+            const auto sameMarker = std::find_if(targets.begin(), targets.end(), [&](const auto& t) {
+                return t.markerId == e.marker;
+            });
+            if (sameMarker != targets.end() && e.pin.id && !e.area.id && sameMarker->radius <= 0.0f &&
+                locate(e.pin, e) && moveCoords(e.pin.id, *sameMarker, e.style)) {
+                e.x = static_cast<float>(sameMarker->wx);
+                e.y = static_cast<float>(sameMarker->wy);
+                e.appearance = sameMarker->id;
+                continue;
+            }
+            e.leaving = true;
         }
+    }
+
+    void refresh(const std::vector<SharedBridge::MinimapTarget>& targets) {
+        refresh(targets, [](int, const SharedBridge::MinimapTarget&, uint32_t) { return false; });
     }
 
     // Run every valid tick, even with no new list, in catalog mode or after
