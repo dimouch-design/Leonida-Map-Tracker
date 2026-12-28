@@ -207,7 +207,10 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
     st.viewW = viewW;
     st.viewH = viewH;
     st.buttons.clear();
-    st.visiblePins.clear();
+    if (!st.nativeOnly() || !st.nativeMap.active || !st.cfg.overlayEnabled || tel.screenFadedOut) {
+        st.visiblePins.clear();
+        m_haveHits = false;
+    }
     st.minimapPinsDrawn = 0;
     if (!m_fontsBuilt || st.texts.locale() != m_fontLocale) rebuildFonts(st.texts.locale());
     useLook(st.cfg.iconStyle);
@@ -225,6 +228,8 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
         if (st.nativeMap.active) {
             if (st.cfg.overlayEnabled) {
                 renderNativeMapPins(dc, st, icons, tel);
+                if (!st.nativeOnly() || st.districtNamesDrawn || st.pinnedMarker.valid())
+                    st.mapMask.clearPanels(dc, m_backdrop);
             }
             if (st.cfg.showMapBanner) {
                 renderNativeMapBanner(dc, st);
@@ -285,7 +290,7 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
                                     const PlayerTelemetry& tel) {
     st.minimapPinsDrawn = 0;
     const MinimapSnapshot& radar = st.minimapSnap;
-    if (st.cfg.minimapMode != MinimapMode::Mod || !st.cfg.overlayEnabled || st.nativeMap.active || st.menuOpen ||
+    if (st.cfg.minimapRenderer() != MinimapRenderer::Overlay || st.nativeMap.active || st.menuOpen ||
         !tel.valid || tel.screenFadedOut || tel.idleCam || st.gamePaused || !radar.active) {
         return;
     }
@@ -322,6 +327,9 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
     dc->PushAxisAlignedClip(frame, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     // Farthest first: the nearest ones end up on top
     for (auto it = m_minimapNear.rbegin(); it != m_minimapNear.rend(); ++it) {
+        // The game may still be retiring the previous mode's blips on its next script tick.
+        if (st.cfg.cursorProbe < 3 && !st.gamePinIds.empty() &&
+            st.gamePinIds.contains(std::hash<std::string>{}(it->progressKey))) continue;
         const double worldWx = it->wx + st.cfg.offsetWx;
         const double worldWy = it->wy + st.cfg.offsetWy;
         float markerWz = static_cast<float>(tel.wz);
@@ -404,17 +412,22 @@ void UiRenderer::renderMarkerIcon(ID2D1DeviceContext* dc, IconAtlasManager& icon
 
 // Each district's name and progress in the middle of its markers, with the map seen from far: closer, they would
 // cover the pins. One that would touch another is left out, the ones with the most to find first.
-void UiRenderer::renderDistrictNames(ID2D1DeviceContext* dc, OverlayAppState& st) {
-    st.districtNamesDrawn = 0;
-    if (!st.cfg.showDistricts || !st.districtsAvailable() || st.nativeMap.inInterior) return;
+static bool drawDistrictsAtZoom(const OverlayAppState& st) {
+    if (!st.cfg.showDistricts || !st.districtsAvailable() || st.nativeMap.inInterior) return false;
     float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
     const auto& cam = st.nativeMap;
     if (!cam.projectWorldToDip(cam.camCenterX, cam.camCenterY, st.viewW, st.viewH, ax, ay) ||
-        !cam.projectWorldToDip(cam.camCenterX + 1000.0, cam.camCenterY, st.viewW, st.viewH, bx, by)) return;
+        !cam.projectWorldToDip(cam.camCenterX + 1000.0, cam.camCenterY, st.viewW, st.viewH, bx, by)) return false;
     // Judged by how much of the map is in sight, not in pixels: the game's farthest view shows about 5.7 km from top
     // to bottom whatever the screen, which a limit in pixels put out of reach on most of them
     constexpr float kFarKm = 4.0f;
-    if (st.viewH < std::hypot(bx - ax, by - ay) * kFarKm) return;
+    return st.viewH >= std::hypot(bx - ax, by - ay) * kFarKm;
+}
+
+void UiRenderer::renderDistrictNames(ID2D1DeviceContext* dc, OverlayAppState& st) {
+    st.districtNamesDrawn = 0;
+    if (!drawDistrictsAtZoom(st)) return;
+    const auto& cam = st.nativeMap;
 
     const auto counts = st.districtCounts();
     std::vector<int> order;
@@ -454,6 +467,138 @@ void UiRenderer::renderDistrictNames(ID2D1DeviceContext* dc, OverlayAppState& st
     }
 }
 
+static bool outsideMap(const OverlayAppState& st, const ProjectedPin& pin, float margin) {
+    return pin.sx < -margin || pin.sx > st.viewW + margin || pin.sy < -margin || pin.sy > st.viewH + margin;
+}
+
+static OverlayAppState::PinLayer projectMapPin(const OverlayAppState& st, const Dataset& ds, int i,
+                                               float margin, ProjectedPin& pin) {
+    using Layer = OverlayAppState::PinLayer;
+    const auto& m = ds.markers[i];
+    if ((m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) || !st.data.inDistrict(m)) return Layer::Hidden;
+    pin.collected = m.collectedCached;
+    if (st.hidingCollected() && pin.collected) return Layer::Hidden;
+
+    double wx = 0, wy = 0;
+    st.markerWorldPos(m, wx, wy);
+    const double projZ = st.nativePauseMap()
+        ? static_cast<double>(st.nativeMap.zPlane)
+        : static_cast<double>(st.resolveMarkerMapZ(m, wx, wy));
+    if (!st.projectPausePin(wx, wy, projZ, pin.sx, pin.sy) || outsideMap(st, pin, margin)) return Layer::Hidden;
+
+    pin.ref = {ds.source, i};
+    return st.pinLayer(m);
+}
+
+// Reuse the projection that assigned the native slots so drawing and hit testing agree.
+static OverlayAppState::PinLayer projectIndexedPin(const OverlayAppState& st, const Dataset& ds, int i,
+                                                   uint32_t index, float margin, ProjectedPin& pin) {
+    using Layer = OverlayAppState::PinLayer;
+    const auto* p = st.pauseSelection.point(index);
+    if (!p || !p->projected) return Layer::Hidden;
+    if (!p->winner && !p->waiting && !(p->inside && st.cfg.overlayOverflow)) return Layer::Hidden;
+    const auto& m = ds.markers[i];
+    if (m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) return Layer::Hidden;
+    st.nativeMap.normToDip(p->nx, p->ny, st.viewW, st.viewH, pin.sx, pin.sy);
+    pin.sy -= st.pausePinLift();
+    if (outsideMap(st, pin, margin)) return Layer::Hidden;
+    pin.ref = {ds.source, i};
+    pin.collected = p->collected;
+    return p->winner ? Layer::Game : Layer::Overlay;
+}
+
+template<class Draw>
+static void projectCandidates(OverlayAppState& st, const Dataset& ds, const std::vector<int>& candidates,
+                              bool indexed, float margin, Draw& draw) {
+    const auto& indices = st.pauseIndices[static_cast<size_t>(ds.source)];
+    for (int i : candidates) {
+        ProjectedPin pin;
+        const auto layer = indexed && static_cast<size_t>(i) < indices.size()
+            ? projectIndexedPin(st, ds, i, indices[i], margin, pin)
+            : projectMapPin(st, ds, i, margin, pin);
+        if (layer == OverlayAppState::PinLayer::Hidden) continue;
+        if (!st.mapMask.contains(pin.sx, pin.sy)) st.visiblePins.push_back(pin);
+        if (layer == OverlayAppState::PinLayer::Overlay)
+            draw(ds, ds.markers[i], pin.ref, pin.sx, pin.sy, pin.collected);
+    }
+}
+
+template<class Draw>
+static void projectMapPins(OverlayAppState& st, std::vector<int>& candidates, Draw draw) {
+    // Safe margin so icons don't overlap the game's very top/bottom edge HUD bars unnecessarily
+    const float margin = 24.0f;
+    if (st.visiblePins.capacity() < 512) st.visiblePins.reserve(512);
+
+    // Candidate markers come from the dataset's world grid: only markers
+    // inside the visible world rect (viewport + margin) are projected.
+    // The rect is in display world coords; markers are stored without the
+    // user's calibration offsets, so shift it back before querying. If the
+    // rect cannot be computed, fall back to scanning every marker.
+    double rectMinWx = 0.0, rectMinWy = 0.0, rectMaxWx = 0.0, rectMaxWy = 0.0;
+    const bool haveRect = st.nativeMap.visibleWorldRect(st.viewW, st.viewH, margin + st.pausePinLift(),
+                                                        rectMinWx, rectMinWy, rectMaxWx, rectMaxWy);
+    // Markers in search circles are shown up to the radius away from their spot;
+    // in Overlay 3D projection, pad extra world bounds so elevated/valley 3D pins near edges are never culled early.
+    const double circleM = static_cast<double>(st.data.searchCircleM) + (st.nativePauseMap() ? 0.0 : 450.0);
+    if (haveRect) {
+        rectMinWx -= st.cfg.offsetWx + circleM;
+        rectMaxWx -= st.cfg.offsetWx - circleM;
+        rectMinWy -= st.cfg.offsetWy + circleM;
+        rectMaxWy -= st.cfg.offsetWy - circleM;
+    }
+
+    const bool indexed = st.usePauseIndex && st.nativePauseMap() && !st.drawMissingPins &&
+                         st.indexedViewMatches();
+    // Reused across frames and datasets (queryWorldRect and the fallback clear it).
+    auto projectDataset = [&](const Dataset& ds) {
+        if (!ds.loaded) return;
+        if (haveRect) {
+            ds.queryWorldRect(rectMinWx, rectMinWy, rectMaxWx, rectMaxWy, candidates);
+        } else {
+            candidates.clear();
+            candidates.reserve(ds.markers.size());
+            for (int i = 0; i < static_cast<int>(ds.markers.size()); ++i) candidates.push_back(i);
+        }
+        projectCandidates(st, ds, candidates, indexed, margin, draw);
+    };
+
+    if (st.cfg.source == MapSource::Gamersky || st.cfg.source == MapSource::Both) projectDataset(st.data.gamersky);
+    if (st.cfg.source == MapSource::MapGenie || st.cfg.source == MapSource::Both) projectDataset(st.data.mapgenie);
+}
+
+bool UiRenderer::hitViewMatches(const NativeMapSnapshot& cam, float w, float h) const {
+    return m_hitW == w && m_hitH == h && m_hitCamera.zPlane == cam.zPlane &&
+           m_hitCamera.vpW == cam.vpW && m_hitCamera.vpH == cam.vpH &&
+           m_hitCamera.fullComposite.equals(cam.fullComposite);
+}
+
+// Hit testing must track a native pan or zoom even if the overlay itself
+// has no visible change. The same projection and masks serve both paths.
+void UiRenderer::updateLiveHits(OverlayAppState& st, float w, float h, bool force) {
+    st.viewW = w;
+    st.viewH = h;
+    st.liveDrawDistricts = drawDistrictsAtZoom(st);
+    const auto& cam = st.nativeMap;
+    if (!force && m_haveHits && !st.menuOpen && !st.mapMaskChanged &&
+        m_hitRevision == st.gameBlipRevision && m_hitProgress == st.data.collectionRevision &&
+        hitViewMatches(cam, w, h) && m_hitSource == st.cfg.source &&
+        m_hitDistrict == st.data.districtFilter && m_hitHide == st.hidingCollected() &&
+        m_hitX == st.cfg.offsetWx && m_hitY == st.cfg.offsetWy) return;
+    st.visiblePins.clear();
+    projectMapPins(st, m_candidatesScratch, [](const Dataset&, const Marker&, MarkerRef, float, float, bool) {});
+    m_hitCamera = cam;
+    m_hitRevision = st.gameBlipRevision;
+    m_hitProgress = st.data.collectionRevision;
+    m_hitW = w;
+    m_hitH = h;
+    m_hitX = st.cfg.offsetWx;
+    m_hitY = st.cfg.offsetWy;
+    m_hitSource = st.cfg.source;
+    m_hitDistrict = st.data.districtFilter;
+    m_hitHide = st.hidingCollected();
+    m_haveHits = !st.menuOpen;
+}
+
 void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                                      const PlayerTelemetry& /*tel*/) {
     // Estimate live zoom density in pixels per 100 world meters to auto-scale icon sizes gracefully
@@ -469,72 +614,21 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
     baseR /= std::max(0.5f, st.cfg.uiScale);
     float alpha = st.cfg.overlayOpacity * (st.nativeMap.inInterior ? 0.35f : 1.0f) * st.pinFade;
 
-    // Safe margin so icons don't overlap the game's very top/bottom edge HUD bars unnecessarily
-    const float margin = 24.0f;
-    if (st.visiblePins.capacity() < 512) st.visiblePins.reserve(512);
-
-    // Candidate markers come from the dataset's world grid: only markers
-    // inside the visible world rect (viewport + margin) are projected.
-    // The rect is in display world coords; markers are stored without the
-    // user's calibration offsets, so shift it back before querying. If the
-    // rect cannot be computed, fall back to scanning every marker.
-    double rectMinWx = 0.0, rectMinWy = 0.0, rectMaxWx = 0.0, rectMaxWy = 0.0;
-    const bool haveRect = st.nativeMap.visibleWorldRect(st.viewW, st.viewH, margin,
-                                                        rectMinWx, rectMinWy, rectMaxWx, rectMaxWy);
-    // Markers in search circles are shown up to the radius away from their spot;
-    // pad extra world bounds so elevated/valley 3D pins near screen edges are never culled early.
-    const double circleM = static_cast<double>(st.data.searchCircleM);
-    constexpr double kElevationCullPadM = 450.0;
-    if (haveRect) {
-        rectMinWx -= st.cfg.offsetWx + circleM + kElevationCullPadM;
-        rectMaxWx -= st.cfg.offsetWx - circleM - kElevationCullPadM;
-        rectMinWy -= st.cfg.offsetWy + circleM + kElevationCullPadM;
-        rectMaxWy -= st.cfg.offsetWy - circleM - kElevationCullPadM;
-    }
-    const float circlePx = static_cast<float>(circleM) * pxPer100m / 100.0f;
-
-    // Reused across frames and datasets (queryWorldRect and the fallback clear it).
-    std::vector<int>& candidates = m_candidatesScratch;
-    auto projectDataset = [&](const Dataset& ds) {
-        if (!ds.loaded) return;
-        if (haveRect) {
-            ds.queryWorldRect(rectMinWx, rectMinWy, rectMaxWx, rectMaxWy, candidates);
-        } else {
-            candidates.clear();
-            candidates.reserve(ds.markers.size());
-            for (int i = 0; i < static_cast<int>(ds.markers.size()); ++i) candidates.push_back(i);
-        }
-        for (int i : candidates) {
-            const auto& m = ds.markers[i];
-            if ((m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) || !st.data.inDistrict(m)) continue;
-            bool coll = m.collectedCached;
-            if (st.hidingCollected() && coll) continue;
-
-            double wx = 0, wy = 0;
-            float wz = 0.0f;
-            st.markerWorldPos3D(m, wx, wy, wz);
-            float sx = 0, sy = 0;
-            if (!st.nativeMap.projectWorldToDip(wx, wy, wz, st.viewW, st.viewH, sx, sy)) continue;
-            if (sx < -margin || sx > st.viewW + margin || sy < -margin || sy > st.viewH + margin) continue;
-
-            MarkerRef ref{ds.source, i};
-            st.visiblePins.push_back({ref, sx, sy, coll});
-
+    if (!st.nativeOnly()) {
+        const float circlePx = static_cast<float>(st.data.searchCircleM) * pxPer100m / 100.0f;
+        projectMapPins(st, m_candidatesScratch, [&](const Dataset& ds, const Marker& m, MarkerRef ref,
+                                                    float sx, float sy, bool coll) {
             const Category* cat = (m.catIndex >= 0) ? &ds.categories[m.catIndex] : nullptr;
             if (st.data.vague(m)) drawSearchCircle(dc, sx, sy, circlePx, cat ? cat->rgb : 0x38E8FF, alpha);
-            if (ref == st.hoveredMarker || ref == st.pinnedMarker) continue;  // draw highlighted on top later
-            if (st.underGameBlip(m)) continue;  // the game draws its own blip for it, above: no second icon
+            if (ref == st.hoveredMarker || ref == st.pinnedMarker) return;  // draw highlighted on top later
             // One DrawBitmap per pin once its sprite exists (point 2 of #3);
             // the frame that first needs a sprite draws the pin directly.
             const IconArt art = icons.art(ds.source, cat);
             if (!m_pinSprites.draw(dc, art.atlas, cat, sx, sy, baseR, coll, alpha, art.own)) {
                 renderMarkerIcon(dc, icons, ds.source, cat, sx, sy, baseR, coll, false, alpha);
             }
-        }
-    };
-
-    if (st.cfg.source == MapSource::Gamersky || st.cfg.source == MapSource::Both) projectDataset(st.data.gamersky);
-    if (st.cfg.source == MapSource::MapGenie || st.cfg.source == MapSource::Both) projectDataset(st.data.mapgenie);
+        });
+    }
 
     renderDistrictNames(dc, st);
 
@@ -544,8 +638,9 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
             double wx = 0, wy = 0;
             float wz = 0.0f;
             st.markerWorldPos3D(*m, wx, wy, wz);
+            const double projZ = st.nativePauseMap() ? static_cast<double>(st.nativeMap.zPlane) : static_cast<double>(wz);
             float sx = 0, sy = 0;
-            if (st.nativeMap.projectWorldToDip(wx, wy, wz, st.viewW, st.viewH, sx, sy)) {
+            if (st.projectPausePin(wx, wy, projZ, sx, sy)) {
                 const Category* cat = st.data.getCategory(st.hoveredMarker);
                 renderMarkerIcon(dc, icons, st.hoveredMarker.source, cat, sx, sy, baseR,
                                  m->collectedCached, true, alpha);
@@ -567,19 +662,25 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
     }
 
     // Draw Pinned / Searched marker with pulsing neon beacon (or edge pointer if currently off-screen!)
-    if (st.pinnedMarker.valid()) {
+    if (st.pinnedMarker.valid() && !(st.hidingCollected() && st.data.isCollected(st.pinnedMarker))) {
         if (const Marker* m = st.data.getMarker(st.pinnedMarker)) {
             double wx = 0, wy = 0;
             float wz = 0.0f;
             st.markerWorldPos3D(*m, wx, wy, wz);
+            const double projZ = st.nativePauseMap() ? static_cast<double>(st.nativeMap.zPlane) : static_cast<double>(wz);
             float sx = 0, sy = 0;
-            if (st.nativeMap.projectWorldToDip(wx, wy, wz, st.viewW, st.viewH, sx, sy)) {
+            if (st.projectPausePin(wx, wy, projZ, sx, sy)) {
+                const bool gameIcon = st.underGameBlip(*m);
+                // Overlay normally projects to the ground. A published Game blip is already raised.
+                if (gameIcon && !st.nativePauseMap()) sy -= st.viewH * MapPinView::anchorLift;
                 bool onScreen = (sx >= 16.0f && sx <= st.viewW - 16.0f && sy >= 16.0f && sy <= st.viewH - 16.0f);
                 float pulse = 0.5f + 0.5f * static_cast<float>(std::sin(st.animTime * 5.0));
                 if (onScreen) {
+                    if (st.nativePauseMap() && gameIcon) return;
                     m_brush->SetColor(raw(0xFF4DA6, 0.25f + 0.35f * pulse));
                     dc->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(sx, sy), baseR + 10.0f + pulse * 8.0f, baseR + 10.0f + pulse * 8.0f),
                                     m_brush.Get(), 2.2f);
+                    if (gameIcon) return;  // the pulsing ring surrounds the existing icon
                     const Category* cat = st.data.getCategory(st.pinnedMarker);
                     renderMarkerIcon(dc, icons, st.pinnedMarker.source, cat, sx, sy, baseR + 3.0f,
                                      m->collectedCached, true, 1.0f);
@@ -822,7 +923,7 @@ void UiRenderer::drawThemeButtons(ID2D1DeviceContext* dc, OverlayAppState& st, I
     icons.setAtlas(st.cfg.iconAtlas());
 }
 
-void UiRenderer::renderNativeMapBanner(ID2D1DeviceContext* dc, OverlayAppState& st) {
+std::wstring UiRenderer::nativeMapBannerText(const OverlayAppState& st) {
     int coll = 0, total = 0;
     st.data.totalsFor(st.cfg.source, coll, total);
 
@@ -841,13 +942,26 @@ void UiRenderer::renderNativeMapBanner(ID2D1DeviceContext* dc, OverlayAppState& 
                   st.actionLabel(KeyAction::Menu).c_str(),
                   st.actionLabel(KeyAction::Overlay).c_str(), st.syncDelayMs());
 
-    float w = std::min(st.viewW - 60.0f, 820.0f);
+    std::wstring banner(buf);
+    if (st.hiddenByLimit) {
+        const auto hidden = tr(st, "ui.pause_map_hidden") + std::wstring(L" (") + std::to_wstring(st.hiddenByLimit) + L")";
+        // Keep the existing language files, including the Chinese unit inside the parentheses.
+        const auto end = banner.find(L')', banner.find(L"(" + std::to_wstring(st.visiblePins.size())));
+        if (end != std::wstring::npos) banner.insert(end + 1, L", " + hidden);
+        else banner += L"  |  " + hidden;
+    }
+    return banner;
+}
+
+void UiRenderer::renderNativeMapBanner(ID2D1DeviceContext* dc, OverlayAppState& st) {
+    const auto banner = nativeMapBannerText(st);
+    float w = std::min(st.viewW - 60.0f, st.hiddenByLimit ? 980.0f : 820.0f);
     float x = (st.viewW - w) * 0.5f;
     float y = 14.0f;
     D2D1_RECT_F r = D2D1::RectF(x, y, x + w, y + 30.0f);
     drawPanel(dc, r, 15.0f, 0.84f, st.cfg.overlayEnabled ? 0x38E8FF : 0xFF6B6B);
     m_brush->SetColor(rgba(0xE8F3FF, 0.96f));
-    dc->DrawText(buf, static_cast<UINT32>(std::wcslen(buf)), m_fontSmallCenter.Get(), r, m_brush.Get());
+    dc->DrawText(banner.c_str(), static_cast<UINT32>(banner.size()), m_fontSmallCenter.Get(), r, m_brush.Get());
 }
 
 void UiRenderer::drawPillButton(ID2D1DeviceContext* dc, OverlayAppState& st, int btnId,
@@ -1506,6 +1620,16 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 case SET_OVERLAY_ENABLED:
                     name = tr(st, "ui.native_map_marker_overlay");
                     on = st.cfg.overlayEnabled; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
+                case SET_PAUSE_MAP_RENDERER:
+                    name = tr(st, "ui.pause_map_markers");
+                    on = st.cfg.nativeMapPins;
+                    val = tr(st, on ? "ui.pause_map_markers.game" : "ui.pause_map_markers.overlay");
+                    break;
+                case SET_PAUSE_MAP_OVERFLOW:
+                    name = tr(st, "ui.pause_map_overflow");
+                    on = st.cfg.overlayOverflow;
+                    val = tr(st, on ? "ui.pause_map_markers.overlay" : "ui.pause_map_overflow.hide");
+                    break;
                 case SET_DETAIL_ON_HOVER:
                     name = tr(st, "ui.show_detail_card_on_hover");
                     on = st.cfg.showDetailOnHover; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;

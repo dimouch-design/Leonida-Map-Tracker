@@ -385,6 +385,8 @@ Viens parler du mod sur le **[serveur Fluxer](https://fluxer.gg/3ryuSGXq)** : an
 - [Logard0](https://github.com/Logard0) : téléportation plus sûre, délai de synchronisation automatique, interface en russe et lecture de la caméra de la mini-carte (1.27), repris de [Leonida-Map-Tracker-3D](https://github.com/Logard0/Leonida-Map-Tracker-3D).
 - [mario-ttide](https://github.com/mario-ttide) : la version PengVIn, le mod en mod Linux natif ([pull request 13](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/13)).
 - [corgan2222](https://github.com/corgan2222) : la traduction allemande, le thème Braise et les trois jeux d'icônes ([pull request 14](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/14)).
+- [BJ-Hawk](https://github.com/BJ-Hawk) : les marqueurs dessinés par le jeu sur la carte en pause ([pull request 31](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/31)), la correction des repères en double de la mini-carte et la lecture directe des manettes PlayStation désactivable ([pull request 25](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/25)).
+- [psih13](https://github.com/psih13) : les fiches des marqueurs en russe ([pull request 33](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/33)).
 
 ## Non versionné
 

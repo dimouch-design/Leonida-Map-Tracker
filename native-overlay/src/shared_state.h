@@ -12,9 +12,13 @@
 #include "game_progress.h"
 #include "game_sync.h"
 #include "icon_pixels.h"
+#include "live_map_pins.h"
 #include "runtime_3d_refine.h"
+#include "world_blips.h"
 
 namespace lmap {
+
+class BlipTracker;
 
 struct PlayerTelemetry {
     bool valid = false;
@@ -160,6 +164,11 @@ struct SharedBridge {
 
     // Minimap blips: the overlay thread publishes the nearest uncollected
     // markers, the script thread keeps one game blip on each.
+    // Legacy uses individual minimap sprites. Only Game mode uses the
+    // world catalogue, retaining its nearest pins in Radar when O hides the map.
+    // While paused the overlay can change a slot's display, never its owner.
+    enum class PinPool { Legacy, Radar, World };
+    std::atomic<PinPool> appliedPool{PinPool::Legacy};
     struct MinimapTarget {
         uint64_t markerId = 0;  // the collectible, regardless of theme and search circle
         uint64_t id = 0;        // its current appearance
@@ -175,25 +184,97 @@ struct SharedBridge {
         float radius = 0.0f;  // anti-spoiler: wx, wy are the centre of a search circle of this many metres; 0: none
         // The mod's own icon, under VISE only (vise_icons.h): its name there and its pixels. None: the rule's.
         std::string iconName;
+        float iconScale = 1.0f;
         std::shared_ptr<const IconPixels> icon;
+        std::shared_ptr<const IconFamily> family;
+        bool live = false;
+        double baseX = 0, baseY = 0;
     };
-    std::atomic<int> liveBlips{0};       // set by the script thread: the blips the game has for the mod's markers
+    // Actual handles can outlive a publication (pause or owner-only removal).
+    // Keep the map's duplicate suppression and raised hit targets in sync.
+    struct GamePin {
+        uint64_t markerId;
+        float x, y;
+        bool operator==(const GamePin&) const = default;
+    };
+    struct PinEdit {
+        size_t ordinal;
+        uint64_t previous;
+        GamePin next;
+    };
+    std::vector<GamePin> gamePins;
+    bool pinsChanged = false;
     std::atomic<bool> viseIcons{false};  // set by the script thread: VISE is there, targets carry their icon
+    // Serializes the script's registration / cleanup with paused display edits.
+    // Never hold minimapMtx when entering this lock.
+    std::mutex liveMapMtx;
+    BlipTracker* liveTracker = nullptr;
+    MapPinView liveView{false}; // wait for the first overlay selection
+    std::atomic<size_t> liveSlots{0}; // script publishes the actual count as handles arrive or retire
+    // Last valid World limit, including our own handles, even in radar-only mode.
+    // The overlay needs this when the player broadens filters while scripts sleep.
+    std::atomic<size_t> worldAllowance{0};
+    WorldBlipPool liveBudget(PinPool mode, WorldBlipPool pool, size_t held) {
+        if (pool.valid()) {
+            pool.includeCompleted = true;
+            worldAllowance.store(pool.allowance(held), std::memory_order_release);
+        }
+        pool.includeCompleted = mode == PinPool::World;
+        return pool;
+    }
+    std::unordered_set<uint64_t> liveCollected; // guarded by liveMapMtx
+    std::unordered_set<uint64_t> liveNearest;   // independent of the pause overlay
+    std::unordered_set<uint64_t> liveFiltered;  // map membership while the script sleeps
+    std::vector<PausePin> filterPins;  // selected positions and text, only rebuilt on a filter change
+    IconCatalog categoryIcons;  // loaded once on the first selection of the Game pause map
+    size_t mapGenieDesigns = 0;
+    std::atomic<bool> liveSupported{false};
+    std::atomic<bool> livePending{false};
+    uint64_t liveRetryMs = 0;
     std::mutex minimapMtx;
     std::vector<MinimapTarget> minimapTargets;
+    PinPool targetPool = PinPool::Legacy;
     uint64_t minimapVersion = 0;
 
-    void setMinimapTargets(std::vector<MinimapTarget>&& targets) {
+    void setGamePins(std::vector<GamePin>&& pins) {
+        std::lock_guard<std::mutex> lk(minimapMtx);
+        if (gamePins == pins) return;
+        gamePins = std::move(pins);
+        pinsChanged = true;
+    }
+
+    // A paused pan already owns the display lock. Publish changed slots
+    // directly to its reader only when both still have the same baseline.
+    bool patchGamePins(const std::vector<PinEdit>& edits, size_t count) {
+        std::lock_guard<std::mutex> lk(minimapMtx);
+        if (pinsChanged || gamePins.size() != count) return false;
+        for (const auto& edit : edits)
+            if (edit.ordinal >= count || gamePins[edit.ordinal].markerId != edit.previous) return false;
+        for (const auto& edit : edits) gamePins[edit.ordinal] = edit.next;
+        return true;
+    }
+
+    bool takeGamePins(std::vector<GamePin>& out) {
+        std::lock_guard<std::mutex> lk(minimapMtx);
+        if (!pinsChanged) return false;
+        out = gamePins;
+        pinsChanged = false;
+        return true;
+    }
+
+    void setMinimapTargets(std::vector<MinimapTarget>&& targets, PinPool pool = PinPool::Legacy) {
         std::lock_guard<std::mutex> lk(minimapMtx);
         minimapTargets = std::move(targets);
+        targetPool = pool;
         ++minimapVersion;
     }
 
     // True (and out filled) when the list changed since seenVersion.
-    bool takeMinimapTargets(uint64_t& seenVersion, std::vector<MinimapTarget>& out) {
+    bool takeMinimapTargets(uint64_t& seenVersion, std::vector<MinimapTarget>& out, PinPool* pool = nullptr) {
         std::lock_guard<std::mutex> lk(minimapMtx);
         if (seenVersion == minimapVersion) return false;
         seenVersion = minimapVersion;
+        if (pool) *pool = targetPool;
         out = minimapTargets;
         return true;
     }

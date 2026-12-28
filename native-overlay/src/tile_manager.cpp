@@ -1,8 +1,49 @@
 #include "tile_manager.h"
 #include "map_data.h"
 #include "vicehook_dyn.h"
+#include <cmath>
+#include <unordered_set>
 
 namespace lmap {
+
+IconCatalog loadCategoryIcons(const std::filesystem::path& baseDir, const MapDataStore& data,
+                              int initial, float opacity, size_t& mapGenieDesigns) {
+    static_assert(Config::kIconAtlases == IconFamily::sheets);
+    // Load each design once from the category tables, even with no markers enabled.
+    std::unordered_set<std::string> seen;
+    std::vector<const Category*> categories;
+    std::vector<std::shared_ptr<IconFamily>> families;
+    mapGenieDesigns = 0;
+    for (const auto* ds : {&data.mapgenie, &data.gamersky}) {
+        if (!ds->loaded) continue;
+        for (const auto& cat : ds->categories) {
+            if (cat.nativeIcon.empty() || !seen.insert(cat.nativeIcon).second) continue;
+            categories.push_back(&cat);
+            families.push_back(std::make_shared<IconFamily>());
+            families.back()->initial = initial;
+        }
+        if (ds == &data.mapgenie) mapGenieDesigns = categories.size();
+    }
+    std::vector<uint8_t> pixels;
+    int w = 0, h = 0;
+    for (int a = 0; a < IconFamily::sheets; ++a) {
+        const auto path = baseDir / "icons" / (std::string(Config::iconAtlasName(a)) + "_atlas.png");
+        if (!loadPictureRgba(path, pixels, w, h)) continue;
+        for (size_t i = 0; i < categories.size(); ++i) {
+            const auto& r = categories[i]->ownRect;
+            auto cut = std::make_shared<IconPixels>();
+            if (!cutIconPixels(pixels, w, h, r.x, r.y, r.w, r.h, *cut)) continue;
+            for (size_t j = 3; j < cut->rgba.size(); j += 4)
+                cut->rgba[j] = uint8_t(std::round(cut->rgba[j] * opacity));
+            families[i]->cells[a] = std::move(cut);
+        }
+    }
+    IconCatalog result;
+    result.reserve(categories.size());
+    for (size_t i = 0; i < categories.size(); ++i)
+        result.emplace_back(categories[i]->nativeIcon, std::move(families[i]));
+    return result;
+}
 
 bool IconAtlasManager::init(const std::filesystem::path& baseDir, ID2D1DeviceContext* dc) {
     shutdown();

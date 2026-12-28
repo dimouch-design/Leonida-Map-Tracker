@@ -216,6 +216,10 @@ bool Config::load(const std::filesystem::path& iniPath) {
             else source = MapSource::Gamersky;
         } else if (k == "overlay_enabled") {
             overlayEnabled = parseBool(v, true);
+        } else if (k == "pause_map_renderer") {
+            nativeMapPins = toLower(v) == "game";
+        } else if (k == "pause_map_overflow") {
+            overlayOverflow = toLower(v) != "hide";
         } else if (k == "show_detail_on_hover") {
             showDetailOnHover = parseBool(v, true);
         } else if (k == "hide_collected") {
@@ -429,6 +433,8 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "ui_language=" << (uiLanguage.empty() ? "en" : uiLanguage) << "\n";
     f << "source=" << srcStr << "\n";
     f << "overlay_enabled=" << (overlayEnabled ? 1 : 0) << "\n";
+    f << "pause_map_renderer=" << (nativeMapPins ? "game" : "overlay") << "\n";
+    f << "pause_map_overflow=" << (overlayOverflow ? "overlay" : "hide") << "\n";
     f << "show_detail_on_hover=" << (showDetailOnHover ? 1 : 0) << "\n";
     f << "hide_collected=" << (hideCollected ? 1 : 0) << "\n";
     f << "show_nearby_hud=" << (showNearbyHud ? 1 : 0) << "\n";

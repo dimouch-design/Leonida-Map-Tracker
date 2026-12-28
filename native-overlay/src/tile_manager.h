@@ -8,10 +8,14 @@
 #include <vector>
 
 #include "config.h"
+#include "icon_pixels.h"
 
 namespace lmap {
 
 struct Category;
+class MapDataStore;
+IconCatalog loadCategoryIcons(const std::filesystem::path& baseDir, const MapDataStore& data,
+                              int initial, float opacity, size_t& mapGenieDesigns);
 
 // A picture file as tight straight-alpha RGBA pixels, for the game's blips with the mod's icons (vise_icons.h).
 // COM must be on in the calling thread.

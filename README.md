@@ -588,6 +588,8 @@ Come and talk about the mod on the **[Fluxer server](https://fluxer.gg/3ryuSGXq)
 - [Logard0](https://github.com/Logard0): safer teleport, automatic sync delay, Russian interface and the reading of the minimap's camera (1.27), adapted from [Leonida-Map-Tracker-3D](https://github.com/Logard0/Leonida-Map-Tracker-3D).
 - [mario-ttide](https://github.com/mario-ttide): the PengVIn build, the mod as a native Linux mod ([pull request 13](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/13)).
 - [corgan2222](https://github.com/corgan2222): the German translation, the Ember theme and the three icon packs ([pull request 14](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/14)).
+- [BJ-Hawk](https://github.com/BJ-Hawk): the markers drawn by the game on the pause map ([pull request 31](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/31)), the fix for duplicate minimap blips and the option to turn off direct PlayStation controller reading ([pull request 25](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/25)).
+- [psih13](https://github.com/psih13): the marker cards in Russian ([pull request 33](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/33)).
 
 ## Licences and credits
 

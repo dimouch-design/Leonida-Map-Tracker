@@ -30,6 +30,7 @@ struct Category {
     bool enabled = false;
     int totalCount = 0;
     int collectedCount = 0;
+    std::string nativeIcon;  // shared by categories using the same atlas cell
 };
 
 struct CategoryGroup {
@@ -137,6 +138,7 @@ public:
     Dataset gamersky;
     Dataset mapgenie;
     ProgressStore progress;
+    uint64_t collectionRevision = 0;  // also tracks same-count restores and merges
     std::filesystem::path progressPath;
     std::filesystem::path filtersPath;  // baseDir/filters.txt, the categories shown on the map
     // Anti-spoiler (Config::searchCircleM, copied here by the overlay): an uncollected marker that is not revealed
@@ -290,9 +292,13 @@ public:
         float wz = 0.0f;      // marker's baked/exact/runtime-refined 3D elevation
         bool hasWz = false;
         bool exact3d = false;
+        bool collected = false;
     };
     void nearestUncollected(MapSource activeSource, double wx, double wy, double maxDist,
                             size_t maxCount, std::vector<NearbyMarker>& out) const;
+    // Keep completed pins registered for live undo/hide. Uncollected pins get slots first.
+    void worldBlips(MapSource activeSource, double wx, double wy, std::vector<NearbyMarker>& out,
+                    bool includeCollected = false) const;
     // The uncollected marker nearest to (wx, wy) for a route: among the enabled categories of the active
     // source, or only in one category (onlySource and onlyCat, any category with onlyCat -1, enabled or not),
     // never `skip`. Not valid when there is none. outDist receives its distance. From the places the player is
@@ -343,6 +349,8 @@ public:
     static std::string toLowerAscii(const std::string& s);
 
 private:
+    void selectBlips(MapSource activeSource, double wx, double wy, double maxDist, size_t maxCount,
+                     std::vector<NearbyMarker>& out, bool includeCollected) const;
     mutable std::mutex m_saveMtx;
     bool m_progressUnsaved = false;
     int m_saveFailures = 0;
@@ -355,6 +363,8 @@ private:
     mutable std::unordered_map<std::string, MarkerRef> m_keyIndex;  // built on first use
     mutable std::unordered_map<std::string, std::vector<std::string>> m_twinKeys;
     mutable bool m_twinIndexBuilt = false;
+    bool m_twinSyncActive = false;
+    bool mirrorTwinsEnabled() const { return m_twinSyncActive && !foldGamersky && !gamerskyLinks.empty(); }
     void ensureKeyIndex() const;
     void ensureTwinIndex() const;
     bool setKeyCollected(const std::string& key, bool wantCollected);

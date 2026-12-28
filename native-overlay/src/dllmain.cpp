@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <bit>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -14,6 +15,7 @@
 #include <unordered_set>
 #include <vector>
 #include "blip_tracker.h"
+#include "world_blips.h"
 #include "vise_icons.h"
 #include "family_cooldowns.h"
 #include "object_pool_scan.h"
@@ -340,6 +342,9 @@ void leaveGame() {
         releaseTeleport(g_teleport);
     }
     g_gpsRoute.clear(gpsRouteOps());
+    std::lock_guard liveGuard(g_bridge.liveMapMtx);
+    g_bridge.liveTracker = nullptr;
+    g_bridge.liveSupported.store(false, std::memory_order_release);
     g_blips.retireAll();
     g_blips.retryRemovals();
     if (g_blips.empty()) g_viseIcons.releaseAll();
@@ -595,10 +600,9 @@ void scriptLoop() {
                             vh::nativeAvailable(ID_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES);
     std::vector<lmap::SharedBridge::MinimapTarget> blipTargets;
     uint64_t blipSeenVersion = 0;
-    bool blipFailed = false;
     std::unordered_map<int, int> blipLogged;  // icon rule -> blips written to the log
     // Research catalog (minimap_blip_catalog=1): the names of data/minimap_catalog.txt shown once
-    // around the player, 12 per ring clockwise from north, for three minutes.
+    // around the player, 12 per ring clockwise from north, for five minutes.
     std::vector<std::string> catalogNames;
     if (g_overlay.config().minimapBlipCatalog) {
         std::ifstream catalogFile(dataDir / "data" / "minimap_catalog.txt");
@@ -612,6 +616,12 @@ void scriptLoop() {
     bool catalogShown = false;
     bool catalogActive = false;
     ULONGLONG catalogEndMs = 0;
+    using PinPool = lmap::SharedBridge::PinPool;
+    PinPool pinPool = PinPool::Legacy;
+    bool retainedWorld = false;
+    size_t nextBlip = 0;
+    uint64_t nextIconAttempt = 0;
+    bool blipFailureLogged = false;
     const bool hasBlipSprite = vh::nativeAvailable(ID_SET_BLIP_SPRITE);
     const bool hasBlipLabel = vh::nativeAvailable(ID_SET_BLIP_LABEL_KEY);
     const bool hasBlipModifier = vh::nativeAvailable(lmap::ID_BLIP_ADD_MODIFIER);
@@ -706,6 +716,13 @@ void scriptLoop() {
     const auto lookForVise = [&] {
         if (viseAttached || !hasBlips || !g_viseIcons.attach()) return;
         viseAttached = true;
+        if (g_viseIcons.nativeVariants() && lmap::LiveMapPool::supported(g_bridge.gameBase, g_bridge.gameVersion)) {
+            std::lock_guard liveGuard(g_bridge.liveMapMtx);
+            g_blips.setIcons(g_viseIcons);
+            g_bridge.liveTracker = &g_blips;
+            g_bridge.liveSupported.store(true, std::memory_order_release);
+            vh::log("World map: live visibility and calibration available for VISE coordinate pins");
+        }
         g_bridge.viseIcons.store(true, std::memory_order_release);
         vh::log("Minimap blips: VISE found, the blips can show the mod's own icons");
     };
@@ -1459,6 +1476,8 @@ void scriptLoop() {
         }
 
         // 6. Minimap blips
+        if constexpr (lmap::kViseMayComeLater) lookForVise();
+        std::unique_lock liveGuard(g_bridge.liveMapMtx);
         const uint32_t defaultStyle = joaat(g_overlay.config().minimapBlipStyle);
 
         // 6a. Research catalog
@@ -1494,7 +1513,8 @@ void scriptLoop() {
                     vh::invoke<void>(ID_SET_BLIP_LABEL_KEY, static_cast<uint64_t>(static_cast<uint32_t>(handle)),
                                      static_cast<uint64_t>(label));
                 }
-                if (exists) g_blips.track(i, 0, pos, handle);
+                // Track removal without publishing a diagnostic blip as a collectible.
+                if (exists) g_blips.track(i, 0, pos, handle, 0, 0, {}, 0, {}, true);
                 vh::log("Minimap catalog: ring %d (%.0f m), %d o'clock: %s flag=%llu label=%08X -> handle=%d exists=%d",
                         ring + 1, radius, clock == 0 ? 12 : clock, name.c_str(),
                         static_cast<unsigned long long>(spriteFlag), label, handle, exists ? 1 : 0);
@@ -1507,57 +1527,132 @@ void scriptLoop() {
             vh::log("Minimap catalog: cleanup requested");
         }
 
-        // 6b. Usual blips on the nearest uncollected markers
-        if constexpr (lmap::kViseMayComeLater) lookForVise();
+        // 6b. Usual blips
+        // One handle per filtered marker. Run all native calls on script
+        // ticks and finish in small batches rather than stalling a frame.
+        using Pool = lmap::WorldBlipPool;
         const bool canUpdate = hasBlips && tel.valid && !tel.screenFadedOut;
-        const bool newTargets = canUpdate && !catalogActive && pedValidTicks > 120 &&
-                                g_bridge.takeMinimapTargets(blipSeenVersion, blipTargets);
+        // Leave slots free for the optional catalog from startup until its rings expire.
+        const bool canPublish = canUpdate && pedValidTicks > 120 &&
+                                (catalogNames.empty() || (catalogShown && !catalogActive));
+        const bool newTargets = canPublish && g_bridge.takeMinimapTargets(blipSeenVersion, blipTargets, &pinPool);
+        const bool liveTargets = pinPool != PinPool::Legacy;
+        const uint32_t fallbackParentStyle = defaultStyle != 0 ? defaultStyle : kBlipStylePickupObject;
+        const auto inUse = [](uint32_t own) { return g_blips.usesStyle(own); };
+        const auto readBudget = [&] {
+            const auto snapshot = Pool::read(g_bridge.gameBase, g_bridge.gameVersion);
+            return g_bridge.liveBudget(pinPool, snapshot, g_blips.handleCount());
+        };
+        Pool pool;
         if (newTargets) {
-            const float moveFallbackZ = static_cast<float>(tel.wz);
-            g_blips.refresh(blipTargets, [&](int pinHandle, const lmap::SharedBridge::MinimapTarget& t, uint32_t curOwnStyle) {
-                if (!hasSetBlipCoords) return false;
-                // Only move in place when style/theme did not change (pure coordinate update such as Path-3 3D snap);
-                // theme/icon switches retire and recreate with the new style.
-                if ((t.icon != nullptr) != (curOwnStyle != 0u)) return false;
-                if (t.icon && curOwnStyle != 0u) {
-                    const uint32_t baseStyle = t.style != 0 ? t.style : (defaultStyle != 0 ? defaultStyle : kBlipStylePickupObject);
-                    const uint32_t wantStyle = g_viseIcons.styleFor(
-                        t.iconName, *t.icon, [](uint32_t own) { return g_blips.usesStyle(own); }, baseStyle);
-                    if (wantStyle != curOwnStyle) return false;
-                }
-                const float z = (t.hasWz && std::isfinite(t.wz)) ? t.wz : moveFallbackZ;
-                const vh::Vector3 movedPos{static_cast<float>(t.wx), static_cast<float>(t.wy), z, 0.0f};
-                vh::invoke<void>(ID_SET_BLIP_COORDS, static_cast<uint64_t>(static_cast<uint32_t>(pinHandle)), movedPos);
-                return true;
-            });
+            // Neither live pool is ready during a handoff. A quick switch
+            // back while retiring must not reuse a stale Game-ready flag.
+            if (g_bridge.appliedPool.load(std::memory_order_relaxed) != pinPool)
+                g_bridge.appliedPool.store(PinPool::Legacy, std::memory_order_release);
+            nextBlip = 0;
+            retainedWorld = pinPool == PinPool::World;
+            if (liveTargets) {
+                // Fit exactly the eligible list. An empty World selection retires
+                // every handle while retaining the last known limit for pause.
+                pool = readBudget();
+                blipTargets.resize(pool.fit(blipTargets, g_blips.handleCount(), hasBlipRadius));
+                g_blips.refresh(blipTargets, 0);
+            } else {
+                const float moveFallbackZ = static_cast<float>(tel.wz);
+                g_blips.refresh(blipTargets, [&](int pinHandle, const lmap::SharedBridge::MinimapTarget& t, uint32_t curOwnStyle) {
+                    if (!hasSetBlipCoords || t.live) return false;
+                    if ((t.icon != nullptr) != (curOwnStyle != 0u)) return false;
+                    if (t.icon && curOwnStyle != 0u) {
+                        const uint32_t baseStyle = t.style != 0 ? t.style : fallbackParentStyle;
+                        const uint32_t wantStyle = g_viseIcons.styleFor(t.iconName, *t.icon, inUse, baseStyle);
+                        if (wantStyle != curOwnStyle) return false;
+                    }
+                    const float z = (t.hasWz && std::isfinite(t.wz)) ? t.wz : moveFallbackZ;
+                    const vh::Vector3 movedPos{static_cast<float>(t.wx), static_cast<float>(t.wy), z, 0.0f};
+                    vh::invoke<void>(ID_SET_BLIP_COORDS, static_cast<uint64_t>(static_cast<uint32_t>(pinHandle)), movedPos);
+                    return true;
+                }, SIZE_MAX);
+            }
         }
-        if (canUpdate) g_blips.retryRemovals();
-        const bool wantCreate = canUpdate && !catalogActive && pedValidTicks > 120 && !blipFailed &&
-                                (newTargets || std::any_of(blipTargets.begin(), blipTargets.end(),
-                                                           [](const auto& t) { return !g_blips.occupied(t.markerId); }));
-        if (wantCreate) {
-            const float fallbackZ = static_cast<float>(tel.wz);
-            const bool canProbeGround = vh::nativeAvailable(vh::natives::ID_GET_GROUND_Z_AND_NORMAL);
-            const uint32_t fallbackParentStyle = defaultStyle != 0 ? defaultStyle : kBlipStylePickupObject;
-            for (const auto& target : blipTargets) {
-                if (g_blips.occupied(target.markerId)) continue;
-                float blipZ = fallbackZ;
-                if (target.hasWz && std::isfinite(target.wz)) {
-                    blipZ = target.wz;
-                } else if (canProbeGround) {
-                    const lmap::TeleportFloor floor = probeFloor(
-                        vh::Vector3{static_cast<float>(target.wx), static_cast<float>(target.wy), fallbackZ, 0.0f}, false);
-                    if (floor.hasGround && std::isfinite(floor.groundZ)) blipZ = floor.groundZ;
+        bool pinsChanged = canPublish && liveTargets && g_blips.validateSome(Pool::batch);
+        if (canUpdate && g_blips.retryRemovals(Pool::batch)) {
+            pinsChanged = true;
+            // A retiring world handle may have blocked the same nearby ID.
+            if (!liveTargets) nextBlip = 0;
+        }
+        // A Game minimap alone uses ordinary named sprites from the nearest
+        // list. Only a Game pause map starts or resumes the variant catalogue.
+        if (newTargets || pinsChanged) g_viseIcons.releaseUnused(liveTargets, inUse);
+        if (canPublish && liveTargets && !g_bridge.categoryIcons.empty() && nowMs >= nextIconAttempt) {
+            if (!g_viseIcons.worldStyle() && !g_viseIcons.startCatalog(g_bridge.categoryIcons)) {
+                if (!nextIconAttempt)
+                    vh::log("World map: waiting for native category icons (%s)", g_viseIcons.lastError().c_str());
+                nextIconAttempt = nowMs + 250;
+            }
+            if (g_viseIcons.pendingArtwork()) {
+                const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(1);
+                const auto before = g_viseIcons.readyPictures();
+                for (int i = 0; i < 12 && g_viseIcons.pendingArtwork(); ++i) {
+                    if (!g_viseIcons.preparePicture()) {
+                        if (g_viseIcons.lastRegistration() == VISE_ERR_UNAVAILABLE) nextIconAttempt = nowMs + 100;
+                        else vh::log("World map: native icon registration failed (%d)", g_viseIcons.lastRegistration());
+                        break;
+                    }
+                    if (std::chrono::steady_clock::now() >= deadline) break;
                 }
-                const vh::Vector3 pos{static_cast<float>(target.wx), static_cast<float>(target.wy), blipZ, 0.0f};
-                const uint32_t baseStyle = target.style != 0 ? target.style : fallbackParentStyle;
+                if (g_viseIcons.readyPictures() > before &&
+                    (g_bridge.liveView.visible || !g_bridge.liveNearest.empty()))
+                    g_bridge.livePending.store(true);
+            }
+        }
+        if (canPublish && (!liveTargets || g_viseIcons.worldStyle()) && nextBlip < blipTargets.size()) {
+            while (nextBlip < blipTargets.size() && g_blips.occupied(blipTargets[nextBlip].markerId)) ++nextBlip;
+            if (liveTargets && !newTargets && nextBlip < blipTargets.size())
+                pool = readBudget();
+            size_t remaining = liveTargets ? Pool::batch : SIZE_MAX;
+            if (liveTargets) {
+                const auto held = g_blips.handleCount();
+                const auto budget = pool.allowance(held);
+                remaining = budget > held ? std::min(remaining, budget - held) : 0;
+            }
+            const float z = static_cast<float>(tel.wz);
+            const bool canProbeGround = !liveTargets && vh::nativeAvailable(vh::natives::ID_GET_GROUND_Z_AND_NORMAL);
+            const auto view = g_bridge.liveView;
+            const auto livePool = liveTargets && remaining && nextBlip < blipTargets.size()
+                ? lmap::LiveMapPool::open(g_bridge.gameBase, g_bridge.gameVersion) : lmap::LiveMapPool{};
+            g_blips.rememberPool(livePool);
+            while (nextBlip < blipTargets.size() && remaining) {
+                const auto& target = blipTargets[nextBlip++];
+                if (g_blips.occupied(target.markerId)) continue;
+                const size_t cost = (target.radius > 0.0f && hasBlipRadius) ? 2 : 1;
+                if (cost > remaining) {
+                    --nextBlip;
+                    break;
+                }
+                remaining -= cost;
+                float blipZ = z;
+                if (!target.live) {
+                    if (target.hasWz && std::isfinite(target.wz)) {
+                        blipZ = target.wz;
+                    } else if (canProbeGround) {
+                        const lmap::TeleportFloor floor = probeFloor(
+                            vh::Vector3{static_cast<float>(target.wx), static_cast<float>(target.wy), z, 0.0f}, false);
+                        if (floor.hasGround && std::isfinite(floor.groundZ)) blipZ = floor.groundZ;
+                    }
+                }
+                vh::Vector3 pos{static_cast<float>(target.live ? target.baseX + view.dx : target.wx),
+                                static_cast<float>(target.live ? target.baseY + view.dy : target.wy), blipZ, 0.0f};
+                const uint32_t baseStyle = target.style != 0 ? target.style : (target.live ? defaultStyle : fallbackParentStyle);
                 uint32_t style = baseStyle;
-                // Under VISE, a style of the mod's own that draws its icon while inheriting baseStyle (short-range pickup,
-                // never BLIP_STYLE_SAFEHOUSE edge-clamping)
-                const uint32_t ownStyle = target.icon
-                    ? g_viseIcons.styleFor(target.iconName, *target.icon,
-                                           [](uint32_t own) { return g_blips.usesStyle(own); }, baseStyle)
-                    : 0u;
+                // Under VISE, a style of the mod's own that draws its icon
+                uint32_t ownStyle = 0;
+                if (target.icon) {
+                    ownStyle = target.live ? g_viseIcons.worldStyle()
+                                           : g_viseIcons.styleFor(target.iconName, *target.icon, inUse, baseStyle);
+                }
+                const bool done = target.live && g_bridge.liveCollected.contains(target.markerId);
+                // A stock fallback cannot respect either visibility switch.
+                if (target.live && !ownStyle) continue;
                 if (target.icon && !ownStyle && g_viseIcons.lastError() != viseLoggedError) {
                     viseLoggedError = g_viseIcons.lastError();
                     vh::log("Minimap blips: VISE: %s; the game's icon instead", viseLoggedError.c_str());
@@ -1575,14 +1670,35 @@ void scriptLoop() {
                     }
                 }
                 int handle = vh::invoke<int>(ID_BLIP_ADD_FOR_COORDS, static_cast<uint64_t>(style), pos);
-                if (!handle && style != defaultStyle) {
+                const bool custom = handle && ownStyle;
+                if (!handle && !target.live && style != defaultStyle) {
                     // A style this build does not know: fall back to the default one
                     handle = vh::invoke<int>(ID_BLIP_ADD_FOR_COORDS, static_cast<uint64_t>(defaultStyle), pos);
                 }
+                // Bind only a custom-style handle returned directly to this plugin.
+                // Never opt a fallback, GPS route, catalog pin or search area in.
+                lmap::LiveMapPin live;
+                uint32_t liveLabel = 0;
+                if (custom && target.live && !area) {
+                    live = lmap::LiveMapPin::pending(ownStyle, target.baseX, target.baseY, target.iconScale, pos.z);
+                    live.art = g_viseIcons.categoryArt(target.iconName);
+                    if (hasBlipLabel && !target.name.empty()) {
+                        // Key by pool index so generation changes never consume another VISE text slot.
+                        const auto key = joaat("leonida_map_pin_" + std::to_string(uint32_t(handle) >> 8));
+                        if (g_viseIcons.claimLabel(key, target.name)) liveLabel = key;
+                    }
+                    auto initial = view;
+                    if (!g_bridge.liveFiltered.contains(target.markerId)) initial.visible = false;
+                    if (!live.update(livePool, handle, pos.x, pos.y, initial, done,
+                                     !view.visible && g_bridge.liveNearest.contains(target.markerId)) ||
+                        view.visible) g_bridge.livePending.store(true);
+                }
                 // Track even a lone circle so it can be retired if both styles failed.
-                g_blips.track(target.markerId, target.id, pos, handle, area, ownStyle);
+                g_blips.track(target.markerId, target.id, pos, handle, area, ownStyle, live,
+                              liveLabel, target.name);
                 const bool exists = handle != 0;
-                if (exists && hasBlipModifier) {
+                if (exists) pinsChanged = true;
+                if (exists && !target.live && hasBlipModifier) {
                     vh::invoke<int>(lmap::ID_BLIP_ADD_MODIFIER, static_cast<uint64_t>(static_cast<uint32_t>(handle)),
                                     static_cast<uint64_t>(kBlipModifierShortRange));
                 }
@@ -1591,11 +1707,11 @@ void scriptLoop() {
                     vh::invoke<void>(ID_SET_BLIP_SPRITE, static_cast<uint64_t>(static_cast<uint32_t>(handle)),
                                      static_cast<uint64_t>(target.sprite), static_cast<uint64_t>(1));
                 }
-                if (exists && target.label != 0 && hasBlipLabel) {
+                if (exists && (liveLabel || target.label) && hasBlipLabel) {
                     vh::invoke<void>(ID_SET_BLIP_LABEL_KEY, static_cast<uint64_t>(static_cast<uint32_t>(handle)),
-                                     static_cast<uint64_t>(target.label));
+                                     static_cast<uint64_t>(liveLabel ? liveLabel : target.label));
                 }
-                if (exists && hasBlipText && !target.name.empty()) {
+                if (exists && !liveLabel && hasBlipText && !target.name.empty()) {
                     lmap::BlipText text(target.name);
                     vh::invoke<void>(lmap::ID_BLIP_SET_TEXT, static_cast<uint64_t>(static_cast<uint32_t>(handle)), text.object());
                     if (!blipTextLogged) {
@@ -1606,17 +1722,31 @@ void scriptLoop() {
                 if (blipLogged[ownStyle ? -2 : target.rule]++ < 2) {
                     vh::log("Minimap blips: rule %d blip at (%.0f, %.0f, %.0f) -> handle=%d exists=%d style=%08X sprite=%08X label=%08X%s%s",
                             target.rule, pos.x, pos.y, pos.z, handle, exists ? 1 : 0, style, setSprite ? target.sprite : 0u,
-                            target.label, ownStyle ? " icon=" : "", ownStyle ? target.iconName.c_str() : "");
+                            liveLabel ? liveLabel : target.label, ownStyle ? " icon=" : "", ownStyle ? target.iconName.c_str() : "");
                 }
                 if (!exists) {
-                    blipFailed = true;
-                    vh::log("Minimap blips: the game refused the blip, feature stopped for this session");
+                    if (!blipFailureLogged) {
+                        blipFailureLogged = true;
+                        vh::log("Minimap blips: game refused a pin, retrying on the next target refresh");
+                    }
+                    nextBlip = blipTargets.size();
                     break;
                 }
             }
         }
 
-        g_bridge.liveBlips.store(catalogActive ? 0 : g_blips.liveCount(), std::memory_order_relaxed);
+        g_bridge.liveSlots.store(retainedWorld ? size_t(g_blips.liveCount()) : 0);
+        const size_t held = g_blips.handleCount();
+        // A renderer change is complete only after the script has consumed
+        // the new list and retired the previous pool, including deferred owners.
+        if (canPublish && nextBlip >= blipTargets.size() &&
+            (pinPool == PinPool::Legacy || held == size_t(g_blips.liveCount())) &&
+            g_bridge.appliedPool.load(std::memory_order_relaxed) != pinPool) {
+            g_bridge.appliedPool.store(pinPool, std::memory_order_release);
+        }
+        if (canPublish && g_blips.flushView(g_bridge, nowMs)) pinsChanged = true;
+        if (newTargets || pinsChanged) g_bridge.setGamePins(g_blips.gamePins());
+        liveGuard.unlock();
         vh::wait(0);
     }
 

@@ -1,6 +1,7 @@
 #pragma once
 #include <windows.h>
 #include <functional>
+#include <optional>
 #include "app_state.h"
 #include "pad_menu.h"
 #include "map_pad.h"
@@ -61,6 +62,22 @@ int pickRaisedSpot(const NativeMapSnapshot& map, float viewW, float viewH, float
                    const std::vector<std::pair<double, double>>& spots, float minDown, float maxUp, float sideDip,
                    float* heightOut = nullptr, const std::vector<float>* baseZs = nullptr);
 
+// Cache only the geometry query. Panel coverage, hover hysteresis and
+// collection filtering are still checked against the current frame.
+class RaisedSpotCache {
+public:
+    bool matches(const OverlayAppState& st) const;
+    int pick(const OverlayAppState& st, float& height);
+
+private:
+    const OverlayAppState* m_owner = nullptr;
+    uint64_t m_revision = 0;
+    NativeMapSnapshot m_map{};
+    float m_viewW = 0, m_viewH = 0, m_sx = 0, m_sy = 0;
+    int m_spot = -1;
+    float m_height = 0;
+};
+
 enum class MapPointer { Windows, GameCursor, PadSelector };
 MapPointer chooseMapPointer(bool& padSelector, bool windowsCursorMoved, bool gameCursorSteered, bool gameCursorMoved,
                             bool mapPanned, bool mouseActiveRecently = false, bool padInputActive = false);
@@ -114,6 +131,8 @@ private:
                               float* outRaisedHeight = nullptr, float* outPinX = nullptr,
                               float* outPinY = nullptr, float* outHitDistDip = nullptr) const;
     void noteMouseActivity(uint64_t nowMs) { m_lastMouseActivityMs = nowMs; }
+    void resetMapPointer(OverlayAppState& st);
+    void toggleOverlay(OverlayAppState& st);
     void executeButton(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int btnId, int dir = 1);
     void activateMenuRow(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int rowIdx, bool toggleGroupBox, int dir = 1);
     void saveNamedPreset(OverlayAppState& st);
@@ -142,6 +161,7 @@ private:
     void followTour(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel);
     void captureKey(OverlayAppState& st, UINT vk);
     void endCapture(OverlayAppState& st);
+    bool takeLocalMenuKey(const OverlayAppState& st, const PlayerTelemetry& tel);
 
     ToggleMenuFn m_onToggleMenu;
 
@@ -164,6 +184,7 @@ private:
     bool m_steeredLogged = false;
     bool m_padSelectorLogged = false;
     bool m_raisedLogged = false;
+    mutable RaisedSpotCache m_raisedSpot;
     POINT m_lastMouseScreen{};
     float m_lastTargetX = 0.0f;
     float m_lastTargetY = 0.0f;
@@ -181,6 +202,7 @@ private:
     KeyPress m_prevSyncMinusKey;
     KeyPress m_prevSyncPlusKey;
     KeyWays m_waysMenu;
+    std::optional<uint64_t> m_mapMenuTick;
     KeyWays m_waysOverlay;
     KeyWays m_waysCollect;
     KeyWays m_waysTeleport;

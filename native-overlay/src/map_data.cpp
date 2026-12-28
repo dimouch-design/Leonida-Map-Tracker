@@ -1,5 +1,6 @@
 #include "map_data.h"
 #include "gamersky_fold.h"
+#include "icon_pixels.h"
 #include "game_progress.h"
 #include "search_circle.h"
 #include "json_mini.h"
@@ -9,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <sstream>
 
@@ -374,13 +376,17 @@ int MapDataStore::loadOwnIcons(const std::filesystem::path& path) {
         Dataset& ds = source == "mg" ? mapgenie : gamersky;
         const auto it = ds.catIdToIndex.find(id);
         if (it == ds.catIdToIndex.end()) continue;
-        ds.categories[it->second].ownRect = r;
+        auto& category = ds.categories[it->second];
+        category.ownRect = r;
+        category.nativeIcon = viseIconName("cell", std::to_string(r.x) + "," + std::to_string(r.y)
+                                           + "," + std::to_string(r.w) + "," + std::to_string(r.h));
         ++served;
     }
     return served;
 }
 
 bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
+    ++collectionRevision;
     progressPath = baseDir / "progress.json";
     const ProgressLoad read = progress.load(progressPath);
     if (read == ProgressLoad::Damaged) {
@@ -882,8 +888,9 @@ bool MapDataStore::applyMarkerLanguage(const std::filesystem::path& dataDir, con
     clearDatasetLocalizedTexts(mapgenie);
     clearDatasetLocalizedTexts(gamersky);
     applyDistrictLanguage(code);
-    const bool isZh = (code.rfind("zh", 0) == 0);
+    const bool isZh = !code.empty() && (code.rfind("zh", 0) == 0);
     foldGamersky = !code.empty() && !isZh;
+    m_twinSyncActive = isZh;
     if (code.empty()) return false;
 
     Json root;
@@ -948,7 +955,7 @@ static bool isValidTwinLink(int gsIdx, int mgIdx, size_t gsCount, size_t mgCount
 }
 
 int MapDataStore::syncGamerskyTwins(bool saveToDisk) {
-    if (foldGamersky || gamerskyLinks.empty()) return 0;
+    if (!mirrorTwinsEnabled()) return 0;
     int mirrored = 0;
     for (const auto& [gsIdx, mgIdx] : gamerskyLinks) {
         if (!isValidTwinLink(gsIdx, mgIdx, gamersky.markers.size(), mapgenie.markers.size())) continue;
@@ -959,7 +966,10 @@ int MapDataStore::syncGamerskyTwins(bool saveToDisk) {
         if (hasGs == hasMg) continue;
         if (setKeyCollected(hasGs ? mgKey : gsKey, true)) ++mirrored;
     }
-    if (mirrored > 0 && saveToDisk) saveProgress();
+    if (mirrored > 0) {
+        ++collectionRevision;
+        if (saveToDisk) saveProgress();
+    }
     return mirrored;
 }
 
@@ -969,7 +979,8 @@ bool MapDataStore::toggleCollected(const MarkerRef& ref) {
     const std::string key = m->progressKey;
     const bool nowCollected = !m->collectedCached;
     setKeyCollected(key, nowCollected);
-    if (!foldGamersky && !gamerskyLinks.empty()) {
+    ++collectionRevision;
+    if (mirrorTwinsEnabled()) {
         ensureTwinIndex();
         if (auto it = m_twinKeys.find(key); it != m_twinKeys.end()) {
             for (const auto& twin : it->second) setKeyCollected(twin, nowCollected);
@@ -983,6 +994,7 @@ bool MapDataStore::saveProgress(int tries) {
     std::lock_guard<std::mutex> lk(m_saveMtx);
     const bool saved = progress.save(progressPath, tries);
     if (progress.takeMerged()) {
+        ++collectionRevision;
         for (Dataset* ds : {&gamersky, &mapgenie}) ds->recountCollected(progress);
     }
     if (saved && m_saveFailures > 0) vh::log("Progress: saved again");
@@ -1002,6 +1014,7 @@ bool MapDataStore::restoreProgress(const ProgressCopy& from, const std::string& 
         return false;
     }
     for (Dataset* ds : {&gamersky, &mapgenie}) ds->recountCollected(progress);
+    ++collectionRevision;
     m_saveFailures = 0;
     m_progressUnsaved = false;
     vh::log("Progress: copy %s restored, %zu marker(s)", copy.stamp.c_str(), progress.collected.size());
@@ -1013,7 +1026,7 @@ int MapDataStore::resyncProgress(const std::vector<std::string>& untick, const s
     after.stamp = stamp;
     after.readable = true;
     after.collected = progress.collected;
-    const bool mirrorTwins = !foldGamersky && !gamerskyLinks.empty();
+    const bool mirrorTwins = mirrorTwinsEnabled();
     if (mirrorTwins) ensureTwinIndex();
     int removed = 0;
     for (const auto& key : untick) {
@@ -1089,6 +1102,7 @@ void MapDataStore::applyEdits(const MarkerEdits& edits) {
             gridOf[ref.source == MapSource::MapGenie ? 1 : 0] = true;
         }
     }
+    if (gridOf[0] || gridOf[1]) ++collectionRevision;
     if (gridOf[0]) gamersky.buildWorldGrid();
     if (gridOf[1]) mapgenie.buildWorldGrid();
 }
@@ -1097,7 +1111,10 @@ bool MapDataStore::applyEdit(const std::string& key, const MarkerEdit* edit) {
     const MarkerRef ref = refOf(key);
     if (!ref.valid()) return false;
     Dataset& ds = datasetFor(ref.source);
-    if (setEdit(ds.markers[static_cast<size_t>(ref.index)], edit)) ds.buildWorldGrid();
+    if (setEdit(ds.markers[static_cast<size_t>(ref.index)], edit)) {
+        ds.buildWorldGrid();
+        ++collectionRevision;
+    }
     return true;
 }
 
@@ -1178,6 +1195,7 @@ MapDataStore::RuntimeRefineResult MapDataStore::applyRuntimeRefinement(const std
     Calibration{}.worldToTile01(wx, wy, newTx, newTy);
     assignRefinedMarkerCoords(ds, ref.index, m, wx, wy, wz, newTx, newTy);
     ds.buildWorldGrid();
+    ++collectionRevision;
 
     res.updated = true;
     res.progressKey = m.progressKey;
@@ -1247,30 +1265,31 @@ std::string MapDataStore::nearestKeyAlong(const std::vector<std::string>& keys,
     return best;
 }
 
+void MapDataStore::worldBlips(MapSource activeSource, double wx, double wy, std::vector<NearbyMarker>& out,
+                              bool includeCollected) const {
+    selectBlips(activeSource, wx, wy, std::numeric_limits<double>::infinity(), out.max_size(), out, includeCollected);
+}
+
 void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double wy, double maxDist,
                                       size_t maxCount, std::vector<NearbyMarker>& out) const {
-    out.clear();
-    if (maxCount == 0) return;
-    std::vector<int> candidates;
-    for (const Dataset* ds : {&gamersky, &mapgenie}) {
-        if (!ds->loaded || (activeSource != MapSource::Both && activeSource != ds->source)) continue;
-        // World grid: only markers within the maxDist square can qualify.
-        ds->queryWorldRect(wx - maxDist, wy - maxDist, wx + maxDist, wy + maxDist, candidates);
-        for (int idx : candidates) {
-            const Marker& m = ds->markers[idx];
-            if (m.collectedCached || !shown(*ds, m)) continue;
-            double sx = 0.0, sy = 0.0;
-            shownPos(m, sx, sy);
-            const double dist = std::hypot(sx - wx, sy - wy);
-            if (dist > maxDist) continue;
-            const Category& cat = ds->categories[m.catIndex];
-            const CategoryGroup* group = cat.groupIndex >= 0 && cat.groupIndex < static_cast<int>(ds->groups.size())
-                ? &ds->groups[cat.groupIndex] : nullptr;
-            out.push_back({m.progressKey, sx, sy, dist, &cat, group, vague(m), wideToUtf8(m.displayTitle()),
-                           m.wz, m.hasWz, m.exact3d || m.runtimeRefined});
-        }
+    selectBlips(activeSource, wx, wy, maxDist, maxCount, out, false);
+}
+
+template <class Append>
+static void visitBlipCandidates(const Dataset& ds, double wx, double wy, double maxDist,
+                                std::vector<int>& candidates, const Append& append) {
+    if (maxDist == std::numeric_limits<double>::infinity()) {
+        // No spatial culling for the world map. Never convert infinite bounds to grid indices.
+        for (const Marker& m : ds.markers) append(m);
+    } else {
+        ds.queryWorldRect(wx - maxDist, wy - maxDist, wx + maxDist, wy + maxDist, candidates);
+        for (int idx : candidates) append(ds.markers[idx]);
     }
-    const auto nearer = [](const NearbyMarker& a, const NearbyMarker& b) {
+}
+
+static void keepNearestBlips(std::vector<MapDataStore::NearbyMarker>& out, size_t maxCount) {
+    const auto nearer = [](const MapDataStore::NearbyMarker& a, const MapDataStore::NearbyMarker& b) {
+        if (a.collected != b.collected) return !a.collected;
         return a.dist != b.dist ? a.dist < b.dist : a.progressKey < b.progressKey;
     };
     if (out.size() > maxCount) {
@@ -1278,6 +1297,30 @@ void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double 
         out.resize(maxCount);
     }
     std::sort(out.begin(), out.end(), nearer);
+}
+
+void MapDataStore::selectBlips(MapSource activeSource, double wx, double wy, double maxDist,
+                              size_t maxCount, std::vector<NearbyMarker>& out, bool includeCollected) const {
+    out.clear();
+    if (maxCount == 0) return;
+    std::vector<int> candidates;
+    for (const Dataset* ds : {&gamersky, &mapgenie}) {
+        if (!ds->loaded || (activeSource != MapSource::Both && activeSource != ds->source)) continue;
+        const auto append = [&](const Marker& m) {
+            if ((!includeCollected && m.collectedCached) || !shown(*ds, m)) return;
+            double sx = 0.0, sy = 0.0;
+            shownPos(m, sx, sy);
+            const double dist = std::hypot(sx - wx, sy - wy);
+            if (!std::isfinite(dist) || dist > maxDist) return;
+            const Category& cat = ds->categories[m.catIndex];
+            const CategoryGroup* group = cat.groupIndex >= 0 && cat.groupIndex < static_cast<int>(ds->groups.size())
+                ? &ds->groups[cat.groupIndex] : nullptr;
+            out.push_back({m.progressKey, sx, sy, dist, &cat, group, vague(m), wideToUtf8(m.displayTitle()),
+                           m.wz, m.hasWz, m.exact3d || m.runtimeRefined, m.collectedCached});
+        };
+        visitBlipCandidates(*ds, wx, wy, maxDist, candidates, append);
+    }
+    keepNearestBlips(out, maxCount);
 }
 
 MarkerRef MapDataStore::nearestUncollectedRef(MapSource activeSource, double wx, double wy, MapSource onlySource,
@@ -1326,7 +1369,7 @@ void MapDataStore::uncollectedRefs(MapSource activeSource, MapSource onlySource,
 int MapDataStore::markCollectedKeys(const std::vector<std::string>& keys, bool saveToDisk) {
     if (keys.empty()) return 0;
     ensureKeyIndex();
-    const bool mirrorTwins = !foldGamersky && !gamerskyLinks.empty();
+    const bool mirrorTwins = mirrorTwinsEnabled();
     if (mirrorTwins) ensureTwinIndex();
     int added = 0;
     int mirrored = 0;
@@ -1340,7 +1383,10 @@ int MapDataStore::markCollectedKeys(const std::vector<std::string>& keys, bool s
             }
         }
     }
-    if ((added > 0 || mirrored > 0) && saveToDisk) saveProgress();
+    if (added > 0 || mirrored > 0) {
+        ++collectionRevision;
+        if (saveToDisk) saveProgress();
+    }
     return added;
 }
 

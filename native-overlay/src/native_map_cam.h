@@ -328,6 +328,18 @@ private:
     int m_frameSamples = 0;
 };
 
+// Edges relative to the game's UI canvas. An empty box masks nothing.
+struct MapPanelRect {
+    float left = 0, top = 0, right = 0, bottom = 0;
+    bool operator==(const MapPanelRect&) const = default;
+};
+
+// These panels can move or disappear independently, even on a stationary map.
+struct MapPanels {
+    MapPanelRect floating{}, mission{}, action{}, categoryColumn{};
+    bool operator==(const MapPanels&) const = default;
+};
+
 class NativeMapCamReader {
 public:
     void init(void* gameBase, uint32_t gameVersion);
@@ -335,6 +347,10 @@ public:
 
     // Poll with tear-free read + latency-compensated interpolation
     bool pollSynced(double nowSec, int syncDelayMs, NativeMapSnapshot& out);
+
+    // The game's current UI is independent of camera sync delay.
+    bool filterMenuExpanded() const;
+    MapPanels panelBounds() const;
 
     double gameFrameSec() const { return m_syncBuf.estGameFrameSec(); }
     int gameFrameSamples() const { return m_syncBuf.frameSamples(); }

@@ -19,9 +19,7 @@ public:
     static constexpr double kMovingSec = 0.05;
 
     bool needed(double nowSec, const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
-        // While playing too only what changes is drawn: the minimap keeps the window shown (#10)
-        const bool live = st.menuOpen || st.padMenuOpen || (st.pinnedMarker.valid() && !markersHidden(st)) || st.toastTimer > 0.0 ||
-                          st.cfg.cursorProbe > 0;
+        const bool live = needsLiveRedraw(st);
         Picture now = live ? Picture{} : picture(st, tel, viewW, viewH);
         // The picture below lists everything the still map draws (pins, banner,
         // tracker, detail card): while it is unchanged the screen already shows
@@ -40,6 +38,13 @@ public:
     void reset() { m_valid = false; }
 
 private:
+    static bool needsLiveRedraw(const OverlayAppState& st) {
+        // While playing too only what changes is drawn: the minimap keeps the window shown (#10)
+        return st.menuOpen || st.padMenuOpen || (st.pinnedMarker.valid() && !markersHidden(st)) ||
+               st.toastTimer > 0.0 || st.cfg.cursorProbe > 0 ||
+               (st.liveWorld && st.mapPadHolding != 0);
+    }
+
     struct Picture {
         Mat4Col camera{};
         float zPlane = 0.0f, vpW = 0.0f, vpH = 0.0f;
@@ -63,6 +68,8 @@ private:
         MinimapSnapshot minimap;
         int minimapMode = 0, minimapSize = 0;
         bool mapActive = false, idleCam = false, paused = false, nearbyHud = false, minimapDraws = false;
+        bool liveMap = false, liveDrawDistricts = false;
+        size_t bannerPins = 0, hiddenByLimit = 0;
         int district = -1;
         bool districtNames = false;
         float gameShare = 0.0f;  // what the game says is done counts in the districts' progress
@@ -84,6 +91,8 @@ private:
                    minimap.sameView(o.minimap) && minimapMode == o.minimapMode && minimapSize == o.minimapSize &&
                    mapActive == o.mapActive && playerZ == o.playerZ && idleCam == o.idleCam && paused == o.paused &&
                    nearbyHud == o.nearbyHud && minimapDraws == o.minimapDraws && language == o.language &&
+                   liveMap == o.liveMap && liveDrawDistricts == o.liveDrawDistricts && bannerPins == o.bannerPins &&
+                   hiddenByLimit == o.hiddenByLimit &&
                    district == o.district && districtNames == o.districtNames && gameShare == o.gameShare;
         }
     };
@@ -102,9 +111,16 @@ private:
         return still == m_last;
     }
 
-    static Picture picture(const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
-        Picture p;
-        if (!markersHidden(st)) {
+    static void captureMapView(Picture& p, const OverlayAppState& st) {
+        // Native pins move and fade without a Direct2D present. Their hit
+        // list is projected independently, and only its count enters the banner.
+        p.liveMap = st.nativeOnly() && st.nativeMap.active;
+        p.liveDrawDistricts = p.liveMap && st.liveDrawDistricts;
+        if (st.cfg.showMapBanner) {
+            if (p.liveMap) p.bannerPins = st.visiblePins.size();
+            p.hiddenByLimit = st.hiddenByLimit;
+        }
+        if (!p.liveMap || p.liveDrawDistricts || st.pinnedMarker.valid() || st.hoveredMarker.valid()) {
             p.camera = st.nativeMap.fullComposite;
             p.zPlane = st.nativeMap.zPlane;
             p.vpW = st.nativeMap.vpW;
@@ -112,12 +128,17 @@ private:
             p.camCenterX = st.nativeMap.camCenterX;
             p.camCenterY = st.nativeMap.camCenterY;
             p.camZoom = st.nativeMap.camZoom;
-            p.inInterior = st.nativeMap.inInterior;
             p.hasFlatZ = st.nativeMap.hasFlatZ;
             p.flatZ = st.nativeMap.flatZ;
             p.heightGrid = st.nativeMap.heightGrid.get();
-            p.pinFade = st.pinFade;
         }
+        p.inInterior = st.nativeMap.inInterior;
+        p.pinFade = p.liveMap ? 1.0f : st.pinFade;
+    }
+
+    static Picture picture(const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
+        Picture p;
+        if (!markersHidden(st)) captureMapView(p, st);
         p.viewW = viewW;
         p.viewH = viewH;
         p.hovered = st.hoveredMarker;
