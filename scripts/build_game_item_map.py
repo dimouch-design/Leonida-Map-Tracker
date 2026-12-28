@@ -43,6 +43,7 @@ from game_item_rules import (  # noqa: E402
     reading_lines,
     safe_lines,
     standout_lines,
+    stranger_event_lines,
     wyman_lines,
 )
 
@@ -522,9 +523,13 @@ def main():
     wymans = wyman_lines(mapgenie, *wyman_info)
     gyms = gym_lines(mapgenie)
     extra_acts = extra_activity_lines(mapgenie)
-    lines += circuits + safes + atms + lab_lines(mapgenie) + standouts + wymans + gyms + extra_acts
+    labs = lab_lines(mapgenie)
+    strangers = stranger_event_lines(mapgenie)
+    lines += circuits + safes + atms + labs + standouts + wymans + gyms + extra_acts + strangers
     per_category["pool atm_tow"] = len(atms) - 1
     per_category["pool standout"] = len(standouts) - 1
+    per_category["Kitty Litter Labs (exact Discovery bit 7)"] = len(labs)
+    per_category["Strangers, missions & random events (b/M/F)"] = sum(1 for l in strangers if not l.startswith("+ "))
     per_category["race circuits"] = sum(1 for line in circuits if line.split()[1] == "v")
     per_category["safes, with their operation"] = len(safes)
     per_category["Wyman's Untowables (cars + shells)"] = sum(1 for line in wymans if line.split()[0] not in ("=", "@"))
@@ -550,10 +555,11 @@ def main():
         "# Kinds d/h/a: drone routes, race challenges, shooting range courses (1.12; d and a: owner and qualifier of the stat)",
         "# Kind v: race circuit and its number of races (stat uniqueraceswon), all won = its markers, a set (1.13)",
         "# Kind x: counter without places, towed ATMs (stat robbed), by position at each rise (1.13)",
-        "# Kind y: the same with the count of all optional tasks, for the labs (1.13)",
+        "# Kind b (labs): 20 exact Discovery syntheticslab* locations (replacing noisy global sidetaskscompleted counter)",
         "# Lines +: marker ticked with another one, the safes of an illegal operation (1.13)",
         "# Kind u: counter of standout vehicles (stats studied.vehicles less studied.<base models>), by position (1.39)",
         "# Kind c, street art, scans, hoops, tattoos and styles: marker by its place in the game (own research, scripts/data/collectable_markers.txt)",
+        "# Kinds b/M/F: Discovery bit-7 tasks & labs (b), stranger/side mission medals (M), and exhausted encounter families (F)",
     ]
     Path(args.out).write_text("\n".join(header + lines) + "\n", encoding="ascii")
     print("%d items written to %s" % (len(lines), args.out))

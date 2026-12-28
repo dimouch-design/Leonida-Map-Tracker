@@ -273,19 +273,21 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
     // Markers are stored without the calibration offsets; the minimap shows about 300 m around the player
     st.data.nearestUncollected(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy, OverlayAppState::kMinimapIconRange, 40, m_minimapNear);
     if (m_minimapNear.empty()) return;
-    const double wz = radar.projZ(tel.wz);
+    const double playerProjZ = radar.projZ(tel.wz);
     // From the radar's target to the frame: the HUD shows only part of the target, around the player's arrow
     const float viewX0 = st.cfg.minimapViewX0, viewY0 = st.cfg.minimapViewY0;
     const float viewW = std::max(0.05f, st.cfg.minimapViewX1 - viewX0), viewH = std::max(0.05f, st.cfg.minimapViewY1 - viewY0);
-    const auto toFrame = [&](double wx, double wy, float& fx, float& fy) {
-        return radar.projectToFrame(wx, wy, wz, st.cfg.minimapAnchorX, st.cfg.minimapAnchorY, viewW, viewH, viewX0, viewY0, fx, fy);
+    const auto toFrameAtZ = [&](double wx, double wy, double markerProjZ, float& outX, float& outY) {
+        return radar.projectToFrame(wx, wy, markerProjZ, st.cfg.minimapAnchorX, st.cfg.minimapAnchorY,
+                                    viewW, viewH, viewX0, viewY0, outX, outY, playerProjZ);
     };
     const float radius = frameH * 0.057f * st.cfg.minimapIconScale;  // follows the minimap's size, not the menu's
     // A search circle's radius on the minimap: from a point that far east of the player
     float circlePx = 0.0f;
     if (st.data.searchCircleM > 0) {
         float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
-        if (toFrame(tel.wx, tel.wy, ax, ay) && toFrame(tel.wx + st.data.searchCircleM, tel.wy, bx, by)) {
+        if (toFrameAtZ(tel.wx, tel.wy, playerProjZ, ax, ay) &&
+            toFrameAtZ(tel.wx + st.data.searchCircleM, tel.wy, playerProjZ, bx, by)) {
             circlePx = std::hypot((bx - ax) * frameW, (by - ay) * frameH);
         }
     }
@@ -293,8 +295,17 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
     dc->PushAxisAlignedClip(frame, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     // Farthest first: the nearest ones end up on top
     for (auto it = m_minimapNear.rbegin(); it != m_minimapNear.rend(); ++it) {
+        const double worldWx = it->wx + st.cfg.offsetWx;
+        const double worldWy = it->wy + st.cfg.offsetWy;
+        float markerWz = static_cast<float>(tel.wz);
+        if (const Marker* marker = st.data.getMarker(st.data.refOf(it->progressKey))) {
+            markerWz = st.resolveMarkerWorldZ(*marker, worldWx, worldWy, st.liveHeightGrid, markerWz);
+        } else if (!it->vague && it->hasWz && std::isfinite(it->wz)) {
+            markerWz = it->wz;
+        }
+        const double markerProjZ = radar.projZ(static_cast<double>(markerWz));
         float nx = 0.0f, ny = 0.0f;
-        if (!toFrame(it->wx + st.cfg.offsetWx + radar.shiftWx, it->wy + st.cfg.offsetWy + radar.shiftWy, nx, ny)) continue;
+        if (!toFrameAtZ(worldWx + radar.shiftWx, worldWy + radar.shiftWy, markerProjZ, nx, ny)) continue;
         if (nx < 0.0f || nx > 1.0f || ny < 0.0f || ny > 1.0f) continue;
         const MapSource src = it->category ? it->category->source : st.cfg.source;
         if (it->vague) {
@@ -309,7 +320,7 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
         // Research: the player where the fixed part of the target would put it (magenta), and the north
         // from the arrow (cyan line), to compare with the game's arrow and its N
         float px = 0.0f, py = 0.0f;
-        if (radar.projectWorldToNorm(tel.wx, tel.wy, wz, px, py)) {
+        if (radar.projectWorldToNorm(tel.wx, tel.wy, playerProjZ, px, py)) {
             px = (px - viewX0) / viewW;
             py = (py - viewY0) / viewH;
             m_brush->SetColor(raw(0xFF2BD6, 0.95f));
@@ -317,8 +328,8 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
                             m_brush.Get(), 2.0f);
         }
         float ax = 0.0f, ay = 0.0f, nx = 0.0f, ny = 0.0f;
-        if (radar.hasPlayer && toFrame(radar.playerWx, radar.playerWy, ax, ay) &&
-            toFrame(radar.playerWx, radar.playerWy + 400.0, nx, ny)) {
+        if (radar.hasPlayer && toFrameAtZ(radar.playerWx, radar.playerWy, playerProjZ, ax, ay) &&
+            toFrameAtZ(radar.playerWx, radar.playerWy + 400.0, playerProjZ, nx, ny)) {
             m_brush->SetColor(raw(0x38E8FF, 0.95f));
             dc->DrawLine(D2D1::Point2F(frame.left + ax * frameW, frame.top + ay * frameH),
                          D2D1::Point2F(frame.left + nx * frameW, frame.top + ny * frameH), m_brush.Get(), 1.5f);

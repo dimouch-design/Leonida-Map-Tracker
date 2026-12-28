@@ -561,10 +561,10 @@ void OverlayWindow::threadMain() {
     m_surveys.init(m_state, gameItems);
     std::vector<RuntimeRefineTarget> refineCatalog;
     if (hasGameItems) {
-        refineCatalog.reserve(1800);
+        refineCatalog.reserve(1900);
         for (const auto& item : gameItems.items()) {
             std::string key;
-            if ((item.kind == 'c' || item.kind == 'g' || item.kind == 'r' || item.kind == 't') &&
+            if ((item.kind == 'c' || item.kind == 'g' || item.kind == 'r' || item.kind == 't' || item.kind == 'b') &&
                 item.progressKey.rfind("mg:", 0) == 0) {
                 key = item.progressKey;
             } else if (item.kind == 'j' || item.kind == 'p' || item.kind == 'q') {
@@ -575,7 +575,8 @@ void OverlayWindow::threadMain() {
             if (key.empty()) continue;
             const Marker* m = m_state.data.getMarker(m_state.data.refOf(key));
             if (!m) continue;
-            refineCatalog.push_back({item.hash, item.kind, key, m->wx, m->wy, m->wz, m->hasWz});
+            const uint32_t qHash = (item.kind == 'b' && item.statOwner != 0) ? item.statOwner : item.hash;
+            refineCatalog.push_back({item.hash, item.kind, key, m->wx, m->wy, m->wz, m->hasWz, qHash});
         }
     }
     const auto buildRefineExcluded = [&]() {
@@ -609,7 +610,10 @@ void OverlayWindow::threadMain() {
     // Marker -> its game item, for the text of the game's card on the blip
     std::unordered_map<std::string, std::pair<char, uint32_t>> itemOfKey;
     for (const auto& item : gameItems.items()) {
-        if (item.kind == 'c' || item.kind == 'k' || item.kind == 'g') itemOfKey.emplace(item.progressKey, std::make_pair(item.kind, item.hash));
+        if (item.kind == 'c' || item.kind == 'k' || item.kind == 'g' ||
+            item.kind == 'b' || item.kind == 'M' || item.kind == 'F') {
+            itemOfKey.emplace(item.progressKey, std::make_pair(item.kind, item.hash));
+        }
     }
     // Research (cursor_probe=1): while the map is open, five times a second, the floats of the map
     // camera and map manager objects that changed, with the mouse position, to cursor_probe.txt
@@ -753,6 +757,7 @@ void OverlayWindow::threadMain() {
             }
         }
         m_mapCam.pollSynced(nowSec, m_state.syncDelayMs(), m_state.nativeMap);
+        m_state.liveHeightGrid = m_mapCam.heightGrid().get();
         if (m_bridge) {
             m_bridge->nativeMapOpen.store(m_state.nativeMap.active, std::memory_order_relaxed);
         }
@@ -804,7 +809,12 @@ void OverlayWindow::threadMain() {
                 // marker of their pool, learnt when it is close enough to be trusted
                 for (const auto& at : foundAt) {
                     const GameItem* item = gameItems.find(at.hash);
-                    const auto* pool = item ? gameItems.pool(item->progressKey) : nullptr;
+                    if (!item) continue;
+                    const std::vector<std::string> catPoolKeys =
+                        (item->kind == 'n') ? gameItems.categoryPoolKeys(item->progressKey) : std::vector<std::string>{};
+                    const auto* pool = (item->kind == 'n')
+                        ? (catPoolKeys.empty() ? nullptr : &catPoolKeys)
+                        : gameItems.pool(item->progressKey);
                     if (!pool) continue;
                     if (isCounterKind(item->kind) && !countsEachPlaceOnce(item->kind)) {
                         const CounterReach reach = counterReach(item->kind);

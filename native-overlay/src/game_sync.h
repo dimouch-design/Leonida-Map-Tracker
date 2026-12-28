@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include "family_cooldowns.h"
 
 namespace lmap {
 
@@ -41,13 +42,19 @@ struct GameItem {
     // 'o' opponent pool venue (bool stat 0x68EA5B9F.<venue>, owner story000; exact marker),
     // 'f' adventure mini-golf course (bool stat "coursecompleted", owner = item.hash; exact marker),
     // 'l' free gym without a membership document (bool stat "gymused".<gym>, owner story000; exact marker),
-    // 'e' arcade cabinet game (bool stat "started", owner = item.hash; progressKey holds the set name)
+    // 'e' arcade cabinet game (bool stat "started", owner = item.hash; progressKey holds the set name),
+    // 'b' discovery content location Done flag (MISC::_IS_STATE_FLAG_OF_CONTENT_LOCATION_SET(locHash, 7u); exact marker),
+    // 'M' stranger / side / optional mission medal (int stat "highestmedal", qual=0, owner=missionHash, min=1; exact marker),
+    // 'F' permanently exhausted street encounter / random event (Cooldowns.FamilyCooldowns expireTime == 0xFFFFFFFF; exact marker)
     char kind = 'c';
     std::string progressKey;
-    // Kinds 'd' and 'a' only: their statistic; hash is then the hash of "<owner>.<qualifier>".
+    // Kinds 'd' and 'a': their statistic owner/qualifier; kinds 'b', 'M', 'F': underlying location/mission/family hash
+    // when `hash` is a synthetic distinct key (defaults to `hash`).
     uint32_t statOwner = 0;
     uint32_t statQualifier = 0;
     uint32_t statMinimum = 1;  // kind 'v' only: races of the circuit
+    int16_t familyVariation = kFamilyCooldownAnyVariation;  // kind 'F': -1 = any variation, >= 0 = exact stage/loc index
+    uint8_t familyCategory = kFamilyCooldownAnyCategory;    // kind 'F': 0 = any category, 1 = StoryVariation, 2 = LocationIndex
 };
 
 // Kinds whose markers are ticked together once every member of the set is found.
@@ -75,6 +82,11 @@ public:
         auto it = m_pools.find(name);
         return it == m_pools.end() ? nullptr : &it->second;
     }
+    // Markers a category counter ('n', e.g. F00DFD81 -> "reading") can match: `pool(name)` plus any sub-pool
+    // `<name>_*` (such as `reading_conspiracy_prepper`) belonging to the same game collectable category.
+    std::vector<std::string> categoryPoolKeys(const std::string& name) const;
+    // Names of sub-pools `<name>_*` belonging to a category counter pool `name`.
+    std::vector<std::string> subPoolNames(const std::string& name) const;
     // Number of position items ('p', 'j', 'm', 'q') of a pool.
     size_t poolItemCount(const std::string& name) const {
         auto it = m_poolItems.find(name);
@@ -373,6 +385,7 @@ struct SyncSessionFlags {
     size_t statCursor = 0;
     size_t opCursor = 0;
     size_t kitCursor = 0;
+    size_t discCursor = 0;
     uint64_t scanResumeMs = 0;
     uint64_t statResumeMs = 0;
     uint64_t extraResumeMs = 0;
@@ -382,9 +395,11 @@ struct SyncSessionFlags {
 
     void reset(std::unordered_set<uint32_t>& told, std::vector<bool>& scanReported,
                std::vector<bool>& opReported, std::vector<bool>& opAnswered,
-               std::vector<bool>& kitReported) {
+               std::vector<bool>& kitReported,
+               std::vector<bool>* discReported = nullptr, std::vector<bool>* discAnswered = nullptr,
+               std::vector<bool>* famReported = nullptr, std::vector<bool>* famAnswered = nullptr) {
         scanBaselineDone = statBaselineDone = false;
-        scanCursor = statCursor = opCursor = kitCursor = 0;
+        scanCursor = statCursor = opCursor = kitCursor = discCursor = 0;
         scanResumeMs = statResumeMs = extraResumeMs = 0;
         extraSummaryLogged = false;
         extraLastTotal = 0;
@@ -394,6 +409,10 @@ struct SyncSessionFlags {
         std::fill(opReported.begin(), opReported.end(), false);
         std::fill(opAnswered.begin(), opAnswered.end(), false);
         std::fill(kitReported.begin(), kitReported.end(), false);
+        if (discReported) std::fill(discReported->begin(), discReported->end(), false);
+        if (discAnswered) std::fill(discAnswered->begin(), discAnswered->end(), false);
+        if (famReported) std::fill(famReported->begin(), famReported->end(), false);
+        if (famAnswered) std::fill(famAnswered->begin(), famAnswered->end(), false);
     }
 };
 

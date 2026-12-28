@@ -55,6 +55,49 @@ bool GameItemMap::load(const std::filesystem::path& path) {
         if (item.kind == 'v') {  // "<id> v <set> <races of the circuit>"
             if (!(in >> item.statMinimum) || item.statMinimum == 0) continue;
         }
+        if (item.kind == 'b' || item.kind == 'M') {  // "<id> <b|M> <key> [<locOrMissionHash>]"
+            item.statOwner = item.hash;
+            std::string targetHex;
+            if (in >> targetHex) {
+                char* tend = nullptr;
+                const unsigned long th = std::strtoul(targetHex.c_str(), &tend, 16);
+                if (tend == nullptr || *tend != '\0' || th == 0) continue;
+                item.statOwner = static_cast<uint32_t>(th);
+            }
+        }
+        if (item.kind == 'F') {  // "<familyHash> F <key> [<variationIndex> [<categoryFilter>]]"
+            item.statOwner = item.hash;
+            item.familyVariation = kFamilyCooldownAnyVariation;
+            item.familyCategory = kFamilyCooldownAnyCategory;
+            std::string tok1;
+            if (in >> tok1) {
+                char* end1 = nullptr;
+                const long v1 = std::strtol(tok1.c_str(), &end1, 10);
+                if (tok1 == "*") {
+                    item.familyVariation = kFamilyCooldownAnyVariation;
+                } else if (end1 != nullptr && *end1 == '\0' && v1 >= -1 && v1 <= 127) {
+                    item.familyVariation = static_cast<int16_t>(v1);
+                } else {
+                    continue;
+                }
+                std::string tok2;
+                if (in >> tok2) {
+                    char* end2 = nullptr;
+                    const long c2 = std::strtol(tok2.c_str(), &end2, 10);
+                    if (end2 == nullptr || *end2 != '\0' || c2 < 0 || c2 > 2) continue;
+                    item.familyCategory = static_cast<uint8_t>(c2);
+                }
+            }
+            if (item.familyVariation != kFamilyCooldownAnyVariation ||
+                item.familyCategory != kFamilyCooldownAnyCategory ||
+                m_byHash.find(item.hash) != m_byHash.end()) {
+                char syn[64];
+                std::snprintf(syn, sizeof(syn), "%08X:F:%d:%u:%s",
+                              item.statOwner, static_cast<int>(item.familyVariation),
+                              static_cast<unsigned>(item.familyCategory), item.progressKey.c_str());
+                item.hash = joaat(syn);
+            }
+        }
         if (m_byHash.emplace(item.hash, m_items.size()).second) {
             if (isSetKind(item.kind)) m_sets[item.progressKey].memberCount++;
             if (isPoolKind(item.kind)) m_poolItems[item.progressKey]++;
@@ -129,6 +172,12 @@ bool gameStatOf(const GameItem& item, GameStat& out) {
             stat.owner = item.hash;
             stat.qualifier = 0;
             stat.isBool = true;
+            break;
+        case 'M':  // stranger / side / optional mission medal (qual = 0, owner = missionHash, passed >= 1)
+            stat.base = joaat("highestmedal");
+            stat.owner = item.statOwner != 0 ? item.statOwner : item.hash;
+            stat.qualifier = 0;
+            stat.minimum = 1;
             break;
         default:
             return false;
@@ -289,13 +338,45 @@ bool LearnedItems::add(uint32_t hash, const std::string& key) {
     return true;
 }
 
+std::vector<std::string> GameItemMap::subPoolNames(const std::string& name) const {
+    std::vector<std::string> names;
+    if (name.empty()) return names;
+    const std::string prefix = name + "_";
+    for (const auto& [poolName, keys] : m_pools) {
+        if (poolName.size() > prefix.size() && poolName.rfind(prefix, 0) == 0 && !keys.empty()) {
+            names.push_back(poolName);
+        }
+    }
+    std::sort(names.begin(), names.end());
+    return names;
+}
+
+std::vector<std::string> GameItemMap::categoryPoolKeys(const std::string& name) const {
+    std::vector<std::string> merged;
+    std::unordered_set<std::string> seen;
+    auto appendPool = [&](const std::string& pName) {
+        const auto* keys = pool(pName);
+        if (!keys) return;
+        for (const auto& k : *keys) {
+            if (seen.insert(k).second) merged.push_back(k);
+        }
+    };
+    appendPool(name);
+    for (const auto& sub : subPoolNames(name)) appendPool(sub);
+    return merged;
+}
+
 void GameSyncResolver::completePool(const GameItemMap& map, const std::string& pool,
                                     std::vector<std::string>& outKeys) {
-    if (std::find(m_completedPools.begin(), m_completedPools.end(), pool) != m_completedPools.end()) return;
-    const auto* keys = map.pool(pool);
-    if (!keys) return;
-    m_completedPools.push_back(pool);
-    outKeys.insert(outKeys.end(), keys->begin(), keys->end());
+    auto completeOne = [&](const std::string& pName) {
+        if (std::find(m_completedPools.begin(), m_completedPools.end(), pName) != m_completedPools.end()) return;
+        const auto* keys = map.pool(pName);
+        if (!keys) return;
+        m_completedPools.push_back(pName);
+        outKeys.insert(outKeys.end(), keys->begin(), keys->end());
+    };
+    completeOne(pool);
+    for (const auto& sub : map.subPoolNames(pool)) completeOne(sub);
 }
 
 void GameSyncResolver::resolve(const GameItemMap& map, const std::vector<uint32_t>& foundHashes,
@@ -346,7 +427,13 @@ std::vector<std::string> resyncUnticks(const GameItemMap& map, const std::vector
                                        const std::vector<std::string>& keep) {
     const std::unordered_set<uint32_t> foundSet(found.begin(), found.end());
     const std::unordered_set<uint32_t> missing(notFound.begin(), notFound.end());
-    const std::unordered_set<std::string> kept(keep.begin(), keep.end());
+    std::unordered_set<std::string> kept(keep.begin(), keep.end());
+    {
+        GameSyncResolver confirmed;
+        std::vector<std::string> confirmedKeys;
+        confirmed.resolve(map, found, confirmedKeys, learned);
+        kept.insert(confirmedKeys.begin(), confirmedKeys.end());
+    }
     std::unordered_set<std::string> out;
     auto untick = [&](const std::string& key) {
         if (!key.empty() && kept.find(key) == kept.end()) out.insert(key);

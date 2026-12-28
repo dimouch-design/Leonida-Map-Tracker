@@ -155,6 +155,53 @@ class SaveSyncDataFixesTest(unittest.TestCase):
         self.assertEqual(sum(1 for v in self.items.values() if v[0] == "o"), 7)
         self.assertEqual(sum(1 for v in self.items.values() if v[0] == "e"), 2)
 
+    def test_strangers_random_events_and_exact_labs_synced(self):
+        """All 20 Kitty Litter Labs use exact 'b' Discovery locations (no noisy 'y lab' counter),
+        all 104 Stranger/Mission/Random-Event rules ('b', 'M', 'F') are valid, and 55 Tier-4 markers upgraded to exact3d."""
+        # Legacy noisy sidetaskscompleted lab counter and @ lab pool are gone
+        self.assertNotIn(joaat("sidetaskscompleted"), self.items)
+        self.assertNotIn("lab", self.pools)
+
+        # All 20 Kitty Litter Labs are exact 'b' Discovery content location entries
+        lab_keys = {k for k, m in self.markers.items() if self.categories[m["catId"]][1] == "Kitty Litter Lab"}
+        self.assertEqual(len(lab_keys), 20)
+        mapped_labs = {r[2] for r in self.rows if r[0] not in ("=", "@", "+") and r[1] == "b" and r[2] in lab_keys}
+        self.assertEqual(mapped_labs, lab_keys)
+
+        # Verify counts and target integrity of 'b', 'M', and 'F' rows
+        b_rows = [r for r in self.rows if r[0] not in ("=", "@", "+") and r[1] == "b"]
+        m_rows = [r for r in self.rows if r[0] not in ("=", "@", "+") and r[1] == "M"]
+        f_rows = [r for r in self.rows if r[0] not in ("=", "@", "+") and r[1] == "F"]
+        self.assertEqual(len(b_rows), 66)
+        self.assertEqual(len(m_rows), 6)
+        self.assertEqual(len(f_rows), 32)
+        for r in b_rows + m_rows + f_rows:
+            self.assertIn(r[2], self.markers, f"Unknown progress key in {r}")
+
+        # Verify 3 stage-indexed Dumpster Lawyer ('3A4319F1') rules carry category_filter=1 and variations 0, 1, 2
+        dumpster_rows = [r for r in f_rows if r[0] == "3A4319F1"]
+        self.assertEqual(
+            dumpster_rows,
+            [
+                ["3A4319F1", "F", "mg:920249", "0", "1"],
+                ["3A4319F1", "F", "mg:920250", "1", "1"],
+                ["3A4319F1", "F", "mg:918072", "2", "1"],
+            ],
+        )
+
+        # Verify non-'F' hashes have zero duplicates across the entire shipped table
+        non_f_hashes = [r[0] for r in self.rows if r[0] not in ("=", "@", "+") and r[1] != "F"]
+        self.assertEqual(len(non_f_hashes), len(set(non_f_hashes)))
+
+        # Verify 55 newly upgraded Stranger/Event/Vehicle markers have exact3d=True (total 4,352 MG / 3,993 GS)
+        exact_mg = sum(1 for m in self.mapgenie["markers"] if m.get("exact3d") is True)
+        self.assertEqual(exact_mg, 4352)
+        for sample_key in ("mg:1091187", "mg:920303", "mg:918755", "mg:918575", "mg:932980", "mg:932986", "mg:915669"):
+            self.assertTrue(self.markers[sample_key].get("exact3d"), f"{sample_key} expected exact3d=True")
+        gamersky = json.loads((ROOT / "assets/data/gamersky.json").read_text(encoding="utf-8"))
+        exact_gs = sum(1 for m in gamersky["markers"] if m.get("exact3d") is True)
+        self.assertEqual(exact_gs, 3993)
+
 
 if __name__ == "__main__":
     unittest.main()

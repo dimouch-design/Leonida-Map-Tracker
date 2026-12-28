@@ -7,10 +7,11 @@
 # Kinds d/h/a: drone routes, race challenges, shooting range courses (1.12; d and a: owner and qualifier of the stat)
 # Kind v: race circuit and its number of races (stat uniqueraceswon), all won = its markers, a set (1.13)
 # Kind x: counter without places, towed ATMs (stat robbed), by position at each rise (1.13)
-# Kind y: the same with the count of all optional tasks, for the labs (1.13)
+# Kind b (labs): 20 exact Discovery syntheticslab* locations (replacing noisy global sidetaskscompleted counter)
 # Lines +: marker ticked with another one, the safes of an illegal operation (1.13)
 # Kind u: counter of standout vehicles (stats studied.vehicles less studied.<base models>), by position (1.39)
 # Kind c, street art, scans, hoops, tattoos and styles: marker by its place in the game (own research, scripts/data/collectable_markers.txt)
+# Kinds b/M/F: Discovery bit-7 tasks & labs (b), stranger/side mission medals (M), and exhausted encounter families (F)
 00F01FA2 c mg:1098041
 02D39699 c mg:1098118
 0343C784 c mg:1091879
@@ -3152,27 +3153,26 @@ FEB8FF99 v gellhornracewaygroup 11
 @ atm_tow mg:1096624
 @ atm_tow mg:1096625
 @ atm_tow mg:1096626
-2494118A y lab
-@ lab mg:1097639
-@ lab mg:1097640
-@ lab mg:1097641
-@ lab mg:1097642
-@ lab mg:1097643
-@ lab mg:1097644
-@ lab mg:1097645
-@ lab mg:1097646
-@ lab mg:1097647
-@ lab mg:1097648
-@ lab mg:1097649
-@ lab mg:1097650
-@ lab mg:1097651
-@ lab mg:1097652
-@ lab mg:1097653
-@ lab mg:1097654
-@ lab mg:1097655
-@ lab mg:1097656
-@ lab mg:1097657
-@ lab mg:1097658
+0FF67528 b mg:1097639
+CD211559 b mg:1097640
+097C1C6B b mg:1097641
+091AE05F b mg:1097642
+C2343101 b mg:1097643
+40253DF7 b mg:1097644
+3AB5A176 b mg:1097645
+8565561C b mg:1097646
+56B7E1BA b mg:1097647
+0FEC2270 b mg:1097648
+480B310B b mg:1097649
+03254783 b mg:1097650
+7E622A74 b mg:1097651
+C8BA9F48 b mg:1097652
+E3A0DD4C b mg:1097653
+F71397DC b mg:1097654
+2E23D67A b mg:1097655
+9F66E473 b mg:1097656
+6FD436C1 b mg:1097657
+E6F825A6 b mg:1097658
 74B31BE3 u standout
 @ standout mg:1091155
 @ standout mg:1091182
@@ -3528,3 +3528,99 @@ C8A2CAC4 e arcade_survivor
 @ playlist_laperle mg:1091853
 364E85A0 n meteorite
 F00DFD81 n reading
+C655F1B7 b mg:1091172
+C7A4A8C4 b mg:1091173
+C834C95A b mg:1091183
+CC55096C b mg:1091184
+8729196D b mg:1091185
+05E84BF3 b mg:1091186
+B9C704B2 b mg:1091187
+61DD8CD9 b mg:1091163
+DA9123E7 b mg:1091164
+0D1F3BB2 b mg:1091165
+C313872D b mg:1091166
+57079DAE b mg:1091167
+1A82F38D b mg:1091168
+1E7CF2CD b mg:1091169
+07D1D866 b mg:1091170
+FFC7F852 b mg:1091171
+B6CEDDB4 b mg:915512
+50C7EFBC b mg:915668
+21069D86 b mg:915669
+6F54BF34 b mg:918380
+66E63152 b mg:918223
+71FC5129 b mg:918497
+E33D3464 b mg:917811
+D6FCDB62 b mg:920241
++ mg:920241 mg:917810
++ mg:920241 mg:917813
++ mg:920241 mg:917850
++ mg:920241 mg:918706
+1A132D06 b mg:915708
+D6B633AB b mg:918080
+8286BDE8 b mg:915718
+E77DD015 b mg:915712
+30D513E9 b mg:915713
+F51EF13E b mg:915714
+64957EEA b mg:915715
+55224CAE b mg:915716
+779DD79B b mg:918189
+B2A9A1A6 b mg:919133
+1B32E06F b mg:918190
++ mg:918190 mg:914940
++ mg:918190 mg:919607
+BB0FFB33 b mg:918230
+A21F22B2 b mg:918874
+3D8B5D44 b mg:918875
+64048FC1 b mg:918752
+72ACEA45 b mg:914941
+0EEFD7AB b mg:918759
+5E11FEED b mg:919513
+0A8DC277 b mg:918988
+5F2EF18A b mg:917867
+45376922 b mg:918038
+C9B60901 b mg:917793
+CC35FE30 M mg:919607
++ mg:919607 mg:914940
++ mg:919607 mg:918190
+CB69E1A3 M mg:918230
+EC68EDB2 M mg:918707
+028F9E1C M mg:918875
+45A85DEA M mg:918874
+D1D619DD M mg:918038
+3A4319F1 F mg:920249 0 1
+3A4319F1 F mg:920250 1 1
+3A4319F1 F mg:918072 2 1
++ mg:918072 mg:920251
+A84E304A F mg:918084
+28645789 F mg:918049
+D9D7F78E F mg:917985
+6AA9BFB8 F mg:915678
+4C3755AF F mg:915697
+A1D640DD F mg:918083
+D75EBAA9 F mg:917812
+BF544A02 F mg:918120
+0784D728 F mg:917982
+DF844FC3 F mg:917983
+8CB946AC F mg:917994 4 2
+FA5110C5 F mg:920303
+EA776004 F mg:918575
+B54EA18E F mg:932980
+AB4596F9 F mg:920234
+9CA8F4B6 F mg:920267
+FEBEBB22 F mg:918579
+E4122B41 F mg:918204
+7A8EE38D F mg:919490
+9E9E6F79 F mg:917993
+4B140B7A F mg:919478
+CFD74593 F mg:918766
+0B12A071 F mg:932981
+735A10C5 F mg:920304
+3C240691 F mg:919512
+985E94E6 F mg:918535
+20BFD20F F mg:919018
+CB3A3310 F mg:920283
++ mg:920283 mg:920280
++ mg:920283 mg:920281
++ mg:920283 mg:920282
+440D2DA0 F mg:919538

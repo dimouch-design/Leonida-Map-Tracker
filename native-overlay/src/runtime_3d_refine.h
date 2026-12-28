@@ -33,6 +33,9 @@ struct RuntimeRefineTarget {
     double wy = 0.0;
     float wz = 0.0f;
     bool hasWz = false;
+    uint32_t queryHash = 0;  // underlying native hash when `hash` is synthetic (0 -> use `hash`)
+
+    uint32_t nativeHash() const { return queryHash != 0 ? queryHash : hash; }
 };
 
 struct RuntimeRefinedCoord {
@@ -180,7 +183,7 @@ public:
             if (isCollectible && natives.hasGuidProp && dist <= kGuidProximityM) {
                 if (!st.guidChecked) {
                     st.guidChecked = true;
-                    st.hasGuid = natives.getGuid && natives.getGuid(t.hash, st.guid) && st.guid.valid();
+                    st.hasGuid = natives.getGuid && natives.getGuid(t.nativeHash(), st.guid) && st.guid.valid();
                 }
                 if (st.hasGuid) {
                     if (nowMs >= st.guidCooldownMs && natives.getPropPos) {
@@ -199,7 +202,7 @@ public:
             if (isCollectible && natives.hasSpawnModel) {
                 if (!st.modelChecked && dist <= kLocProximityM) {
                     st.modelChecked = true;
-                    st.spawnModel = natives.getSpawnModel ? natives.getSpawnModel(t.hash) : 0ull;
+                    st.spawnModel = natives.getSpawnModel ? natives.getSpawnModel(t.nativeHash()) : 0ull;
                 }
                 if (st.spawnModel != 0) {
                     if (dist <= kModelProximityM && modelProbes < kMaxModelProbesTick &&
@@ -222,14 +225,14 @@ public:
                 }
             }
 
-            // Channel 3: Live Discovery Location Entity Override ('g'/'r'/'t'/'j' + non-prop 'c', dist <= 100 m)
-            const bool canLoc = (t.kind == 'g' || t.kind == 'r' || t.kind == 't' || t.kind == 'j' ||
+            // Channel 3: Live Discovery Location Entity Override ('b'/'g'/'r'/'t'/'j' + non-prop 'c', dist <= 100 m)
+            const bool canLoc = (t.kind == 'b' || t.kind == 'g' || t.kind == 'r' || t.kind == 't' || t.kind == 'j' ||
                                  (isCollectible && (!natives.hasGuidProp || (st.guidChecked && !st.hasGuid)) &&
                                   (!natives.hasSpawnModel || (st.modelChecked && st.spawnModel == 0))));
             if (canLoc && natives.hasLocation && !st.locVisited && dist <= kLocProximityM && natives.getLocationPos) {
                 st.locVisited = true;
                 vh::Vector3 pos{};
-                if (natives.getLocationPos(t.hash, pos)) {
+                if (natives.getLocationPos(t.nativeHash(), pos)) {
                     applyVerdict(t, st, RefineChannel::Location, pos, outRefined);
                 }
             }

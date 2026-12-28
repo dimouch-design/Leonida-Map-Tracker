@@ -1229,7 +1229,8 @@ void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double 
             const Category& cat = ds->categories[m.catIndex];
             const CategoryGroup* group = cat.groupIndex >= 0 && cat.groupIndex < static_cast<int>(ds->groups.size())
                 ? &ds->groups[cat.groupIndex] : nullptr;
-            out.push_back({m.progressKey, sx, sy, dist, &cat, group, vague(m), wideToUtf8(m.displayTitle())});
+            out.push_back({m.progressKey, sx, sy, dist, &cat, group, vague(m), wideToUtf8(m.displayTitle()),
+                           m.wz, m.hasWz, m.exact3d || m.runtimeRefined});
         }
     }
     const auto nearer = [](const NearbyMarker& a, const NearbyMarker& b) {

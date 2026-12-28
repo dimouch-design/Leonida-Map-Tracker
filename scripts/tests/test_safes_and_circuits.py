@@ -67,9 +67,12 @@ class SafesAndCircuits(unittest.TestCase):
 
     def test_labs(self):
         lines = [line.split() for line in lab_lines(self.mapgenie)]
-        self.assertEqual([p for p in lines if p[0] != "@"], [["%08X" % joaat("sidetaskscompleted"), "y", "lab"]])
         labs = {key for key, m in self.marker.items() if self.category[m["catId"]] == "Kitty Litter Lab"}
-        self.assertEqual({p[2] for p in lines if p[0] == "@"}, labs)
+        self.assertEqual(len(labs), 20)
+        self.assertEqual(len(lines), 20)
+        self.assertTrue(all(len(p) == 3 and p[1] == "b" for p in lines))
+        self.assertEqual({p[2] for p in lines}, labs)
+        self.assertEqual(len({p[0] for p in lines}), 20)
 
     def test_probe_reads_atms_and_labs(self):
         text = (ROOT / "assets/data/stat_probe.txt").read_text(encoding="utf-8")

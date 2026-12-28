@@ -17,6 +17,7 @@ add_library(LeonidaNativeMap SHARED
     native-overlay/src/vicehook_dyn.cpp
     native-overlay/src/native_map_cam.cpp
     native-overlay/src/minimap_cam.cpp
+    native-overlay/src/family_cooldowns.cpp
     native-overlay/src/config.cpp
     native-overlay/src/map_data.cpp
     native-overlay/src/game_sync.cpp
@@ -68,6 +69,7 @@ add_executable(leonida_native_verify
     native-overlay/src/vicehook_dyn.cpp
     native-overlay/src/native_map_cam.cpp
     native-overlay/src/minimap_cam.cpp
+    native-overlay/src/family_cooldowns.cpp
     native-overlay/src/config.cpp
     native-overlay/src/map_data.cpp
     native-overlay/src/game_sync.cpp
@@ -110,6 +112,7 @@ if (WIN32)
             native-overlay/src/vicehook_dyn.cpp
             native-overlay/src/native_map_cam.cpp
             native-overlay/src/minimap_cam.cpp
+            native-overlay/src/family_cooldowns.cpp
             native-overlay/src/config.cpp
             native-overlay/src/map_data.cpp
             native-overlay/src/game_sync.cpp
@@ -132,5 +135,39 @@ if (WIN32)
         target_link_libraries(leonida_test_surveys PRIVATE
             user32 gdi32 d3d11 dxgi d2d1 dwrite windowscodecs winmm shell32 ole32 oleaut32 runtimeobject)
         add_test(NAME surveys COMMAND leonida_test_surveys)
+
+        add_executable(leonida_no_graphics_verify
+            native-overlay/tests/test_no_graphics.cpp
+            native-overlay/src/vicehook_dyn.cpp
+            native-overlay/src/native_map_cam.cpp
+            native-overlay/src/minimap_cam.cpp
+            native-overlay/src/family_cooldowns.cpp
+            native-overlay/src/config.cpp
+            native-overlay/src/map_data.cpp
+            native-overlay/src/game_sync.cpp
+            native-overlay/src/ui_strings.cpp
+            native-overlay/src/tile_manager.cpp
+            native-overlay/src/ui_renderer.cpp
+            native-overlay/src/input_controller.cpp
+            native-overlay/src/overlay_window.cpp
+            native-overlay/src/update_check.cpp
+            native-overlay/src/marker_edits.cpp
+            native-overlay/src/survey_index.cpp
+            native-overlay/src/photo_view.cpp
+            native-overlay/src/survey_store.cpp
+            native-overlay/src/survey_recorder.cpp
+            native-overlay/src/survey_desk.cpp
+            native-overlay/src/game_capture.cpp
+        )
+        target_compile_definitions(leonida_no_graphics_verify PRIVATE
+            UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+        target_compile_options(leonida_no_graphics_verify PRIVATE /utf-8 /W4 /wd4100 /wd4244 /wd4267 /wd4996 /EHsc)
+        target_link_libraries(leonida_no_graphics_verify PRIVATE delayimp
+            user32 gdi32 d3d11 dxgi d2d1 dwrite dcomp windowscodecs winmm winhttp shell32 ole32 oleaut32 runtimeobject)
+        target_link_options(leonida_no_graphics_verify PRIVATE /IGNORE:4199
+            /DELAYLOAD:api-ms-win-core-winrt-l1-1-0.dll /DELAYLOAD:api-ms-win-core-winrt-error-l1-1-0.dll
+            /DELAYLOAD:api-ms-win-core-winrt-error-l1-1-1.dll /DELAYLOAD:api-ms-win-core-winrt-string-l1-1-0.dll
+            /DELAYLOAD:OLEAUT32.dll)
+        add_test(NAME no_graphics COMMAND leonida_no_graphics_verify "${CMAKE_SOURCE_DIR}/assets")
     endif()
 endif()

@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <algorithm>
 #include <deque>
+#include <limits>
 #include "native_map_cam.h"
 
 namespace lmap {
@@ -51,11 +52,13 @@ struct MinimapSnapshot {
     // spanX x spanY of the radar's target filling the frame. Without the player: the part of the target
     // from x0, y0 (a fixed crop changes with the game's and VODKA's versions; the arrow does not move)
     bool projectToFrame(double wx, double wy, double wz, float anchorX, float anchorY, float spanX, float spanY,
-                        float x0, float y0, float& fx, float& fy) const {
+                        float x0, float y0, float& fx, float& fy,
+                        double playerProjZ = std::numeric_limits<double>::quiet_NaN()) const {
         float nx = 0.0f, ny = 0.0f;
         if (!projectWorldToNorm(wx, wy, wz, nx, ny)) return false;
         float px = 0.0f, py = 0.0f;
-        if (hasPlayer && projectWorldToNorm(playerWx, playerWy, wz, px, py)) {
+        const double pZ = std::isfinite(playerProjZ) ? playerProjZ : wz;
+        if (hasPlayer && projectWorldToNorm(playerWx, playerWy, pZ, px, py)) {
             fx = anchorX + (nx - px) / spanX;
             fy = anchorY + (ny - py) / spanY;
         } else {

@@ -38,6 +38,11 @@ inline constexpr bool kViseMayComeLater = false;
 inline constexpr bool kViseMayComeLater = true;
 #endif
 
+// Default parent style for VISE custom minimap/map icons: blip_style_pickup_object (0x7D199FA6).
+// Leaving parent_style = 0 causes VISE to default to BLIP_STYLE_SAFEHOUSE (0xFA79D23F), whose
+// blip_data.zmt record forces radar edge-clamping ("always"), pinning 100-300 m blips to the minimap rim.
+inline constexpr uint32_t kDefaultViseParentStyle = 0x7D199FA6u;
+
 class ViseMapIcons {
 public:
     static constexpr int kMaxNames = 40;      // of VISE's 64, for the other mods
@@ -80,13 +85,17 @@ public:
     const std::string& lastError() const { return m_lastError; }
 
     // The style hash that draws this icon, made when no name draws it yet. inUse(style) tells whether a blip may
-    // still show a style. 0: none (VISE absent, no name free, or VISE refused it), and the blip keeps the game's icon.
+    // still show a style. parentStyle defaults to blip_style_pickup_object (short-range, non-edge-clamped); 0 also
+    // normalizes to kDefaultViseParentStyle so minimap blips never inherit BLIP_STYLE_SAFEHOUSE edge-clamping.
     template <class InUse>
-    uint32_t styleFor(const std::string& name, const IconPixels& icon, InUse&& inUse) {
-        if (!ready() || name.empty() || icon.rgba.empty() || m_refused.contains(name)) return 0;
-        const auto home = m_homes.find(name);
+    uint32_t styleFor(const std::string& name, const IconPixels& icon, InUse&& inUse,
+                      uint32_t parentStyle = kDefaultViseParentStyle) {
+        const uint32_t parent = parentStyle != 0 ? parentStyle : kDefaultViseParentStyle;
+        const std::string key = homeKey(name, parent);
+        if (!ready() || name.empty() || icon.rgba.empty() || m_refused.contains(key)) return 0;
+        const auto home = m_homes.find(key);
         const int old = home != m_homes.end() ? home->second : -1;
-        if (old >= 0 && m_slots[old].icon == name) {
+        if (old >= 0 && m_slots[old].key == key) {
             m_slots[old].used = ++m_clock;
             return m_slots[old].style;
         }
@@ -97,7 +106,7 @@ public:
                 if (free(i) && (best < 0 || m_slots[i].used < m_slots[best].used)) best = i;
             return best;
         };
-        if (old >= 0 && free(old)) return put(old, name, icon) == VISE_OK ? m_slots[old].style : 0;
+        if (old >= 0 && free(old)) return put(old, key, icon, parent) == VISE_OK ? m_slots[old].style : 0;
         if (m_pictures >= kMaxPictures) {
             m_lastError = "all the pictures the mod may make are made";
             return 0;
@@ -105,23 +114,24 @@ public:
         if (namesUsed() < kMaxNames) {
             m_slots.emplace_back();
             const int fresh = namesUsed() - 1;
-            const vise_status_t made = put(fresh, name, icon);
+            const vise_status_t made = put(fresh, key, icon, parent);
             if (made == VISE_OK) return m_slots[fresh].style;
             m_slots.pop_back();
             // The other mods took VISE's last names: on with those the mod has
             if (made != VISE_ERR_OUT_OF_MEMORY || oldestFree() < 0) return 0;
-            m_refused.erase(name);
+            m_refused.erase(key);
         }
         const int slot = oldestFree();
         if (slot < 0) {
             m_lastError = "every name is on a blip";
             return 0;
         }
-        return put(slot, name, icon) == VISE_OK ? m_slots[slot].style : 0;
+        return put(slot, key, icon, parent) == VISE_OK ? m_slots[slot].style : 0;
     }
 
-    uint32_t styleFor(const std::string& name, const IconPixels& icon) {
-        return styleFor(name, icon, [](uint32_t) { return false; });
+    uint32_t styleFor(const std::string& name, const IconPixels& icon,
+                      uint32_t parentStyle = kDefaultViseParentStyle) {
+        return styleFor(name, icon, [](uint32_t) { return false; }, parentStyle);
     }
 
     // Gives VISE its holds back: the blips of these styles must be gone first.
@@ -136,21 +146,28 @@ public:
 
 private:
     struct Slot {
-        std::string icon;  // what it draws now, "" for nothing
+        std::string key;  // what it draws now (icon + parentStyle), "" for nothing
         uint32_t sprite = 0;
         uint32_t style = 0;
         uint64_t used = 0;
     };
 
+    static std::string homeKey(const std::string& icon, uint32_t parent) {
+        if (icon.empty() || parent == kDefaultViseParentStyle) return icon;
+        char hex[12];
+        std::snprintf(hex, sizeof(hex), "#%08X", parent);
+        return icon + hex;
+    }
+
     void empty(Slot& s) {
         if (s.style) m_api.map_style_remove(m_api.ctx, s.style);
         if (s.sprite) m_api.map_sprite_remove(m_api.ctx, s.sprite);
         s.style = s.sprite = 0;
-        s.icon.clear();
+        s.key.clear();
     }
 
-    // Makes this name draw this icon, instead of what it drew.
-    vise_status_t put(int index, const std::string& icon, const IconPixels& pixels) {
+    // Makes this name draw this icon with the requested non-clamping parent style, instead of what it drew.
+    vise_status_t put(int index, const std::string& key, const IconPixels& pixels, uint32_t parentStyle) {
         Slot& s = m_slots[index];
         empty(s);
         char name[32];
@@ -164,19 +181,20 @@ private:
         sprite.height = static_cast<uint32_t>(pixels.height);
         sprite.shape = VISE_GAMEUI_MAP_SPRITE_FRAME_NONE;  // the icon as it is: the themes draw their own frame
         const vise_status_t made = m_api.map_sprite_add(m_api.ctx, &sprite, &s.sprite);
-        if (made != VISE_OK || s.sprite == 0) return fail(s, icon, "map_sprite_add", made);
+        if (made != VISE_OK || s.sprite == 0) return fail(s, key, "map_sprite_add", made);
 
         vise_gameui_map_style_v1 style{};
         style.size = sizeof(style);
         style.name = name;
-        style.sprite = s.sprite;  // parent 0: the safehouse's style, so the map's filters show it with those
+        style.sprite = s.sprite;
+        style.parent_style = parentStyle;  // short-range pickup parent (never BLIP_STYLE_SAFEHOUSE edge-clamp)
         const vise_status_t styled = m_api.map_style_add(m_api.ctx, &style, &s.style);
-        if (styled != VISE_OK || s.style == 0) return fail(s, icon, "map_style_add", styled);
+        if (styled != VISE_OK || s.style == 0) return fail(s, key, "map_style_add", styled);
 
-        const auto [home, isNew] = m_homes.try_emplace(icon, index);
+        const auto [home, isNew] = m_homes.try_emplace(key, index);
         if (isNew || home->second != index) ++m_pictures;
         home->second = index;
-        s.icon = icon;
+        s.key = key;
         s.used = ++m_clock;
         return VISE_OK;
     }

@@ -257,12 +257,66 @@ def atm_lines(mapgenie):
         "@ atm_tow mg:%d" % m["id"] for m in mapgenie["markers"] if categories[m["catId"]] == "ATM (Towable)"]
 
 
+KITTY_LITTER_LAB_LOCATIONS = {
+    "East La Perle Trailer – Kitty Litter Labs Introduction": 0x0FF67528,  # syntheticslabeastlaperletrailer
+    "Crosstown Condo Lab": 0xCD211559,          # syntheticslabcrosstowncondo
+    "Rockridge Lockup Lab": 0x097C1C6B,         # syntheticslabrockridgelockup
+    "Rockridge Condo Lab": 0x091AE05F,          # syntheticslabrockridgecondo
+    "West La Perle Trailer Lab": 0xC2343101,    # syntheticslabwestlaperletrailer
+    "Balsero Trailer Lab": 0x40253DF7,          # syntheticslabbalserotrailer
+    "South Balsero Lockup Lab": 0x3AB5A176,     # syntheticslabsouthbalserolockup
+    "North Balsero Lockup Lab": 0x8565561C,     # syntheticslabnorthbalserolockup
+    "Decor District Lab": 0x56B7E1BA,           # syntheticslabdecordistrict
+    "Little Cuba Condo Lab": 0x0FEC2270,        # syntheticslablittlecubacondo
+    "Salton Condo Lab": 0x480B310B,             # syntheticslabsaltoncondo
+    "Salton Lockup Lab": 0x03254783,            # syntheticslabsaltonlockup
+    "Tequesta Condo Lab": 0x7E622A74,           # syntheticslabtequestacondo
+    "Vice City Lockup Lab": 0xC8BA9F48,         # syntheticslabvicecitylockup
+    "Vice-Dale Trailer Lab": 0xE3A0DD4C,        # syntheticslabvicedaletrailer
+    "Central Crosstown Lockup Lab": 0xF71397DC, # syntheticslabcentralcrosstownlockup
+    "Central Rockridge Lockup Lab": 0x2E23D67A, # syntheticslabcentralrockridgelockup
+    "East Rockridge Condo Lab": 0x9F66E473,     # syntheticslabeastrockridgecondo
+    "North Crosstown Condo Lab": 0x6FD436C1,    # syntheticslabnorthcrosstowncondo
+    "North Crosstown Lockup Lab": 0xE6F825A6,   # syntheticslabnorthcrosstownlockup
+}
+
+
 def lab_lines(mapgenie):
-    """Labs (kind y): finishing one raises the count of optional tasks, the only statistic seen to move in game;
-    the mod ticks the lab when the player is right there."""
+    """Kitty Litter Labs (kind b): each lab has an exact Discovery content location hash (syntheticslab*,
+    FlagState bit 7 = Done), ticked retroactively at load time without relying on sidetaskscompleted."""
     categories = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
-    return ["%08X y lab" % joaat("sidetaskscompleted")] + [
-        "@ lab mg:%d" % m["id"] for m in mapgenie["markers"] if categories[m["catId"]] == "Kitty Litter Lab"]
+    out = []
+    for m in mapgenie["markers"]:
+        if categories[m["catId"]] != "Kitty Litter Lab":
+            continue
+        loc_hash = KITTY_LITTER_LAB_LOCATIONS.get(m["title"])
+        if loc_hash is not None:
+            out.append("%08X b mg:%d" % (loc_hash, m["id"]))
+    return out
+
+
+def stranger_event_lines(mapgenie, table_path=None):
+    """Verified Strangers, Side/Optional Missions, Contact Deliveries, Missing Tourists, Protests, and Random Events:
+    - Kind b: Discovery FlagState bit 7 (MISC::_IS_STATE_FLAG_OF_CONTENT_LOCATION_SET(locHash, 7u))
+    - Kind M: Mission highestmedal >= 1 (qual=0, owner=missionHash)
+    - Kind F: Exhausted street encounter family (Cooldowns.FamilyCooldowns expireTime == 0xFFFFFFFF)"""
+    from pathlib import Path
+    path = Path(table_path) if table_path else Path(__file__).resolve().parent / "data" / "strangers_events.txt"
+    if not path.is_file():
+        return []
+    valid_keys = {"mg:%d" % m["id"] for m in mapgenie["markers"]}
+    out = []
+    for raw in path.read_text(encoding="ascii").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if parts[0] == "+" and len(parts) == 3:
+            if parts[1] in valid_keys and parts[2] in valid_keys:
+                out.append(line)
+        elif len(parts) >= 3 and parts[1] in ("b", "M", "F") and parts[2] in valid_keys:
+            out.append(line)
+    return out
 
 
 def standout_lines(mapgenie):

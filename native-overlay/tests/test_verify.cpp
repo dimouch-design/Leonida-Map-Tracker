@@ -49,6 +49,7 @@
 #include "../src/setup_guide.h"
 #include "../src/teleport_plan.h"
 #include "../src/runtime_3d_refine.h"
+#include "../src/family_cooldowns.h"
 #include "../src/update_check.h"
 #include "../src/ui_renderer.h"
 #include "../src/vicehook_dyn.h"
@@ -96,6 +97,7 @@ vise_status_t spriteAnswer = VISE_OK;
 vise_status_t styleAnswer = VISE_OK;
 std::string refuseName;  // out of names from this one on
 uint32_t next = 0x4D535052u;
+uint32_t lastParentStyle = 0xDEADBEEFu;
 vise_status_t VISE_CALL spriteAdd(void*, const vise_gameui_map_sprite_v1* s, uint32_t* out) {
     calls.push_back(std::string("sprite+ ") + s->name + " " + std::to_string(s->width) + "x" + std::to_string(s->height) +
                     (s->rgba ? " rgba" : " none") + " shape" + std::to_string(s->shape));
@@ -106,6 +108,7 @@ vise_status_t VISE_CALL spriteAdd(void*, const vise_gameui_map_sprite_v1* s, uin
 }
 vise_status_t VISE_CALL spriteRemove(void*, uint32_t h) { calls.push_back("sprite- " + std::to_string(h)); return VISE_OK; }
 vise_status_t VISE_CALL styleAdd(void*, const vise_gameui_map_style_v1* s, uint32_t* out) {
+    lastParentStyle = s->parent_style;
     calls.push_back(std::string("style+ ") + s->name + " sprite " + std::to_string(s->sprite));
     if (styleAnswer != VISE_OK) return styleAnswer;
     *out = 0x10000000u + next++;
@@ -281,8 +284,18 @@ int main(int argc, char** argv) {
         CHECK(icons.attachTo(fakevise::getApi) && icons.ready());
         const uint32_t s1 = icons.styleFor(a, cell);
         CHECK(s1 != 0 && icons.styleFor(a, cell) == s1 && icons.namesUsed() == 1);
+        // Never parent_style=0 (BLIP_STYLE_SAFEHOUSE edge-clamped): defaults to short-range blip_style_pickup_object
+        CHECK(fakevise::lastParentStyle == lmap::kDefaultViseParentStyle && fakevise::lastParentStyle != 0u);
         CHECK(fakevise::calls.size() == 2 && fakevise::calls[0] == "sprite+ leonida_icon_00 2x2 rgba shape0" &&
               fakevise::calls[1].rfind("style+ leonida_icon_00 sprite ", 0) == 0);
+        // Explicit custom parent style (e.g. blip_style_pickup_weapon 0x63351D54) gets its own non-clamped style slot
+        const uint32_t sWeapon = icons.styleFor(a, cell, 0x63351D54u);
+        CHECK(sWeapon != 0 && sWeapon != s1 && fakevise::lastParentStyle == 0x63351D54u && icons.namesUsed() == 2);
+        // Passing 0 still normalizes to kDefaultViseParentStyle and hits s1
+        CHECK(icons.styleFor(a, cell, 0u) == s1);
+        icons.releaseAll();
+        fakevise::calls.clear();
+        CHECK(icons.styleFor(a, cell) != 0);
         CHECK(icons.styleFor("", cell) == 0 && icons.styleFor("x", lmap::IconPixels{}) == 0);
         // The names are VISE's to share: no more than kMaxNames of them
         for (int i = 0; i < lmap::ViseMapIcons::kMaxNames + 5; ++i) icons.styleFor("n" + std::to_string(i), cell);
@@ -2531,7 +2544,8 @@ int main(int argc, char** argv) {
             CHECK(item.kind == 'c' || item.kind == 'g' || item.kind == 'k' || item.kind == 's' ||
                   item.kind == 'n' || item.kind == 't' || item.kind == 'r' || item.kind == 'd' ||
                   item.kind == 'h' || item.kind == 'v' || item.kind == 'o' || item.kind == 'f' ||
-                  item.kind == 'l' || item.kind == 'e' || lmap::isCounterKind(item.kind) || item.kind == 'a' ||
+                  item.kind == 'l' || item.kind == 'e' || item.kind == 'b' || item.kind == 'M' ||
+                  item.kind == 'F' || lmap::isCounterKind(item.kind) || item.kind == 'a' ||
                   lmap::isPoolKind(item.kind));
             if (lmap::isSetKind(item.kind)) {
                 CHECK(items.sets().count(item.progressKey) == 1);
@@ -2871,7 +2885,7 @@ int main(int argc, char** argv) {
                 CHECK(lmap::gameStatOf(*items.find(0xCBAC4A98u), stat) && stat.base == lmap::joaat("robbed") && stat.done(1));
                 for (const auto& item : items.items()) {
                     const bool read = lmap::gameStatOf(item, stat);
-                    CHECK(read == (std::string("tjmrqdhavxyuofle").find(item.kind) != std::string::npos));
+                    CHECK(read == (std::string("tjmrqdhavxyuofleM").find(item.kind) != std::string::npos));
                     if (item.kind == 'm') CHECK(stat.isBool && stat.base == 0xA74BEE3Du && stat.done(1) && !stat.done(0));
                 }
                 std::printf("[PASS] Activities: 42 drone routes, 13 race challenges, 12 shooting ranges\n");
@@ -2951,29 +2965,22 @@ int main(int argc, char** argv) {
                 CHECK(!rise.next(0) && rise.next(1) && !rise.next(12) && rise.next(13));
                 std::printf("[PASS] Towed ATMs: counter rises, nearest towable ATM of the path\n");
             }
-            // Labs (1.13, kind y): the game only counts the optional tasks as a whole, so a rise ticks a lab
-            // only when the player is right there. Position of the session of 15 December
+            // Labs (exact kind 'b' Discovery FlagState bit 7 locations, replacing legacy noisy 'y' sidetaskscompleted counter)
             {
-                const lmap::GameItem* lab = items.find(lmap::joaat("sidetaskscompleted"));
-                CHECK(lab != nullptr && lab->kind == 'y' && lmap::isCounterKind('y') && lmap::isCounterKind('x'));
-                const auto* pool = items.pool(lab->progressKey);
-                CHECK(pool != nullptr && pool->size() == 20);
-                lmap::GameStat stat;
-                CHECK(lmap::gameStatOf(*lab, stat) && stat.base == lmap::joaat("sidetaskscompleted") &&
-                      stat.qualifier == 0 && stat.owner == lmap::joaat("story000"));
+                CHECK(items.find(lmap::joaat("sidetaskscompleted")) == nullptr && items.pool("lab") == nullptr);
+                CHECK(lmap::isCounterKind('y') && lmap::isCounterKind('x'));
                 const lmap::CounterReach reach = lmap::counterReach('y');
-                CHECK(reach.seconds == 10 && reach.fromPath < 66.0 &&  // two labs are 66 m apart at least
-                       lmap::counterReach('x').seconds == 60);
-                CHECK(st.data.nearestKeyAlong(*pool, {{-615, 1061}, {-631, 1066}}, -631, 1066, reach.fromPlayer, reach.fromPath) == "mg:1097658");
-                // The lockup is larger than its marker: missed by 70 cm in game with a reach of 25 m
-                CHECK(st.data.nearestKeyAlong(*pool, {{-721, 943}}, -721, 943, reach.fromPlayer, reach.fromPath) == "mg:1097654");
-                // Another optional task ended a street away ticks nothing
-                CHECK(st.data.nearestKeyAlong(*pool, {{-657, 970}}, -657, 970, reach.fromPlayer, reach.fromPath).empty());
+                CHECK(reach.seconds == 10 && reach.fromPath < 66.0 && lmap::counterReach('x').seconds == 60);
+                // All 20 Kitty Litter Labs are mapped 1-to-1 via Discovery bit 7 ('b') for load-time retroactive sync
+                const lmap::GameItem* labNorth = items.find(0xE6F825A6u);   // syntheticslabnorthcrosstownlockup -> mg:1097658
+                const lmap::GameItem* labCentral = items.find(0xF71397DCu); // syntheticslabcentralcrosstownlockup -> mg:1097654
+                CHECK(labNorth != nullptr && labNorth->kind == 'b' && labNorth->progressKey == "mg:1097658");
+                CHECK(labCentral != nullptr && labCentral->kind == 'b' && labCentral->progressKey == "mg:1097654");
                 std::vector<std::string> placed;
                 lmap::GameSyncResolver labs;
-                labs.resolve(items, {lab->hash}, placed);
-                CHECK(placed.empty());
-                std::printf("[PASS] Labs: optional tasks counter, only right at a lab\n");
+                labs.resolve(items, {labNorth->hash, labCentral->hash}, placed);
+                CHECK(placed.size() == 2 && placed[0] == "mg:1097658" && placed[1] == "mg:1097654");
+                std::printf("[PASS] Labs: 20 exact Discovery bit-7 locations, ticked retroactively at load\n");
             }
             // Standout vehicles (1.39, kind u): the game's compendium counts every vehicle met and the base models among
             // them (stats studied.vehicles and studied.<2b12592f>, Save Garage); the rest are the standout vehicles.
@@ -6252,6 +6259,181 @@ int main(int argc, char** argv) {
         CHECK(within(x, 20.0f, 0.01f) && within(y, c.minimapRectY * 500.0f, 0.01f) && within(w, c.minimapRectW * 1000.0f, 0.01f));
     }
     std::printf("[PASS] Minimap: the mod's icons in its frame in mod mode only, never over the map, menu or black screen\n");
+
+    // Minimap 3D Z projection, pickRaisedSpot underground guard, F00DFD81 reading_conspiracy_prepper, and 'b'/'M'/'F' sync
+    {
+        // 1. MinimapSnapshot::projectToFrame projects marker at markerProjZ while keeping player arrow at playerProjZ
+        lmap::MinimapSnapshot r3d;
+        r3d.active = true;
+        r3d.vpW = 1000.0f;
+        r3d.vpH = 1000.0f;
+        r3d.zScale = 1.0f;
+        r3d.hasPlayer = true;
+        r3d.playerWx = 0.0;
+        r3d.playerWy = 0.0;
+        r3d.fullComposite.c[0][0] = 1.0f;
+        r3d.fullComposite.c[1][1] = -1.0f;
+        r3d.fullComposite.c[2][1] = -0.5f;  // tilted radar: higher Z moves up screen (smaller ny)
+        r3d.fullComposite.c[3][0] = 500.0f;
+        r3d.fullComposite.c[3][1] = 500.0f;
+        r3d.fullComposite.c[3][3] = 1.0f;
+        float fxLow = 0.0f, fyLow = 0.0f, fxHigh = 0.0f, fyHigh = 0.0f;
+        const double playerZ = r3d.projZ(5.0);
+        CHECK(r3d.projectToFrame(20.0, 20.0, r3d.projZ(5.0), 0.5f, 0.7f, 0.4f, 0.4f, 0.3f, 0.3f, fxLow, fyLow, playerZ));
+        CHECK(r3d.projectToFrame(20.0, 20.0, r3d.projZ(85.0), 0.5f, 0.7f, 0.4f, 0.4f, 0.3f, 0.3f, fxHigh, fyHigh, playerZ));
+        // Overpass marker (+80 m above player) must shift upward on tilted 3D radar instead of collapsing to player's Z
+        CHECK(std::fabs(fxHigh - fxLow) < 1e-5f && fyHigh < fyLow - 0.08f);
+
+        // 2. pickRaisedSpot tightened minDown=14.0f rejects -39 m underground false-ray (vise.log:416),
+        //    while allowing +40 m elevated blips and true underwater markers (baseZ < terrainZ)
+        lmap::NativeMapSnapshot mapTilt;
+        mapTilt.active = true;
+        mapTilt.vpW = 2560.0f;
+        mapTilt.vpH = 1440.0f;
+        mapTilt.zPlane = 0.22f;
+        mapTilt.fullComposite.c[0][0] = 1.0f;
+        mapTilt.fullComposite.c[1][1] = -1.0f;
+        mapTilt.fullComposite.c[2][1] = -8.69f;  // steep tilt where -39 m Z projects +339 DIP downward
+        mapTilt.fullComposite.c[3][0] = 1280.0f;
+        mapTilt.fullComposite.c[3][1] = 720.0f;
+        mapTilt.fullComposite.c[3][3] = 1.0f;
+        // Surface marker at (x=-17, y=237, baseZ=7.10 >= terrainZ=0.22): pin is at (1263, 421), selector at (1280, 760) (-39 m Z)
+        std::vector<std::pair<double, double>> surfSpots{{-17.0, 237.0}};
+        std::vector<float> surfZs{7.10f};
+        CHECK(lmap::pickRaisedSpot(mapTilt, 2560.0f, 1440.0f, 1280.0f, 760.0f, surfSpots, 14.0f, 320.0f, 18.0f, nullptr, &surfZs) == -1);
+        // Underwater marker (baseZ = -25.0 < terrainZ = 0.22) still expands downward allowance to 60 m
+        std::vector<float> seaZs{-25.0f};
+        float seaH = 0.0f;
+        // -35 m below baseZ (-60 m total -> sy = 720 - 237 - (-8.69)*(-60) = 483 + 521.4 = 1004.4)
+        CHECK(lmap::pickRaisedSpot(mapTilt, 2560.0f, 1440.0f, 1263.0f, 1004.4f, surfSpots, 14.0f, 320.0f, 18.0f, &seaH, &seaZs) == 0);
+        CHECK(seaH < -30.0f);
+
+        // 3. F00DFD81 (reading) categoryPoolKeys includes reading_conspiracy_prepper (fixes Foiled 2 mg:1091840 @ (-1502, 2989))
+        lmap::GameItemMap shippedItems;
+        CHECK(shippedItems.load(assetsDir / "data" / "game_items.txt"));
+        const auto readingMerged = shippedItems.categoryPoolKeys("reading");
+        CHECK(std::find(readingMerged.begin(), readingMerged.end(), "mg:1091840") != readingMerged.end());
+        CHECK(std::find(readingMerged.begin(), readingMerged.end(), "mg:1101565") != readingMerged.end());
+        lmap::MapDataStore checkStore;
+        checkStore.loadAll(assetsDir);
+        double foiledDist = 0.0;
+        const std::string foiledHit = checkStore.nearestUncollectedKey(readingMerged, -1502.0, 2989.0, 60.0, &foiledDist);
+        CHECK(foiledHit == "mg:1091840" && foiledDist < 5.0);
+        // Completing F00DFD81 ('n' reading) completes both reading and reading_conspiracy_prepper
+        lmap::GameSyncResolver catRes;
+        std::vector<std::string> catDoneKeys;
+        catRes.resolve(shippedItems, {0xF00DFD81u}, catDoneKeys);
+        CHECK(std::find(catDoneKeys.begin(), catDoneKeys.end(), "mg:1091840") != catDoneKeys.end());
+        CHECK(std::find(catDoneKeys.begin(), catDoneKeys.end(), "mg:1101565") != catDoneKeys.end());
+
+        // 4. Shipped 'b' (Discovery bit 7), 'M' (highestmedal qual=0, owner=hash, min=1), and 'F' (FamilyCooldowns) rules
+        size_t countB = 0, countM = 0, countF = 0, dumpsterRules = 0;
+        uint32_t dumpsterStage0SynHash = 0, dumpsterStage1SynHash = 0, dumpsterStage2SynHash = 0;
+        for (const auto& gi : shippedItems.items()) {
+            if (gi.kind == 'b') {
+                ++countB;
+                CHECK(gi.statOwner != 0);
+            } else if (gi.kind == 'M') {
+                ++countM;
+                lmap::GameStat ms;
+                CHECK(lmap::gameStatOf(gi, ms));
+                CHECK(ms.base == lmap::joaat("highestmedal") && ms.qualifier == 0u &&
+                      ms.owner == (gi.statOwner ? gi.statOwner : gi.hash) && ms.minimum == 1u && !ms.isBool);
+            } else if (gi.kind == 'F') {
+                ++countF;
+                if (gi.statOwner == 0x3A4319F1u) {
+                    ++dumpsterRules;
+                    CHECK(gi.familyCategory == 1u);
+                    if (gi.familyVariation == 0) dumpsterStage0SynHash = gi.hash;
+                    if (gi.familyVariation == 1) dumpsterStage1SynHash = gi.hash;
+                    if (gi.familyVariation == 2) dumpsterStage2SynHash = gi.hash;
+                }
+            }
+        }
+        CHECK(countB == 66 && countM == 6 && countF == 32 && dumpsterRules == 3);
+        CHECK(dumpsterStage0SynHash != 0 && dumpsterStage1SynHash != 0 && dumpsterStage2SynHash != 0);
+        CHECK(dumpsterStage0SynHash != dumpsterStage1SynHash && dumpsterStage1SynHash != dumpsterStage2SynHash);
+
+        // Multi-signal resyncUnticks safety: if 'M' (0xCC35FE30 -> mg:919607 + mg:918190) is found while 'b' (0x1B32E06F -> mg:918190) is notFound, mg:918190 stays kept!
+        const auto unticked = lmap::resyncUnticks(shippedItems, {0xCC35FE30u}, {0x1B32E06Fu}, nullptr, {});
+        CHECK(std::find(unticked.begin(), unticked.end(), "mg:918190") == unticked.end());
+
+        // Path-3 Runtime3dRefiner Location channel supports kind 'b' Discovery locations
+        {
+            lmap::Runtime3dNatives p3;
+            p3.hasLocation = true;
+            p3.getLocationPos = [](uint32_t h, vh::Vector3& out) {
+                if (h == 0x0FF67528u) { out = {104.25f, 203.50f, 18.75f, 0.0f}; return true; }
+                return false;
+            };
+            lmap::Runtime3dRefiner refB;
+            refB.setTargets({{0x0FF67528u, 'b', "mg:1097639", 100.0, 200.0, 15.0f, true, 0x0FF67528u}});
+            std::vector<lmap::RuntimeRefinedCoord> outB;
+            refB.tick(1000, 102.0, 201.0, 15.0, p3, {}, outB);
+            CHECK(outB.size() == 1 && outB[0].progressKey == "mg:1097639" &&
+                  outB[0].channel == lmap::RefineChannel::Location && std::fabs(outB[0].wx - 104.25) < 1e-4);
+        }
+
+        // 5. SEH-guarded readExhaustedFamilyCooldowns on pretend game memory image (RVA 0x07BD6130..0x07BD6138)
+        {
+            constexpr size_t kImgSize = 0x07CE0000;
+            auto* img = static_cast<uint8_t*>(VirtualAlloc(nullptr, kImgSize, MEM_RESERVE, PAGE_READWRITE));
+            auto* grpMem = static_cast<uint8_t*>(VirtualAlloc(nullptr, 0x1000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+            CHECK(img && grpMem);
+            CHECK(VirtualAlloc(img + 0x07BD6000, 0x1000, MEM_COMMIT, PAGE_READWRITE) != nullptr);
+
+            // Empty table first
+            uint32_t gCount = 0, eCount = 0;
+            uint64_t gPtr = 0;
+            std::memcpy(img + 0x07BD6130, &gCount, 4);
+            std::memcpy(img + 0x07BD6134, &eCount, 4);
+            std::memcpy(img + 0x07BD6138, &gPtr, 8);
+            std::vector<lmap::FamilyCooldownEntry> exhausted;
+            CHECK(lmap::readExhaustedFamilyCooldowns(img, lmap::kKnownGameBuild, exhausted) && exhausted.empty());
+            CHECK(!lmap::readExhaustedFamilyCooldowns(img, 999u, exhausted));  // wrong build gated off
+
+            // Populate 1 SwissTable group (stride 0x110) with:
+            // slot 0: occupied (ctrl=0x12), dumpsterped (0x3A4319F1), var=0, cat=1 (Story Stage 0), expire=0xFFFFFFFF
+            // slot 1: occupied (ctrl=0x34), dumpsterped (0x3A4319F1), var=2, cat=2 (Spawn Location #2!), expire=0xFFFFFFFF
+            // slot 2: occupied (ctrl=0x56), touristphoto (0xD9D7F78E), var=0, cat=0, expire=12345 (NOT permanent -> ignored)
+            // slot 3..15: empty (ctrl=0x80)
+            std::memset(grpMem, 0x80, 16);
+            grpMem[0] = 0x12;
+            grpMem[1] = 0x34;
+            grpMem[2] = 0x56;
+            auto writeSlot = [&](size_t slot, uint32_t fam, uint8_t cat, uint8_t var, uint32_t exp) {
+                const uint64_t key64 = (static_cast<uint64_t>(fam) << 16) | (static_cast<uint64_t>(cat) << 8) | var;
+                std::memcpy(grpMem + 0x10 + slot * 0x10, &key64, 8);
+                std::memcpy(grpMem + 0x10 + slot * 0x10 + 8, &exp, 4);
+            };
+            writeSlot(0, 0x3A4319F1u, 1u, 0u, 0xFFFFFFFFu);
+            writeSlot(1, 0x3A4319F1u, 2u, 2u, 0xFFFFFFFFu);
+            writeSlot(2, 0xD9D7F78Eu, 0u, 0u, 12345u);
+
+            gCount = 1; eCount = 3; gPtr = reinterpret_cast<uint64_t>(grpMem);
+            std::memcpy(img + 0x07BD6130, &gCount, 4);
+            std::memcpy(img + 0x07BD6134, &eCount, 4);
+            std::memcpy(img + 0x07BD6138, &gPtr, 8);
+
+            CHECK(lmap::readExhaustedFamilyCooldowns(img, lmap::kKnownGameBuild, exhausted));
+            CHECK(exhausted.size() == 2);
+            // Stage 0 (var=0, cat=1) matches!
+            CHECK(lmap::matchesFamilyCooldown(exhausted, 0x3A4319F1u, 0, 1u));
+            // Stage 2 (var=2, cat=1) MUST NOT false-match Spawn Location #2 (var=2, cat=2)!
+            CHECK(!lmap::matchesFamilyCooldown(exhausted, 0x3A4319F1u, 2, 1u));
+            // Temporary cooldown (expire=12345) was ignored!
+            CHECK(!lmap::matchesFamilyCooldown(exhausted, 0xD9D7F78Eu, lmap::kFamilyCooldownAnyVariation, 0u));
+
+            // Fault-safety check: unmapped group pointer fails cleanly via SEH without crashing
+            const uint64_t badPtr = reinterpret_cast<uint64_t>(img + 0x01000000);  // reserved, uncommitted page
+            std::memcpy(img + 0x07BD6138, &badPtr, 8);
+            CHECK(!lmap::readExhaustedFamilyCooldowns(img, lmap::kKnownGameBuild, exhausted));
+
+            VirtualFree(grpMem, 0, MEM_RELEASE);
+            VirtualFree(img, 0, MEM_RELEASE);
+        }
+        std::printf("[PASS] Minimap 3D Z, pickRaisedSpot guard, F00DFD81 reading sub-pool, and b/M/F Stranger sync verified\n");
+    }
 
     // Test optional nearby gameplay HUD
     st.nativeMap.active = false;

@@ -62,11 +62,14 @@ int pickRaisedSpot(const NativeMapSnapshot& map, float viewW, float viewH, float
     int best = -1;
     float bestH = std::numeric_limits<float>::max();
     for (size_t i = 0; i < spots.size(); ++i) {
-        const double refZ = (baseZs && i < baseZs->size() && std::isfinite((*baseZs)[i]))
+        const bool hasBaseZ = baseZs && i < baseZs->size() && std::isfinite((*baseZs)[i]);
+        const double refZ = hasBaseZ
             ? static_cast<double>((*baseZs)[i])
             : static_cast<double>(map.zPlane);
+        const float terrainZ = map.terrainOrPlaneZ(spots[i].first, spots[i].second);
+        const float spotDown = (hasBaseZ && (*baseZs)[i] < terrainZ - 0.5f) ? std::max(minDown, 60.0f) : minDown;
         float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
-        if (!map.projectWorldToNorm(spots[i].first, spots[i].second, refZ - minDown, ax, ay) ||
+        if (!map.projectWorldToNorm(spots[i].first, spots[i].second, refZ - spotDown, ax, ay) ||
             !map.projectWorldToNorm(spots[i].first, spots[i].second, refZ + maxUp, bx, by)) continue;
         map.normToDip(ax, ay, viewW, viewH, ax, ay);
         map.normToDip(bx, by, viewW, viewH, bx, by);
@@ -77,11 +80,11 @@ int pickRaisedSpot(const NativeMapSnapshot& map, float viewW, float viewH, float
         const float d2 = dx * dx + dy * dy;
         if (d2 > sideDip * sideDip) continue;
         // Of two in the same line, the one whose place is the nearest to the point
-        const float h = std::fabs(-minDown + u * (minDown + maxUp));
+        const float h = std::fabs(-spotDown + u * (spotDown + maxUp));
         if (h < bestH) {
             bestH = h;
             best = static_cast<int>(i);
-            if (heightOut) *heightOut = -minDown + u * (minDown + maxUp);
+            if (heightOut) *heightOut = -spotDown + u * (spotDown + maxUp);
         }
     }
     return best;
@@ -1345,7 +1348,7 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         if (!picked.valid()) {
             float height = 0.0f, gx2 = 0.0f, gy2 = 0.0f;
             const int spot = pickRaisedSpot(st.nativeMap, st.viewW, st.viewH, st.mouseX, st.mouseY, st.gameBlipSpots,
-                                            60.0f, 320.0f, 18.0f, &height, &st.gameBlipSpotZs);
+                                            14.0f, 320.0f, 18.0f, &height, &st.gameBlipSpotZs);
             const double spotZ = st.nativeMap.inInterior
                 ? static_cast<double>(st.nativeMap.zPlane)
                 : (st.nativeMap.hasFlatZ && std::isfinite(st.nativeMap.flatZ))
