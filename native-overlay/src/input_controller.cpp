@@ -58,13 +58,16 @@ MapPointer chooseMapPointer(bool& padSelector, bool windowsCursorMoved, bool gam
 
 int pickRaisedSpot(const NativeMapSnapshot& map, float viewW, float viewH, float sx, float sy,
                    const std::vector<std::pair<double, double>>& spots, float minDown, float maxUp, float sideDip,
-                   float* heightOut) {
+                   float* heightOut, const std::vector<float>* baseZs) {
     int best = -1;
     float bestH = std::numeric_limits<float>::max();
     for (size_t i = 0; i < spots.size(); ++i) {
+        const double refZ = (baseZs && i < baseZs->size() && std::isfinite((*baseZs)[i]))
+            ? static_cast<double>((*baseZs)[i])
+            : static_cast<double>(map.zPlane);
         float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
-        if (!map.projectWorldToNorm(spots[i].first, spots[i].second, static_cast<double>(map.zPlane) - minDown, ax, ay) ||
-            !map.projectWorldToNorm(spots[i].first, spots[i].second, static_cast<double>(map.zPlane) + maxUp, bx, by)) continue;
+        if (!map.projectWorldToNorm(spots[i].first, spots[i].second, refZ - minDown, ax, ay) ||
+            !map.projectWorldToNorm(spots[i].first, spots[i].second, refZ + maxUp, bx, by)) continue;
         map.normToDip(ax, ay, viewW, viewH, ax, ay);
         map.normToDip(bx, by, viewW, viewH, bx, by);
         const float vx = bx - ax, vy = by - ay;
@@ -1300,7 +1303,9 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
                                      std::fabs(st.nativeMap.cursorX - m_lastGameCursorX) + std::fabs(st.nativeMap.cursorY - m_lastGameCursorY) > 0.5f;
         MapPointer pointer = chooseMapPointer(m_padSelector, mouseMoved, steered, gameCursorMoved, mapPanned);
         if (pointer == MapPointer::PadSelector &&
-            !st.nativeMap.projectWorldToDip(st.nativeMap.targetX, st.nativeMap.targetY, st.viewW, st.viewH, sx, sy)) {
+            !st.nativeMap.projectWorldToDip(st.nativeMap.targetX, st.nativeMap.targetY,
+                                            st.nativeMap.terrainOrPlaneZ(st.nativeMap.targetX, st.nativeMap.targetY),
+                                            st.viewW, st.viewH, sx, sy)) {
             pointer = steered ? MapPointer::GameCursor : MapPointer::Windows;
         }
         if (haveMouse) m_lastMouseScreen = screen;
@@ -1340,9 +1345,12 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         if (!picked.valid()) {
             float height = 0.0f, gx2 = 0.0f, gy2 = 0.0f;
             const int spot = pickRaisedSpot(st.nativeMap, st.viewW, st.viewH, st.mouseX, st.mouseY, st.gameBlipSpots,
-                                            30.0f, 150.0f, 18.0f, &height);
+                                            30.0f, 150.0f, 18.0f, &height, &st.gameBlipSpotZs);
+            const double spotZ = (spot >= 0 && static_cast<size_t>(spot) < st.gameBlipSpotZs.size())
+                ? static_cast<double>(st.gameBlipSpotZs[static_cast<size_t>(spot)])
+                : static_cast<double>(st.nativeMap.zPlane);
             if (spot >= 0 && st.nativeMap.projectWorldToDip(st.gameBlipSpots[spot].first, st.gameBlipSpots[spot].second,
-                                                            st.viewW, st.viewH, gx2, gy2)) {
+                                                            spotZ, st.viewW, st.viewH, gx2, gy2)) {
                 picked = pickProjectedPinNear(st, gx2, gy2, 10.0f, st.hoveredMarker);
                 if (picked.valid() && !m_raisedLogged) {
                     m_raisedLogged = true;

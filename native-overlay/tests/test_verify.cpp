@@ -4684,9 +4684,192 @@ int main(int argc, char** argv) {
         CHECK(reader.pollSynced(10.01, 40, mapSnap) && mapSnap.cursorX == 900.0f);
         put(vp + 0x1ABF4, uint8_t{0});  // one missed look
         CHECK(reader.pollSynced(10.02, 40, mapSnap) && mapSnap.active && mapSnap.cursorX == 900.0f);
+
+        // 3D pause-map heightmap (mapCam + 0x280): sparse row spans (including negative modular dataOffset on row 0),
+        // bilinear sampling, interior flattening (mapCam + 0x3CC), flatZ override (mapCam + 0x48A), and header caching.
+        put(vp + 0x1ABF4, uint8_t{1});
+        uint8_t *hdr = heap + 0x3000, *rows = heap + 0x3100, *samples = heap + 0x3200;
+        // 4x3 grid, cell = 10x10 m, min = (100, 200), z in [-10 .. +245] (zRange = 255 -> 1.0 m per byte!)
+        put(hdr + 0x00, uint16_t{4});
+        put(hdr + 0x02, uint16_t{3});
+        put(hdr + 0x04, 100.0f);
+        put(hdr + 0x08, 200.0f);
+        put(hdr + 0x0C, -10.0f);
+        put(hdr + 0x20, rows);
+        put(hdr + 0x30, samples);
+        // Row 0: xStart=1, xCount=2, dataOffset=-1 -> samples[0..1] = {20, 40} (z = 10, 30); x=0,3 -> defaultByte=10 (z=0)
+        put(rows + 0x00, uint16_t{1}); put(rows + 0x02, uint16_t{2}); put(rows + 0x04, int32_t{-1});
+        // Row 1: xStart=1, xCount=2, dataOffset=+1 -> samples[2..3] = {60, 100} (z = 50, 90)
+        put(rows + 0x08, uint16_t{1}); put(rows + 0x0A, uint16_t{2}); put(rows + 0x0C, int32_t{1});
+        // Row 2: empty ocean row (xCount=0)
+        put(rows + 0x10, uint16_t{0}); put(rows + 0x12, uint16_t{0}); put(rows + 0x14, int32_t{0});
+        samples[0] = 20; samples[1] = 40; samples[2] = 60; samples[3] = 100;
+
+        uint8_t* sampler = cam + 0x280;
+        put(sampler + 0x00, hdr);
+        put(sampler + 0x08, 10.0f);
+        put(sampler + 0x0C, 10.0f);
+        put(sampler + 0x10, 0.1f);
+        put(sampler + 0x14, 0.1f);
+        put(sampler + 0x20, 255.0f);
+        put(sampler + 0x24, uint8_t{10});  // defaultByte=10 -> z = -10 + 255*(10/255) = 0.0f
+        put(sampler + 0x28, 0.0f);         // defaultZ = 0.0f
+        put(sampler + 0x2C, uint8_t{1});   // ready = 1
+        put(cam + 0x300, 120.0f);
+        put(cam + 0x304, 210.0f);
+        put(cam + 0x308, 42.5f);
+
+        lmap::NativeMapSnapshot hSnap;
+        CHECK(reader.poll(hSnap) && hSnap.active && hSnap.heightGrid && hSnap.heightGrid->valid);
+        const auto* firstGridPtr = hSnap.heightGrid.get();
+        // Exact cell center (x=1, y=0) is wx = 100 + (1 + 0.5)*10 = 115, wy = 200 + 0.5*10 = 205 -> z = 10.0
+        float hz = -999.0f;
+        CHECK(hSnap.sampleTerrainZ(115.0, 205.0, hz) && std::fabs(hz - 10.0f) < 1e-4f);
+        // Midpoint between (1,0)=10, (2,0)=30, (1,1)=50, (2,1)=90 at wx=120, wy=210 -> (10+30+50+90)/4 = 45.0
+        CHECK(hSnap.sampleTerrainZ(120.0, 210.0, hz) && std::fabs(hz - 45.0f) < 1e-4f);
+        // Sparse span outside [xStart, xStart+xCount) at x=0, y=0 (wx=105, wy=205) -> defaultByte -> z = 0.0
+        CHECK(hSnap.sampleTerrainZ(105.0, 205.0, hz) && std::fabs(hz - 0.0f) < 1e-4f);
+        // Out of grid bounds -> defaultZ = 0.0
+        CHECK(hSnap.sampleTerrainZ(-5000.0, 9000.0, hz) && std::fabs(hz - 0.0f) < 1e-4f);
+        // Cached pointer reused across polls while hdrPtr is unchanged
+        lmap::NativeMapSnapshot hSnap2;
+        CHECK(reader.poll(hSnap2) && hSnap2.heightGrid.get() == firstGridPtr);
+        // Interior pause map (mapCam + 0x3CC == 1) flattens to zPlane
+        put(cam + 0x3CC, uint8_t{1});
+        put(cam + 0x308, 17.5f);
+        CHECK(reader.poll(hSnap2) && hSnap2.inInterior && hSnap2.sampleTerrainZ(120.0, 210.0, hz) && std::fabs(hz - 17.5f) < 1e-4f);
+        put(cam + 0x3CC, uint8_t{0});
+        // Flat Z override (mapCam + 0x48A == 1 -> mapCam + 0x2A8)
+        put(cam + 0x48A, uint8_t{1});
+        put(cam + 0x2A8, 33.0f);
+        CHECK(reader.poll(hSnap2) && hSnap2.hasFlatZ && hSnap2.sampleTerrainZ(120.0, 210.0, hz) && std::fabs(hz - 33.0f) < 1e-4f);
+        put(cam + 0x48A, uint8_t{0});
+
         VirtualFree(heap, 0, MEM_RELEASE);
         VirtualFree(base, 0, MEM_RELEASE);
-        std::printf("[PASS] Map cursor of the game: read from its place, on a still map too\n");
+        std::printf("[PASS] Map cursor & 3D MapHeightGrid (mapCam+0x280): SEH capture, sparse spans, bilinear & interior rules\n");
+    }
+
+    // 3D marker elevation resolution, tilted projection vs flat zPlane, hit-testing, calibration & MinimapTarget Z/offset parity
+    {
+        // 1. Verify baked "wz" parsed across real MapGenie & Gamersky datasets
+        size_t mgWithWz = 0, gsWithWz = 0;
+        for (const auto& m : st.data.mapgenie.markers) if (m.hasWz && std::isfinite(m.wz)) ++mgWithWz;
+        for (const auto& m : st.data.gamersky.markers) if (m.hasWz && std::isfinite(m.wz)) ++gsWithWz;
+        CHECK(mgWithWz >= 4990 && gsWithWz >= 4640);
+
+        // 2. Verify resolveMarkerElevation priority rules
+        auto grid = std::make_shared<lmap::MapHeightGrid>();
+        grid->gridW = 2; grid->gridH = 2;
+        grid->minX = 0.0f; grid->minY = 0.0f; grid->minZ = 0.0f;
+        grid->cellW = 10.0f; grid->cellH = 10.0f;
+        grid->invCellW = 0.1f; grid->invCellH = 0.1f;
+        grid->zRange = 255.0f; grid->defaultByte = 12; grid->defaultZ = 12.0f;
+        grid->rows = {{0, 2, 0}, {0, 2, 2}};
+        grid->samples = {20, 20, 20, 20};  // uniform terrain gridZ = 20.0 m
+        grid->valid = true;
+
+        lmap::Marker mk{};
+        mk.wx = 10.0; mk.wy = 10.0;
+        mk.hasWz = true; mk.wz = 22.0f;  // street-level baked wz within 4 m of terrain -> gridZ (20.0) wins
+        bool known = false;
+        CHECK(std::fabs(lmap::resolveMarkerElevation(mk, false, 10.0, 10.0, grid.get(), false, false, 0.0f, 5.0f, &known) - 20.0f) < 1e-4f && known);
+        mk.wz = 55.0f;  // rooftop / Base Jump > gridZ + 4 m -> baked rooftop wz (55.0) wins
+        CHECK(std::fabs(lmap::resolveMarkerElevation(mk, false, 10.0, 10.0, grid.get(), false, false, 0.0f, 5.0f, &known) - 55.0f) < 1e-4f && known);
+        mk.moved = true; mk.oz = 31.5f;  // surveyed oz wins over both rooftop wz and gridZ
+        CHECK(std::fabs(lmap::resolveMarkerElevation(mk, false, 10.0, 10.0, grid.get(), false, false, 0.0f, 5.0f, &known) - 31.5f) < 1e-4f && known);
+        // Vague search circle: uses terrain gridZ at circle center without leaking exact oz or rooftop wz
+        CHECK(std::fabs(lmap::resolveMarkerElevation(mk, true, 10.0, 10.0, grid.get(), false, false, 0.0f, 5.0f, &known) - 20.0f) < 1e-4f && known);
+        // Interior pause map: flattens to zPlane fallback (7.0)
+        CHECK(std::fabs(lmap::resolveMarkerElevation(mk, false, 10.0, 10.0, grid.get(), true, false, 0.0f, 7.0f, &known) - 7.0f) < 1e-4f && known);
+        // Without live grid: falls back to oz / baked wz, then fallbackZ
+        mk.moved = false;
+        CHECK(std::fabs(lmap::resolveMarkerElevation(mk, false, 10.0, 10.0, nullptr, false, false, 0.0f, 7.0f, &known) - 55.0f) < 1e-4f && known);
+        mk.hasWz = false;
+        CHECK(std::fabs(lmap::resolveMarkerElevation(mk, false, 10.0, 10.0, nullptr, false, false, 0.0f, 7.0f, &known) - 7.0f) < 1e-4f && !known);
+
+        // 3. Tilted 3D pause-map projection & Direct2D render + mouse hover hit-testing parity
+        lmap::NativeMapSnapshot tilt{};
+        tilt.active = true;
+        tilt.vpW = 1920.0f;
+        tilt.vpH = 1080.0f;
+        tilt.zPlane = 10.0f;
+        tilt.fullComposite.c[0][0] = 1.0f;
+        tilt.fullComposite.c[3][0] = 960.0f;
+        tilt.fullComposite.c[1][1] = -1.0f;
+        tilt.fullComposite.c[2][1] = -0.5f;  // +2 m elevation shifts pin 1 px UP screen
+        tilt.fullComposite.c[3][1] = 540.0f;
+        tilt.fullComposite.c[3][3] = 1.0f;
+
+        float flatSx = 0.0f, flatSy = 0.0f, elevSx = 0.0f, elevSy = 0.0f;
+        CHECK(tilt.projectWorldToDip(100.0, 0.0, 1920.0f, 1080.0f, flatSx, flatSy));
+        CHECK(tilt.projectWorldToDip(100.0, 0.0, 90.0, 1920.0f, 1080.0f, elevSx, elevSy));
+        CHECK(std::fabs(flatSx - 1060.0f) < 1e-4f && std::fabs(flatSy - 535.0f) < 1e-4f);
+        CHECK(std::fabs(elevSx - 1060.0f) < 1e-4f && std::fabs(elevSy - 495.0f) < 1e-4f);  // 40 DIP higher than flat zPlane!
+
+        // Render an elevated marker on the tilted map and confirm visiblePins & hover picking land at (elevSx, elevSy)
+        lmap::OverlayAppState tiltSt;
+        tiltSt.cfg.source = lmap::MapSource::MapGenie;
+        tiltSt.cfg.overlayEnabled = true;
+        tiltSt.nativeMap = tilt;
+        auto& ds = tiltSt.data.mapgenie;
+        ds.loaded = true;
+        ds.source = lmap::MapSource::MapGenie;
+        lmap::CategoryGroup grp{}; grp.id = 1; grp.name = "G"; grp.wname = L"G"; grp.categoryIndices = {0};
+        lmap::Category cat{}; cat.id = 1; cat.name = "C"; cat.wname = L"C"; cat.enabled = true; cat.totalCount = 1;
+        ds.groups = {grp};
+        ds.categories = {cat};
+        ds.catIdToIndex[1] = 0;
+        lmap::Marker pin{};
+        pin.id = 42; pin.source = lmap::MapSource::MapGenie; pin.catId = 1; pin.catIndex = 0;
+        pin.progressKey = "mg:42"; pin.title = "Roof Pin"; pin.wtitle = L"Roof Pin";
+        pin.tx = 0.5; pin.ty = 0.5; pin.wx = 100.0; pin.wy = 0.0; pin.ox = 100.0; pin.oy = 0.0;
+        pin.wz = 90.0f; pin.hasWz = true;
+        ds.markers = {pin};
+        ds.buildWorldGrid();
+
+        ui.render(d2dCtx.Get(), tiltSt, icons, tel, 1920.0f, 1080.0f);
+        CHECK(tiltSt.visiblePins.size() == 1);
+        CHECK(std::fabs(tiltSt.visiblePins[0].sx - 1060.0f) < 1e-3f && std::fabs(tiltSt.visiblePins[0].sy - 495.0f) < 1e-3f);
+
+        lmap::InputController tiltInput;
+        tiltInput.onMouseMove(tiltSt, 1060.0f, 535.0f);  // old flat-zPlane spot (40 DIP below true 3D spot): NOT hovered!
+        CHECK(!tiltSt.hoveredMarker.valid());
+        tiltInput.onMouseMove(tiltSt, 1060.0f, 495.0f);  // true 3D projected spot: hovered!
+        CHECK(tiltSt.hoveredMarker == (lmap::MarkerRef{lmap::MapSource::MapGenie, 0}));
+
+        // 4. underGameBlip + offsetWx/offsetWy + pickRaisedSpot(baseZs) + MinimapTarget wz parity
+        tiltSt.cfg.offsetWx = 25.0;
+        tiltSt.cfg.offsetWy = -15.0;
+        tiltSt.gameBlipsLive = true;
+        tiltSt.gameBlipSpots = {{125.0, -15.0}};
+        tiltSt.gameBlipSpotZs = {90.0f};
+        CHECK(tiltSt.underGameBlip(ds.markers[0]));
+        float raisedH = 0.0f;
+        // Blip lifted 40 m above its baseZ=90 (total Z=130 -> sy = 540 - (-15) - 0.5*130 = 490; sx = 960 + 125 = 1085)
+        CHECK(lmap::pickRaisedSpot(tilt, 1920.0f, 1080.0f, 1085.0f, 490.0f,
+                                   tiltSt.gameBlipSpots, 30.0f, 150.0f, 18.0f, &raisedH, &tiltSt.gameBlipSpotZs) == 0);
+        CHECK(std::fabs(raisedH - 40.0f) < 1.0f);
+
+        lmap::SharedBridge::MinimapTarget mt;
+        mt.wx = 125.0; mt.wy = -15.0;
+        mt.wz = tiltSt.resolveMarkerWorldZ(ds.markers[0], mt.wx, mt.wy, nullptr, 0.0f, &mt.hasWz);
+        CHECK(mt.hasWz && std::fabs(mt.wz - 90.0f) < 1e-4f);
+
+        // 5. Runtime Config::cal recomputation (applyCalibration) & MFG AutoSyncDelay
+        lmap::Calibration customCal{};
+        CHECK(customCal.isDefault());
+        tiltSt.data.applyCalibration(customCal);
+        CHECK(std::fabs(ds.markers[0].wx - 100.0) < 1e-6);  // default cal leaves pre-baked wx untouched
+        customCal.bx += 0.0030496009474;  // shifts tile->world X by -100 m
+        CHECK(!customCal.isDefault());
+        double expectWx = 0.0, expectWy = 0.0;
+        customCal.tile01ToWorld(0.5, 0.5, expectWx, expectWy);
+        tiltSt.data.applyCalibration(customCal);
+        CHECK(std::fabs(ds.markers[0].wx - expectWx) < 1e-4 && std::fabs(ds.markers[0].wy - expectWy) < 1e-4);
+
+        CHECK(lmap::AutoSyncDelay::target(0.025, true, true) > lmap::AutoSyncDelay::target(0.025, true, false));
+        std::printf("[PASS] 3D marker elevation: baked wz, priority rules, tilted D2D projection/hit-test, blip Z/offset & calibration\n");
     }
 
     {

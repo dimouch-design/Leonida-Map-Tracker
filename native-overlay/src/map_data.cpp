@@ -171,6 +171,10 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
             m.ty = jm.getNumber("ty");
             m.wx = jm.getNumber("wx");
             m.wy = jm.getNumber("wy");
+            if (const Json* jwz = jm.get("wz"); jwz && jwz->isNumber() && std::isfinite(jwz->num)) {
+                m.wz = static_cast<float>(jwz->num);
+                m.hasWz = true;
+            }
             m.ox = m.wx;
             m.oy = m.wy;
 
@@ -405,6 +409,42 @@ bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
     presetsPath = baseDir / "presets.txt";
     if (loadPresets(presetsPath)) vh::log("Filter presets: %zu read from presets.txt", presets.size());
     return ok1 || ok2;
+}
+
+void MapDataStore::applyCalibration(const Calibration& cal) {
+    if (cal.isDefault()) return;
+    for (Dataset* ds : {&gamersky, &mapgenie}) {
+        if (!ds->loaded) continue;
+        for (auto& r : ds->regions) {
+            cal.tile01ToWorld(r.tx, r.ty, r.wx, r.wy);
+        }
+        for (auto& m : ds->markers) {
+            cal.tile01ToWorld(m.tx, m.ty, m.ox, m.oy);
+            if (!m.moved) {
+                m.wx = m.ox;
+                m.wy = m.oy;
+            }
+        }
+        ds->buildWorldGrid();
+    }
+    for (auto& d : districts) {
+        if (d.markers.empty()) continue;
+        std::vector<double> xs, ys;
+        xs.reserve(d.markers.size());
+        ys.reserve(d.markers.size());
+        for (int i : d.markers) {
+            if (i >= 0 && i < static_cast<int>(mapgenie.markers.size())) {
+                xs.push_back(mapgenie.markers[static_cast<size_t>(i)].wx);
+                ys.push_back(mapgenie.markers[static_cast<size_t>(i)].wy);
+            }
+        }
+        if (xs.empty()) continue;
+        const auto mid = static_cast<std::ptrdiff_t>(xs.size() / 2);
+        std::nth_element(xs.begin(), xs.begin() + mid, xs.end());
+        std::nth_element(ys.begin(), ys.begin() + mid, ys.end());
+        d.wx = xs[static_cast<size_t>(mid)];
+        d.wy = ys[static_cast<size_t>(mid)];
+    }
 }
 
 bool MapDataStore::loadDistricts(const std::filesystem::path& path) {

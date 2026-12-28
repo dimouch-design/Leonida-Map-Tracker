@@ -544,6 +544,7 @@ void OverlayWindow::threadMain() {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
     m_state.data.loadAll(m_state.baseDir);
+    m_state.data.applyCalibration(m_state.cfg.cal);
     m_state.data.applyMarkerLanguage(m_state.baseDir / "data", m_state.cfg.uiLanguage);
     foldGamersky(m_state.data, m_state.cfg, m_state.iniPath, ProgressStore::now());
     if (const int mirrored = m_state.data.syncGamerskyTwins(); mirrored > 0) {
@@ -661,6 +662,7 @@ void OverlayWindow::threadMain() {
     bool wasOverlayOpen = false;
     AutoSyncDelay autoSync;
     bool frameGen = false;
+    bool multiFrameGen = false;
 #ifdef LMAP_RESEARCH
     double radarProbeSec = 0.0;
 #endif
@@ -705,13 +707,15 @@ void OverlayWindow::threadMain() {
         // Read the live native world map camera with tear-free check + latency compensation
         if (m_state.cfg.autoSync) {
             if (nowSec >= frameGenCheckSec) {
-                frameGen = frameGenLoaded();
+                multiFrameGen = multiFrameGenLoaded();
+                frameGen = multiFrameGen || frameGenLoaded();
                 frameGenCheckSec = nowSec + 2.0;
             }
-            if (autoSync.update(nowSec, m_mapCam.gameFrameSec(), m_mapCam.gameFrameSamples(), frameGen)) {
+            if (autoSync.update(nowSec, m_mapCam.gameFrameSec(), m_mapCam.gameFrameSamples(), frameGen, multiFrameGen)) {
                 m_state.autoSyncDelayMs = autoSync.valueMs();
                 vh::log("Auto sync delay: %d ms (game frame %.1f ms, frame generation library %s)",
-                        autoSync.valueMs(), m_mapCam.gameFrameSec() * 1000.0, frameGen ? "loaded" : "not loaded");
+                        autoSync.valueMs(), m_mapCam.gameFrameSec() * 1000.0,
+                        multiFrameGen ? "loaded (MFG)" : (frameGen ? "loaded" : "not loaded"));
             }
         }
         m_mapCam.pollSynced(nowSec, m_state.syncDelayMs(), m_state.nativeMap);
@@ -1069,7 +1073,9 @@ void OverlayWindow::threadMain() {
             const bool wanted = (m_state.cfg.minimapMode == MinimapMode::Game || m_state.cfg.cursorProbe >= 3) &&
                                 m_state.cfg.minimapBlips > 0 && tel.valid;
             if (wanted) {
-                m_state.data.nearestUncollected(m_state.cfg.source, tel.wx, tel.wy,
+                m_state.data.nearestUncollected(m_state.cfg.source,
+                                                tel.wx - m_state.cfg.offsetWx,
+                                                tel.wy - m_state.cfg.offsetWy,
                                                 static_cast<double>(m_state.cfg.minimapBlipRange),
                                                 static_cast<size_t>(m_state.cfg.minimapBlips), minimapNear);
                 std::vector<SharedBridge::MinimapTarget> targets;
@@ -1086,6 +1092,7 @@ void OverlayWindow::threadMain() {
                     vh::log("Minimap blips: the mod's icons through VISE, atlas %s %s (%dx%d)", atlasName.c_str(),
                             viseAtlasRead ? "read" : "NOT read", viseAtlasW, viseAtlasH);
                 }
+                const MapHeightGrid* liveGrid = m_mapCam.heightGrid().get();
                 for (const auto& n : minimapNear) {
                     const MinimapIconRule* rule = iconRules.match(n.category ? n.category->name : std::string(),
                                                                   n.group ? n.group->name : std::string());
@@ -1106,8 +1113,16 @@ void OverlayWindow::threadMain() {
                             t.id = std::hash<std::string>{}(n.progressKey + "|" + name);  // another theme: other blips
                         }
                     }
-                    t.wx = n.wx;
-                    t.wy = n.wy;
+                    t.wx = n.wx + m_state.cfg.offsetWx;
+                    t.wy = n.wy + m_state.cfg.offsetWy;
+                    if (const Marker* marker = m_state.data.getMarker(m_state.data.refOf(n.progressKey))) {
+                        t.wz = m_state.resolveMarkerWorldZ(*marker, t.wx, t.wy, liveGrid, 0.0f, &t.hasWz);
+                    }
+                    if (m_state.cfg.offsetWx != 0.0 || m_state.cfg.offsetWy != 0.0) {
+                        char offBuf[64];
+                        std::snprintf(offBuf, sizeof(offBuf), "|off:%.2f,%.2f", m_state.cfg.offsetWx, m_state.cfg.offsetWy);
+                        t.id = std::hash<std::string>{}(std::to_string(t.id) + offBuf);
+                    }
                     if (const MarkerEdit* e = m_state.edits.find(n.progressKey); e && e->hasPlace) {  // moved: another blip
                         t.id = std::hash<std::string>{}(std::to_string(t.id) + "|" + e->survey);
                     }
@@ -1127,13 +1142,18 @@ void OverlayWindow::threadMain() {
                     targets.push_back(t);
                 }
                 m_state.gameBlipSpots.clear();
-                for (const auto& t : targets) m_state.gameBlipSpots.emplace_back(t.wx, t.wy);
+                m_state.gameBlipSpotZs.clear();
+                for (const auto& t : targets) {
+                    m_state.gameBlipSpots.emplace_back(t.wx, t.wy);
+                    m_state.gameBlipSpotZs.push_back(t.hasWz ? t.wz : m_state.nativeMap.terrainOrPlaneZ(t.wx, t.wy));
+                }
                 m_state.gameBlipsLive = m_bridge->liveBlips.load(std::memory_order_relaxed) > 0;
                 m_bridge->setMinimapTargets(std::move(targets));
                 minimapPublished = true;
             } else if (minimapPublished && tel.valid) {
                 m_state.gameBlipsLive = false;
                 m_state.gameBlipSpots.clear();
+                m_state.gameBlipSpotZs.clear();
                 m_bridge->setMinimapTargets({});
                 minimapPublished = false;
             }

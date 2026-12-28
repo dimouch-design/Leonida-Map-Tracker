@@ -207,16 +207,17 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
             }
             if (st.cfg.cursorProbe > 0) {
                 // Research: cyan = map centre, magenta = map manager +0x430 (pan target)
-                auto mark = [&](double wx, double wy, uint32_t rgb, float r) {
+                auto mark = [&](double wx, double wy, double wz, uint32_t rgb, float r) {
                     float sx = 0.0f, sy = 0.0f;
-                    if (!st.nativeMap.projectWorldToDip(wx, wy, st.viewW, st.viewH, sx, sy)) return;
+                    if (!st.nativeMap.projectWorldToDip(wx, wy, wz, st.viewW, st.viewH, sx, sy)) return;
                     m_brush->SetColor(raw(rgb, 0.95f));
                     dc->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(sx, sy), r, r), m_brush.Get(), 2.0f);
                     dc->DrawLine(D2D1::Point2F(sx - r - 6.0f, sy), D2D1::Point2F(sx + r + 6.0f, sy), m_brush.Get(), 1.5f);
                     dc->DrawLine(D2D1::Point2F(sx, sy - r - 6.0f), D2D1::Point2F(sx, sy + r + 6.0f), m_brush.Get(), 1.5f);
                 };
-                mark(st.nativeMap.camCenterX, st.nativeMap.camCenterY, 0x38E8FF, 10.0f);
-                mark(st.nativeMap.targetX, st.nativeMap.targetY, 0xFF2BD6, 6.0f);
+                mark(st.nativeMap.camCenterX, st.nativeMap.camCenterY, st.nativeMap.zPlane, 0x38E8FF, 10.0f);
+                mark(st.nativeMap.targetX, st.nativeMap.targetY,
+                     st.nativeMap.terrainOrPlaneZ(st.nativeMap.targetX, st.nativeMap.targetY), 0xFF2BD6, 6.0f);
             }
         } else {
             renderMinimapIcons(dc, st, icons, tel);
@@ -385,8 +386,10 @@ void UiRenderer::renderDistrictNames(ID2D1DeviceContext* dc, OverlayAppState& st
     for (int d : order) {
         const auto& district = st.data.districts[d];
         const std::wstring& dname = district.displayName();
+        const double dwx = district.wx + st.cfg.offsetWx;
+        const double dwy = district.wy + st.cfg.offsetWy;
         float sx = 0.0f, sy = 0.0f;
-        if (!cam.projectWorldToDip(district.wx + st.cfg.offsetWx, district.wy + st.cfg.offsetWy, st.viewW, st.viewH, sx, sy)) continue;
+        if (!cam.projectWorldToDip(dwx, dwy, cam.terrainOrPlaneZ(dwx, dwy), st.viewW, st.viewH, sx, sy)) continue;
         float textHalf = 10.0f;
         for (wchar_t ch : dname) textHalf += (ch >= 0x2E80) ? 7.2f : 3.6f;
         const float half = std::clamp(textHalf, 34.0f, 105.0f);
@@ -438,13 +441,15 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
     double rectMinWx = 0.0, rectMinWy = 0.0, rectMaxWx = 0.0, rectMaxWy = 0.0;
     const bool haveRect = st.nativeMap.visibleWorldRect(st.viewW, st.viewH, margin,
                                                         rectMinWx, rectMinWy, rectMaxWx, rectMaxWy);
-    // Markers in search circles are shown up to the radius away from their spot
+    // Markers in search circles are shown up to the radius away from their spot;
+    // pad extra world bounds so elevated/valley 3D pins near screen edges are never culled early.
     const double circleM = static_cast<double>(st.data.searchCircleM);
+    constexpr double kElevationCullPadM = 450.0;
     if (haveRect) {
-        rectMinWx -= st.cfg.offsetWx + circleM;
-        rectMaxWx -= st.cfg.offsetWx - circleM;
-        rectMinWy -= st.cfg.offsetWy + circleM;
-        rectMaxWy -= st.cfg.offsetWy - circleM;
+        rectMinWx -= st.cfg.offsetWx + circleM + kElevationCullPadM;
+        rectMaxWx -= st.cfg.offsetWx - circleM - kElevationCullPadM;
+        rectMinWy -= st.cfg.offsetWy + circleM + kElevationCullPadM;
+        rectMaxWy -= st.cfg.offsetWy - circleM - kElevationCullPadM;
     }
     const float circlePx = static_cast<float>(circleM) * pxPer100m / 100.0f;
 
@@ -466,9 +471,10 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
             if (st.hidingCollected() && coll) continue;
 
             double wx = 0, wy = 0;
-            st.markerWorldPos(m, wx, wy);
+            float wz = 0.0f;
+            st.markerWorldPos3D(m, wx, wy, wz);
             float sx = 0, sy = 0;
-            if (!st.nativeMap.projectWorldToDip(wx, wy, st.viewW, st.viewH, sx, sy)) continue;
+            if (!st.nativeMap.projectWorldToDip(wx, wy, wz, st.viewW, st.viewH, sx, sy)) continue;
             if (sx < -margin || sx > st.viewW + margin || sy < -margin || sy > st.viewH + margin) continue;
 
             MarkerRef ref{ds.source, i};
@@ -496,9 +502,10 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
     if (st.hoveredMarker.valid() && st.hoveredMarker != st.pinnedMarker) {
         if (const Marker* m = st.data.getMarker(st.hoveredMarker); m && !st.underGameBlip(*m)) {
             double wx = 0, wy = 0;
-            st.markerWorldPos(*m, wx, wy);
+            float wz = 0.0f;
+            st.markerWorldPos3D(*m, wx, wy, wz);
             float sx = 0, sy = 0;
-            if (st.nativeMap.projectWorldToDip(wx, wy, st.viewW, st.viewH, sx, sy)) {
+            if (st.nativeMap.projectWorldToDip(wx, wy, wz, st.viewW, st.viewH, sx, sy)) {
                 const Category* cat = st.data.getCategory(st.hoveredMarker);
                 renderMarkerIcon(dc, icons, st.hoveredMarker.source, cat, sx, sy, baseR,
                                  m->collectedCached, true, alpha);
@@ -523,9 +530,10 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
     if (st.pinnedMarker.valid()) {
         if (const Marker* m = st.data.getMarker(st.pinnedMarker)) {
             double wx = 0, wy = 0;
-            st.markerWorldPos(*m, wx, wy);
+            float wz = 0.0f;
+            st.markerWorldPos3D(*m, wx, wy, wz);
             float sx = 0, sy = 0;
-            if (st.nativeMap.projectWorldToDip(wx, wy, st.viewW, st.viewH, sx, sy)) {
+            if (st.nativeMap.projectWorldToDip(wx, wy, wz, st.viewW, st.viewH, sx, sy)) {
                 bool onScreen = (sx >= 16.0f && sx <= st.viewW - 16.0f && sy >= 16.0f && sy <= st.viewH - 16.0f);
                 float pulse = 0.5f + 0.5f * static_cast<float>(std::sin(st.animTime * 5.0));
                 if (onScreen) {

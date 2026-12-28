@@ -1368,10 +1368,19 @@ void scriptLoop() {
         if (newTargets) g_blips.refresh(blipTargets);
         if (canUpdate) g_blips.retryRemovals();
         if (newTargets && !blipFailed) {
-            const float z = static_cast<float>(tel.wz);
+            const float fallbackZ = static_cast<float>(tel.wz);
+            const bool canProbeGround = vh::nativeAvailable(vh::natives::ID_GET_GROUND_Z_AND_NORMAL);
             for (const auto& target : blipTargets) {
                 if (g_blips.occupied(target.markerId)) continue;
-                const vh::Vector3 pos{static_cast<float>(target.wx), static_cast<float>(target.wy), z, 0.0f};
+                float blipZ = fallbackZ;
+                if (target.hasWz && std::isfinite(target.wz)) {
+                    blipZ = target.wz;
+                } else if (canProbeGround) {
+                    const lmap::TeleportFloor floor = probeFloor(
+                        vh::Vector3{static_cast<float>(target.wx), static_cast<float>(target.wy), fallbackZ, 0.0f}, false);
+                    if (floor.hasGround && std::isfinite(floor.groundZ)) blipZ = floor.groundZ;
+                }
+                const vh::Vector3 pos{static_cast<float>(target.wx), static_cast<float>(target.wy), blipZ, 0.0f};
                 uint32_t style = target.style != 0 ? target.style : defaultStyle;
                 // Under VISE, a style of the mod's own that draws its icon
                 const uint32_t ownStyle = target.icon

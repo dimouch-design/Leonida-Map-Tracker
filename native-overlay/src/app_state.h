@@ -22,6 +22,43 @@
 
 namespace lmap {
 
+// Unified 3D elevation resolution for pause-map projection and native blip creation:
+// 1. Interior pause-map floor plan flattens to fallbackZ (zPlane, matching RVA 0x022C82C0); flat override uses flatZ.
+// 2. Surveyed/player-placed markers (m.moved && !vagueSpot) use exact m.oz.
+// 3. Exterior live MapHeightGrid (mapCam + 0x280): uses baked m.wz when it marks an elevated rooftop/bridge
+//    significantly above terrain (m.wz > gridZ + 4.0f), otherwise exact pause-map terrain gridZ.
+// 4. Fallback when live grid is absent: baked m.wz (from SGGR 8 m navmesh grid), else fallbackZ.
+inline float resolveMarkerElevation(const Marker& m, bool vagueSpot, double wx, double wy,
+                                    const MapHeightGrid* liveGrid, bool inInterior,
+                                    bool hasFlatZ, float flatZ, float fallbackZ,
+                                    bool* outKnown = nullptr) {
+    if (inInterior) {
+        if (outKnown) *outKnown = true;
+        return fallbackZ;
+    }
+    if (hasFlatZ && std::isfinite(flatZ)) {
+        if (outKnown) *outKnown = true;
+        return flatZ;
+    }
+    if (!vagueSpot && m.moved && std::isfinite(m.oz)) {
+        if (outKnown) *outKnown = true;
+        return m.oz;
+    }
+    const bool validBaked = !vagueSpot && m.hasWz && std::isfinite(m.wz) && m.wz >= -100.0f && m.wz <= 1000.0f;
+    float gridZ = 0.0f;
+    if (liveGrid && liveGrid->valid && liveGrid->sample(wx, wy, gridZ) && std::isfinite(gridZ)) {
+        if (outKnown) *outKnown = true;
+        if (validBaked && m.wz > gridZ + 4.0f) return m.wz;
+        return gridZ;
+    }
+    if (validBaked) {
+        if (outKnown) *outKnown = true;
+        return m.wz;
+    }
+    if (outKnown) *outKnown = false;
+    return fallbackZ;
+}
+
 enum class MenuTab : int {
     Filters  = 0,  // 分类筛选
     Search   = 1,  // 搜索点位
@@ -231,15 +268,16 @@ struct OverlayAppState {
 
     // Projected pins cached each frame for instant hover picking
     std::vector<ProjectedPin> visiblePins;
-    // Where the game draws a blip for one of the mod's markers (minimap_mode=game): world x, y. On its 3D map the
-    // game lifts a blip to the height of what stands there, off the mod's pin (pickRaisedSpot).
+    // Where the game draws a blip for one of the mod's markers (minimap_mode=game): world x, y (with offsetWx/Wy).
+    // On its 3D map the game lifts a blip to the height of what stands there, off the mod's pin (pickRaisedSpot).
     std::vector<std::pair<double, double>> gameBlipSpots;
+    std::vector<float> gameBlipSpotZs;
     bool gameBlipsLive = false;  // the game did make them
     // The game shows its own blip for this marker: on its map the mod's pin under it would be a second icon
     bool underGameBlip(const Marker& m) const {
         if (!gameBlipsLive || gameBlipSpots.empty()) return false;
         double wx = 0.0, wy = 0.0;
-        data.shownPos(m, wx, wy);
+        markerWorldPos(m, wx, wy);
         for (const auto& spot : gameBlipSpots) {
             if (std::fabs(spot.first - wx) < 1.0 && std::fabs(spot.second - wy) < 1.0) return true;
         }
@@ -431,6 +469,22 @@ struct OverlayAppState {
         data.shownPos(m, wx, wy);
         wx += cfg.offsetWx;
         wy += cfg.offsetWy;
+    }
+
+    float resolveMarkerMapZ(const Marker& m, double wx, double wy, bool* outKnown = nullptr) const {
+        return resolveMarkerElevation(m, data.vague(m), wx, wy,
+                                      nativeMap.heightGrid.get(), nativeMap.inInterior,
+                                      nativeMap.hasFlatZ, nativeMap.flatZ, nativeMap.zPlane, outKnown);
+    }
+
+    float resolveMarkerWorldZ(const Marker& m, double wx, double wy, const MapHeightGrid* liveGrid,
+                              float fallbackZ = 0.0f, bool* outKnown = nullptr) const {
+        return resolveMarkerElevation(m, data.vague(m), wx, wy, liveGrid, false, false, 0.0f, fallbackZ, outKnown);
+    }
+
+    void markerWorldPos3D(const Marker& m, double& wx, double& wy, float& wz) const {
+        markerWorldPos(m, wx, wy);
+        wz = resolveMarkerMapZ(m, wx, wy);
     }
 
     void showToast(const std::wstring& msg, double seconds = 2.4) {

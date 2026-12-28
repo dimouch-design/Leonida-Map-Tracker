@@ -3,8 +3,83 @@
 #include <cmath>
 #include <cstdint>
 #include <deque>
+#include <memory>
+#include <vector>
 
 namespace lmap {
+
+// Owned copy of GTA 6's pause-map 3D terrain heightmap (mapCam + 0x280, sampled at RVA 0x0226C7F0).
+// Sparse row-span 8-bit grid over Leonida: the render thread only touches these owned vectors, never raw game memory.
+struct MapHeightGrid {
+    struct RowSpan {
+        uint16_t xStart = 0;
+        uint16_t xCount = 0;
+        int32_t dataOffset = 0;  // signed modular offset: index = uint32_t(x) + uint32_t(dataOffset)
+    };
+
+    uint16_t gridW = 0;
+    uint16_t gridH = 0;
+    float minX = 0.0f;
+    float minY = 0.0f;
+    float minZ = 0.0f;
+    float cellW = 0.0f;
+    float cellH = 0.0f;
+    float invCellW = 0.0f;
+    float invCellH = 0.0f;
+    float zRange = 0.0f;
+    float defaultZ = 0.0f;
+    uint8_t defaultByte = 0;
+    bool valid = false;
+
+    std::vector<RowSpan> rows;
+    std::vector<uint8_t> samples;
+
+    float decodeByte(uint8_t b) const {
+        return minZ + zRange * (static_cast<float>(b) * (1.0f / 255.0f));
+    }
+
+    float sampleCell(int x, int y) const {
+        uint8_t b = defaultByte;
+        if (x >= 0 && y >= 0 && y < static_cast<int>(gridH) && static_cast<size_t>(y) < rows.size()) {
+            const RowSpan& span = rows[static_cast<size_t>(y)];
+            const int x0 = static_cast<int>(span.xStart);
+            const int x1 = x0 + static_cast<int>(span.xCount);
+            if (x >= x0 && x < x1) {
+                const uint32_t idx = static_cast<uint32_t>(x) + static_cast<uint32_t>(span.dataOffset);
+                if (idx < samples.size()) b = samples[idx];
+            }
+        }
+        return decodeByte(b);
+    }
+
+    // Exact bilinear sampler matching game_scarlett_master.exe RVA 0x0226C7F0.
+    bool sample(double wx, double wy, float& outZ) const {
+        if (!valid || gridW == 0 || gridH == 0 || !std::isfinite(wx) || !std::isfinite(wy)) return false;
+        const float qx = static_cast<float>(wx) - 0.5f * cellW;
+        const float qy = static_cast<float>(wy) - 0.5f * cellH;
+        const float u = (qx - minX) * invCellW;
+        const float v = (qy - minY) * invCellH;
+        if (!std::isfinite(u) || !std::isfinite(v)) return false;
+        const float fu = std::floor(u);
+        const float fv = std::floor(v);
+        const int gx = static_cast<int>(fu);
+        const int gy = static_cast<int>(fv);
+        if (gx < 0 || gx >= static_cast<int>(gridW) || gy < 0 || gy >= static_cast<int>(gridH)) {
+            outZ = defaultZ;
+            return std::isfinite(outZ);
+        }
+        const float fx = u - fu;
+        const float fy = v - fv;
+        const float h00 = sampleCell(gx, gy);
+        const float h01 = sampleCell(gx, gy + 1);
+        const float h10 = sampleCell(gx + 1, gy);
+        const float h11 = sampleCell(gx + 1, gy + 1);
+        const float hx0 = (1.0f - fy) * h00 + fy * h01;
+        const float hx1 = (1.0f - fy) * h10 + fy * h11;
+        outZ = hx0 + fx * (hx1 - hx0);
+        return std::isfinite(outZ);
+    }
+};
 
 struct Mat4Col {
     // 4 columns of 4 floats (column-major, matching RAGE grcViewport SIMD layout)
@@ -64,7 +139,33 @@ struct NativeMapSnapshot {
     float cursorX = 0.0f;
     float cursorY = 0.0f;
 
+    bool hasFlatZ = false;
+    float flatZ = 0.0f;
+    std::shared_ptr<const MapHeightGrid> heightGrid;
+
     Mat4Col fullComposite{};
+
+    // Pause-map surface height at (wx, wy), matching RVA 0x022C8290:
+    // - interior floor plans flatten to zPlane;
+    // - flat-height override (mapCam + 0x48A) returns mapCam + 0x2A8;
+    // - exterior 3D map samples the bilinear heightmap at mapCam + 0x280.
+    bool sampleTerrainZ(double wx, double wy, float& outZ) const {
+        if (inInterior) {
+            outZ = zPlane;
+            return std::isfinite(outZ);
+        }
+        if (hasFlatZ && std::isfinite(flatZ)) {
+            outZ = flatZ;
+            return true;
+        }
+        if (heightGrid && heightGrid->sample(wx, wy, outZ)) return true;
+        return false;
+    }
+
+    float terrainOrPlaneZ(double wx, double wy) const {
+        float hz = zPlane;
+        return sampleTerrainZ(wx, wy, hz) ? hz : zPlane;
+    }
 
     bool projectWorldToNorm(double wx, double wy, double wz, float& outNx, float& outNy) const {
         if (!active || vpW <= 1.0f || vpH <= 1.0f) return false;
@@ -93,11 +194,15 @@ struct NativeMapSnapshot {
 
     bool resolveProjectionExtent(float clientW, float clientH);
 
-    bool projectWorldToDip(double wx, double wy, float viewW, float viewH, float& sx, float& sy) const {
+    bool projectWorldToDip(double wx, double wy, double wz, float viewW, float viewH, float& sx, float& sy) const {
         float nx = 0.0f, ny = 0.0f;
-        if (!projectWorldToNorm(wx, wy, static_cast<double>(zPlane), nx, ny)) return false;
+        if (!projectWorldToNorm(wx, wy, wz, nx, ny)) return false;
         normToDip(nx, ny, viewW, viewH, sx, sy);
         return true;
+    }
+
+    bool projectWorldToDip(double wx, double wy, float viewW, float viewH, float& sx, float& sy) const {
+        return projectWorldToDip(wx, wy, static_cast<double>(zPlane), viewW, viewH, sx, sy);
     }
 
     // Inverse of projectWorldToNorm on the z = zPlane plane: given normalized
@@ -171,10 +276,10 @@ private:
 // Formula by Logard0 (Leonida-Map-Tracker-3D, MIT): an estimate, not a measure of the screen delay.
 class AutoSyncDelay {
 public:
-    static int target(double frameSec, bool frameGen);
+    static int target(double frameSec, bool frameGen, bool multiFrameGen = false);
     // True when the delay changed. It only moves for a real, lasting difference, at most once a
     // second: a delay following every frame would make the icons shake.
-    bool update(double nowSec, double frameSec, int frameSamples, bool frameGen);
+    bool update(double nowSec, double frameSec, int frameSamples, bool frameGen, bool multiFrameGen = false);
     int valueMs() const { return m_valueMs; }
 
 private:
@@ -187,6 +292,7 @@ private:
 
 // A frame generation library is loaded in the game (it may still be switched off in its settings)
 bool frameGenLoaded();
+bool multiFrameGenLoaded();
 
 // Timestamped keyframe ring buffer that aligns overlay matrix presentation with the game's D3D12/DXGI render latency
 class CameraSyncBuffer {
@@ -239,6 +345,7 @@ public:
 
     uintptr_t base() const { return m_base; }
     bool verified() const { return m_verified; }  // the build was checked: its memory can be read
+    const std::shared_ptr<const MapHeightGrid>& heightGrid() const { return m_cachedHeightGrid; }
 
     static Mat4Col computeFullComposite(const Mat4Col& m00, const Mat4Col& m40,
                                         const Mat4Col& m80, const Mat4Col& m200);
@@ -248,8 +355,11 @@ private:
     size_t m_imageSize = 0;
     bool m_verified = false;
     bool m_loggedFirstOpen = false;
+    bool m_loggedHeightGrid = false;
     uint64_t m_lastCam = 0;
     uint64_t m_lastMgr = 0;
+    uint64_t m_cachedHeightHdr = 0;
+    std::shared_ptr<const MapHeightGrid> m_cachedHeightGrid;
     float m_cursorX = 0.0f;
     float m_cursorY = 0.0f;
     CameraSyncBuffer m_syncBuf;

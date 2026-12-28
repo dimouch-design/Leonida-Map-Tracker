@@ -19,10 +19,15 @@ constexpr uint32_t  kMapCamChannelId         = 0x23u;
 constexpr uintptr_t kMapCamListenerOffset    = 0x2B0ull;
 constexpr uintptr_t kMapCamVpCtxOffset       = 0x1C0ull;
 constexpr uintptr_t kMapCamHeadingOffset     = 0x238ull;
+constexpr uintptr_t kMapCamHeightGridOffset  = 0x280ull;
+constexpr uintptr_t kMapCamFlatZValueOffset  = 0x2A8ull;
 constexpr uintptr_t kMapCamCenterOffset      = 0x300ull;
 constexpr uintptr_t kMapCamZoomOffset        = 0x314ull;
 constexpr uintptr_t kMapCamInteriorOffset    = 0x3CCull;
 constexpr uintptr_t kMapCamOpeningOffset     = 0x450ull;
+constexpr uintptr_t kMapCamFlatZFlagOffset   = 0x48Aull;
+constexpr uint16_t  kMaxHeightGridDim        = 4096u;
+constexpr size_t    kMaxHeightSampleBytes    = 16u * 1024u * 1024u;
 constexpr uintptr_t kMapMgrOpenFlagOffset    = 0x40Dull;
 constexpr uintptr_t kMapMgrTargetOffset      = 0x430ull;  // pan target, under the controller's selector (checked in game)
 constexpr uintptr_t kVpCtxSizeOffset         = 0x19A44ull;
@@ -39,6 +44,8 @@ struct RawMapCapture {
     bool foundCam;
     bool inInterior;
     bool openingAnim;
+    bool hasFlatZ;
+    float flatZ;
     float vpW;
     float vpH;
     float zPlane;
@@ -78,6 +85,25 @@ bool probeBuildPrologueSeh(uintptr_t base, size_t* outImageSize) {
     }
 }
 
+struct RawHeightGridMeta {
+    uint64_t hdrPtr;
+    uint64_t rowsPtr;
+    uint64_t samplesPtr;
+    uint16_t gridW;
+    uint16_t gridH;
+    float minX;
+    float minY;
+    float minZ;
+    float cellW;
+    float cellH;
+    float invCellW;
+    float invCellH;
+    float zRange;
+    float defaultZ;
+    uint8_t defaultByte;
+    uint8_t ready;
+};
+
 bool copyBlockSeh(uint64_t src, void* dst, size_t bytes) {
     __try {
         std::memcpy(dst, reinterpret_cast<const void*>(src), bytes);
@@ -85,6 +111,91 @@ bool copyBlockSeh(uint64_t src, void* dst, size_t bytes) {
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
     }
+}
+
+bool probeHeightGridMetaSeh(uint64_t mapCamPtr, RawHeightGridMeta* out) {
+    std::memset(out, 0, sizeof(*out));
+    __try {
+        const uintptr_t sampler = static_cast<uintptr_t>(mapCamPtr + kMapCamHeightGridOffset);
+        out->ready = *reinterpret_cast<const uint8_t*>(sampler + 0x2Cu);
+        if (out->ready != 1u) return true;
+        const uint64_t hdr = *reinterpret_cast<const uint64_t*>(sampler + 0x00u);
+        if (!ptrOk(hdr)) return false;
+        out->hdrPtr = hdr;
+        out->cellW = *reinterpret_cast<const float*>(sampler + 0x08u);
+        out->cellH = *reinterpret_cast<const float*>(sampler + 0x0Cu);
+        out->invCellW = *reinterpret_cast<const float*>(sampler + 0x10u);
+        out->invCellH = *reinterpret_cast<const float*>(sampler + 0x14u);
+        out->zRange = *reinterpret_cast<const float*>(sampler + 0x20u);
+        out->defaultByte = *reinterpret_cast<const uint8_t*>(sampler + 0x24u);
+        out->defaultZ = *reinterpret_cast<const float*>(sampler + 0x28u);
+
+        const uintptr_t h = static_cast<uintptr_t>(hdr);
+        out->gridW = *reinterpret_cast<const uint16_t*>(h + 0x00u);
+        out->gridH = *reinterpret_cast<const uint16_t*>(h + 0x02u);
+        out->minX = *reinterpret_cast<const float*>(h + 0x04u);
+        out->minY = *reinterpret_cast<const float*>(h + 0x08u);
+        out->minZ = *reinterpret_cast<const float*>(h + 0x0Cu);
+        out->rowsPtr = *reinterpret_cast<const uint64_t*>(h + 0x20u);
+        out->samplesPtr = *reinterpret_cast<const uint64_t*>(h + 0x30u);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+std::shared_ptr<const MapHeightGrid> captureHeightGrid(uint64_t mapCamPtr, uint64_t& ioCachedHdr,
+                                                       const std::shared_ptr<const MapHeightGrid>& current) {
+    if (!ptrOk(mapCamPtr)) return nullptr;
+    RawHeightGridMeta meta{};
+    if (!probeHeightGridMetaSeh(mapCamPtr, &meta) || meta.ready != 1u || !ptrOk(meta.hdrPtr)) return nullptr;
+    if (current && current->valid && meta.hdrPtr == ioCachedHdr) return current;
+
+    if (meta.gridW < 2u || meta.gridW > kMaxHeightGridDim || meta.gridH < 2u || meta.gridH > kMaxHeightGridDim) return nullptr;
+    if (!ptrOk(meta.rowsPtr) || !ptrOk(meta.samplesPtr)) return nullptr;
+    if (!std::isfinite(meta.cellW) || meta.cellW <= 0.0f || !std::isfinite(meta.cellH) || meta.cellH <= 0.0f) return nullptr;
+    if (!std::isfinite(meta.invCellW) || meta.invCellW <= 0.0f || !std::isfinite(meta.invCellH) || meta.invCellH <= 0.0f) return nullptr;
+    if (!std::isfinite(meta.minX) || !std::isfinite(meta.minY) || !std::isfinite(meta.minZ) ||
+        !std::isfinite(meta.zRange) || !std::isfinite(meta.defaultZ)) return nullptr;
+
+    auto grid = std::make_shared<MapHeightGrid>();
+    grid->gridW = meta.gridW;
+    grid->gridH = meta.gridH;
+    grid->minX = meta.minX;
+    grid->minY = meta.minY;
+    grid->minZ = meta.minZ;
+    grid->cellW = meta.cellW;
+    grid->cellH = meta.cellH;
+    grid->invCellW = meta.invCellW;
+    grid->invCellH = meta.invCellH;
+    grid->zRange = meta.zRange;
+    grid->defaultByte = meta.defaultByte;
+    grid->defaultZ = meta.defaultZ;
+    grid->rows.resize(meta.gridH);
+    static_assert(sizeof(MapHeightGrid::RowSpan) == 8, "RowSpan matches RAGE 8-byte layout");
+    if (!copyBlockSeh(meta.rowsPtr, grid->rows.data(), static_cast<size_t>(meta.gridH) * sizeof(MapHeightGrid::RowSpan))) {
+        return nullptr;
+    }
+
+    size_t maxSampleBytes = 0;
+    for (const auto& span : grid->rows) {
+        if (span.xCount == 0u) continue;
+        if (static_cast<uint32_t>(span.xStart) + static_cast<uint32_t>(span.xCount) > static_cast<uint32_t>(meta.gridW)) {
+            return nullptr;
+        }
+        const uint32_t firstIdx = static_cast<uint32_t>(span.xStart) + static_cast<uint32_t>(span.dataOffset);
+        const uint32_t lastIdx = static_cast<uint32_t>(span.xStart + span.xCount - 1u) + static_cast<uint32_t>(span.dataOffset);
+        if (firstIdx > lastIdx || static_cast<size_t>(lastIdx) >= kMaxHeightSampleBytes) return nullptr;
+        maxSampleBytes = std::max(maxSampleBytes, static_cast<size_t>(lastIdx) + 1u);
+    }
+
+    grid->samples.resize(maxSampleBytes);
+    if (maxSampleBytes > 0 && !copyBlockSeh(meta.samplesPtr, grid->samples.data(), maxSampleBytes)) {
+        return nullptr;
+    }
+    grid->valid = true;
+    ioCachedHdr = meta.hdrPtr;
+    return grid;
 }
 
 bool readLiveMapCamSeh(uintptr_t base, RawMapCapture* out) {
@@ -176,6 +287,8 @@ bool readLiveMapCamSeh(uintptr_t base, RawMapCapture* out) {
                         out->camHeadingDeg = *reinterpret_cast<const float*>(candCam + kMapCamHeadingOffset);
                         out->inInterior = (*reinterpret_cast<const uint8_t*>(candCam + kMapCamInteriorOffset) != 0);
                         out->openingAnim = (*reinterpret_cast<const uint32_t*>(candCam + kMapCamOpeningOffset) != 0);
+                        out->hasFlatZ = (*reinterpret_cast<const uint8_t*>(candCam + kMapCamFlatZFlagOffset) == 1);
+                        out->flatZ = *reinterpret_cast<const float*>(candCam + kMapCamFlatZValueOffset);
 
                         std::memcpy(out->m00, b00, 64);
                         std::memcpy(out->m40, b40, 64);
@@ -383,6 +496,9 @@ void NativeMapCamReader::init(void* gameBase, uint32_t gameVersion) {
     m_base = reinterpret_cast<uintptr_t>(gameBase);
     m_verified = false;
     m_loggedFirstOpen = false;
+    m_loggedHeightGrid = false;
+    m_cachedHeightHdr = 0;
+    m_cachedHeightGrid.reset();
     m_syncBuf.clear();
     if (!m_base) {
         vh::log("NativeMapCam: getGameBase() returned null");
@@ -429,6 +545,13 @@ bool NativeMapCamReader::poll(NativeMapSnapshot& out) {
     out.camHeadingDeg = std::isfinite(raw.camHeadingDeg) ? raw.camHeadingDeg : 0.0f;
     out.inInterior = raw.inInterior;
     out.openingAnim = raw.openingAnim;
+    out.hasFlatZ = raw.hasFlatZ && std::isfinite(raw.flatZ);
+    out.flatZ = out.hasFlatZ ? raw.flatZ : out.zPlane;
+    if (!out.inInterior && !out.hasFlatZ) {
+        auto grid = captureHeightGrid(raw.mapCamPtr, m_cachedHeightHdr, m_cachedHeightGrid);
+        if (grid) m_cachedHeightGrid = grid;
+        out.heightGrid = m_cachedHeightGrid;
+    }
     out.fullComposite = computeFullComposite(m00, m40, m80, m200);
     out.active = true;
 
@@ -443,6 +566,17 @@ bool NativeMapCamReader::poll(NativeMapSnapshot& out) {
                 out.vpW, out.vpH, out.camCenterX, out.camCenterY, out.zPlane, out.camZoom,
                 cnx, cny, projOk ? 1 : 0);
     }
+    if (!m_loggedHeightGrid && out.heightGrid && out.heightGrid->valid) {
+        m_loggedHeightGrid = true;
+        float centerSample = out.zPlane;
+        const bool sampleOk = out.heightGrid->sample(out.camCenterX, out.camCenterY, centerSample);
+        vh::log("NativeMapCam HeightGrid: %ux%u cell=%.1fx%.1f min=(%.1f,%.1f,z=%.1f) zRange=%.1f samples=%zu centerSample=%.2f vs zPlane=%.2f (dz=%+.2f, ok=%d)",
+                static_cast<unsigned>(out.heightGrid->gridW), static_cast<unsigned>(out.heightGrid->gridH),
+                out.heightGrid->cellW, out.heightGrid->cellH,
+                out.heightGrid->minX, out.heightGrid->minY, out.heightGrid->minZ,
+                out.heightGrid->zRange, out.heightGrid->samples.size(),
+                centerSample, out.zPlane, centerSample - out.zPlane, sampleOk ? 1 : 0);
+    }
     return true;
 }
 
@@ -451,18 +585,19 @@ bool NativeMapCamReader::readObjects(void* camOut, void* mgrOut, size_t bytes) c
     return copyBlockSeh(m_lastCam, camOut, bytes) && copyBlockSeh(m_lastMgr, mgrOut, bytes);
 }
 
-int AutoSyncDelay::target(double frameSec, bool frameGen) {
+int AutoSyncDelay::target(double frameSec, bool frameGen, bool multiFrameGen) {
     const double frameMs = std::clamp(frameSec * 1000.0, 5.0, 66.7);
-    return std::clamp(static_cast<int>(std::lround(frameMs * (frameGen ? 1.85 : 1.15) - 6.0)), 0, 150);
+    const double mult = multiFrameGen ? 2.65 : (frameGen ? 1.85 : 1.15);
+    return std::clamp(static_cast<int>(std::lround(frameMs * mult - 6.0)), 0, 150);
 }
 
-bool AutoSyncDelay::update(double nowSec, double frameSec, int frameSamples, bool frameGen) {
+bool AutoSyncDelay::update(double nowSec, double frameSec, int frameSamples, bool frameGen, bool multiFrameGen) {
     if (frameSamples < 12) return false;
     if (!m_measured) m_avgFrameSec = frameSec;
     else if (frameSamples != m_lastSamples) m_avgFrameSec += (frameSec - m_avgFrameSec) * 0.04;
     m_lastSamples = frameSamples;
     if (m_measured && nowSec - m_lastSec < 1.0) return false;
-    const int wanted = target(m_avgFrameSec, frameGen);
+    const int wanted = target(m_avgFrameSec, frameGen, multiFrameGen);
     if (m_measured && std::abs(wanted - m_valueMs) < 4) return false;
     const bool changed = wanted != m_valueMs || !m_measured;
     m_valueMs = wanted;
@@ -471,7 +606,15 @@ bool AutoSyncDelay::update(double nowSec, double frameSec, int frameSamples, boo
     return changed;
 }
 
+bool multiFrameGenLoaded() {
+    for (const wchar_t* name : {L"MFGUnlocker.dll", L"RTX40MFG.asi", L"RTXMFG.asi"}) {
+        if (GetModuleHandleW(name) != nullptr) return true;
+    }
+    return false;
+}
+
 bool frameGenLoaded() {
+    if (multiFrameGenLoaded()) return true;
     for (const wchar_t* name : {L"sl.dlss_g.dll", L"nvngx_dlssg.dll", L"libxess_fg.dll",
                                 L"amd_fidelityfx_framegeneration_dx12.dll"}) {
         if (GetModuleHandleW(name) != nullptr) return true;

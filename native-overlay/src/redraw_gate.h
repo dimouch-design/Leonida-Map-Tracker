@@ -45,6 +45,9 @@ private:
         float zPlane = 0.0f, vpW = 0.0f, vpH = 0.0f;
         float camCenterX = 0.0f, camCenterY = 0.0f, camZoom = 0.0f;  // pin size is derived from the centre projection
         bool inInterior = false;                                       // pins are drawn faded inside
+        bool hasFlatZ = false;
+        float flatZ = 0.0f;
+        const void* heightGrid = nullptr;
         int viewW = 0, viewH = 0;
         MarkerRef hovered{};
         float detailScroll = 0.0f;
@@ -69,7 +72,8 @@ private:
         bool operator==(const Picture& o) const {
             return camera.equals(o.camera) && zPlane == o.zPlane && vpW == o.vpW && vpH == o.vpH &&
                    camCenterX == o.camCenterX && camCenterY == o.camCenterY && camZoom == o.camZoom &&
-                   inInterior == o.inInterior && viewW == o.viewW &&
+                   inInterior == o.inInterior && hasFlatZ == o.hasFlatZ && flatZ == o.flatZ &&
+                   heightGrid == o.heightGrid && viewW == o.viewW &&
                    viewH == o.viewH && hovered == o.hovered && detailScroll == o.detailScroll && fadedOut == o.fadedOut &&
                    telValid == o.telValid && playerX == o.playerX && playerY == o.playerY &&
                    collectedGamersky == o.collectedGamersky && collectedMapGenie == o.collectedMapGenie &&
@@ -109,6 +113,9 @@ private:
             p.camCenterY = st.nativeMap.camCenterY;
             p.camZoom = st.nativeMap.camZoom;
             p.inInterior = st.nativeMap.inInterior;
+            p.hasFlatZ = st.nativeMap.hasFlatZ;
+            p.flatZ = st.nativeMap.flatZ;
+            p.heightGrid = st.nativeMap.heightGrid.get();
             p.pinFade = st.pinFade;
         }
         p.viewW = viewW;

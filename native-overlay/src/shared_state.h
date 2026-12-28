@@ -163,6 +163,8 @@ struct SharedBridge {
         uint64_t id = 0;        // its current appearance
         double wx = 0.0;
         double wy = 0.0;
+        float wz = 0.0f;        // resolved 3D marker elevation when hasWz is true
+        bool hasWz = false;
         uint32_t style = 0;   // style hash, 0: the default style
         uint32_t sprite = 0;  // sprite hash, 0: the style's own icon
         int rule = -1;        // index of the icon rule, for the log

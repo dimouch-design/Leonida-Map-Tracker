@@ -61,7 +61,7 @@ bool steeredMapCursor(const NativeMapSnapshot& map, bool windowsCursorOk, float 
 // -1: none. heightOut: the height that fits.
 int pickRaisedSpot(const NativeMapSnapshot& map, float viewW, float viewH, float sx, float sy,
                    const std::vector<std::pair<double, double>>& spots, float minDown, float maxUp, float sideDip,
-                   float* heightOut = nullptr);
+                   float* heightOut = nullptr, const std::vector<float>* baseZs = nullptr);
 
 enum class MapPointer { Windows, GameCursor, PadSelector };
 MapPointer chooseMapPointer(bool& padSelector, bool windowsCursorMoved, bool gameCursorSteered, bool gameCursorMoved,

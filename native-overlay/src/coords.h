@@ -33,6 +33,12 @@ struct Calibration {
         ay = -3.0489054678e-05;
         by = 0.52436612;
     }
+
+    bool isDefault(double eps = 1e-12) const {
+        const Calibration def{};
+        return std::fabs(ax - def.ax) <= eps && std::fabs(bx - def.bx) <= eps &&
+               std::fabs(ay - def.ay) <= eps && std::fabs(by - def.by) <= eps;
+    }
 };
 
 inline double distanceMeters(double wx1, double wy1, double wx2, double wy2) {

@@ -72,11 +72,14 @@ def add_yellow_boxes(data: Path):
     for m in boxes:
         region = nearest_region(mapgenie["regions"], m["wx"], m["wy"])
         en, fr = notes[m["id"]]
-        markers.append({
+        entry = {
             "id": m["id"], "catId": CATEGORY_ID, "title": f"{CATEGORY} – {region}",
             "desc": f"**Location:** {en}" if en else "",
             "tx": m["tx"], "ty": m["ty"], "wx": m["wx"], "wy": m["wy"],
-        })
+        }
+        if "wz" in m:
+            entry["wz"] = m["wz"]
+        markers.append(entry)
         french[str(m["id"])] = {"desc": f"Emplacement : {fr}" if fr else "", "title": f"{NAMES['fr']} – {region}"}
     mapgenie["markers"] = markers
     mg_path.write_bytes(json.dumps(mapgenie, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n")

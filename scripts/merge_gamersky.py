@@ -196,10 +196,13 @@ def merge(data: Path, decisions: Path):
         if not english or not english.get("title"):
             raise SystemExit(f"no English text for the Gamersky marker {key}")
         category = NOTES if m["catId"] in SAME_AS_NOTES else m["catId"] if m["catId"] in CATEGORIES else OTHERS
-        mapgenie["markers"].append({
+        entry = {
             "id": m["id"], "catId": category, "title": english["title"], "desc": english.get("desc", ""),
             "tx": m["tx"], "ty": m["ty"], "wx": m["wx"], "wy": m["wy"],
-        })
+        }
+        if "wz" in m:
+            entry["wz"] = m["wz"]
+        mapgenie["markers"].append(entry)
         for lang in ("fr", "de"):
             if key in texts[lang]:
                 files[lang]["markers"][key] = dict(texts[lang][key])

@@ -72,6 +72,8 @@ struct Marker {
     double ty = 0.0;
     double wx = 0.0;       // calibrated game world coords
     double wy = 0.0;
+    float wz = 0.0f;       // baked 3D ground/rooftop elevation when hasWz is true
+    bool hasWz = false;
     double ox = 0.0, oy = 0.0;  // the data's own place; wx, wy are the corrected one when moved
     bool moved = false;
     float oz = 0.0f;            // moved: the height the player stood at there
@@ -147,6 +149,8 @@ public:
     bool reveal(const MarkerRef& ref);
 
     bool loadAll(const std::filesystem::path& baseDir);
+    // Recomputes non-surveyed marker/region world coords from normalized tile (tx, ty) when cal != DEFAULT_CAL.
+    void applyCalibration(const Calibration& cal);
 
     // The player's own changes (marker_edits.h) over the data: all of them, or one marker's. False: no such marker
     static constexpr double kMaxMoveM = 2000.0;  // farther: a file changed by hand, or damaged
