@@ -13,6 +13,7 @@ Outputs:
 """
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -20,10 +21,6 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import apply_exact_3d_coords as a3d  # noqa: E402
 import game_item_rules as gir  # noqa: E402
-
-DEFAULT_SYNC_JSON = Path(
-    r"C:\Users\56562\.gemini\antigravity\brain\7078e622-da7c-45b0-89e8-8d4ef43aab5b\scratch\rpf_3d\strangers_events_sync.json"
-)
 
 
 def write_strangers_table(sync_data: dict, out_path: Path) -> list[str]:
@@ -50,6 +47,86 @@ def write_strangers_table(sync_data: dict, out_path: Path) -> list[str]:
     return body
 
 
+BMF_COMMENT = (
+    "# Kinds b/M/F: Discovery bit-7 tasks & labs (b), stranger/side mission medals (M), "
+    "and exhausted encounter families (F)"
+)
+
+
+def _is_legacy_lab_rule(parts: list[str]) -> bool:
+    if len(parts) != 3:
+        return False
+    is_y_lab = parts[1] == "y" and parts[2] == "lab"
+    is_at_lab = parts[0] == "@" and parts[1] == "lab"
+    return is_y_lab or is_at_lab
+
+
+def _rewrite_legacy_game_items(
+    raw_lines: list[str], lab_exact: list[str], drop_set: set[str]
+) -> tuple[list[str], bool]:
+    new_lines: list[str] = []
+    inserted_labs = False
+    has_bmf_comment = False
+    for line in raw_lines:
+        if line == BMF_COMMENT:
+            has_bmf_comment = True
+            new_lines.append(line)
+            continue
+        if line.startswith("# Kind y:"):
+            new_lines.append(
+                "# Kind b (labs): 20 exact Discovery syntheticslab* locations (replacing noisy global sidetaskscompleted counter)"
+            )
+            continue
+        parts = line.split()
+        if parts and not line.startswith("#"):
+            if _is_legacy_lab_rule(parts):
+                if not inserted_labs:
+                    new_lines.extend(lab_exact)
+                    inserted_labs = True
+                continue
+            if line in drop_set:
+                continue
+        new_lines.append(line)
+    if not inserted_labs:
+        new_lines.extend(lab_exact)
+    return new_lines, has_bmf_comment
+
+
+def _insert_bmf_header_comment(lines: list[str]) -> None:
+    last_comment_idx = -1
+    for i, line in enumerate(lines):
+        if line.startswith("#"):
+            last_comment_idx = i
+        else:
+            break
+    lines.insert(last_comment_idx + 1, BMF_COMMENT)
+
+
+def _collect_existing_companions(lines: list[str]) -> set[tuple[str, str]]:
+    pairs: set[tuple[str, str]] = set()
+    for line in lines:
+        if line.startswith("+ "):
+            parts = line.split()
+            if len(parts) == 3:
+                pairs.add((parts[1], parts[2]))
+    return pairs
+
+
+def _append_stranger_lines(lines: list[str], stranger_extra: list[str]) -> int:
+    existing_plus = _collect_existing_companions(lines)
+    appended = 0
+    for line in stranger_extra:
+        parts = line.split()
+        if parts[0] == "+":
+            pair = (parts[1], parts[2])
+            if pair in existing_plus:
+                continue
+            existing_plus.add(pair)
+        lines.append(line)
+        appended += 1
+    return appended
+
+
 def update_game_items(data_dir: Path, strangers_table_path: Path) -> dict:
     mg_path = data_dir / "mapgenie.json"
     gi_path = data_dir / "game_items.txt"
@@ -61,66 +138,11 @@ def update_game_items(data_dir: Path, strangers_table_path: Path) -> dict:
         raise ValueError(f"Expected 20 exact Kitty Litter Lab lines, got {len(lab_exact)}")
     stranger_extra = gir.stranger_event_lines(mapgenie, strangers_table_path)
 
-    # Filter out legacy `y lab` counter, `@ lab` pool, and any prior `b`/`M`/`F` stranger block for idempotency
     drop_set = set(lab_exact) | set(stranger_extra)
-    new_lines: list[str] = []
-    inserted_labs = False
-    has_bmf_comment = False
-    bmf_comment = (
-        "# Kinds b/M/F: Discovery bit-7 tasks & labs (b), stranger/side mission medals (M), "
-        "and exhausted encounter families (F)"
-    )
-
-    for line in raw_lines:
-        if line == bmf_comment:
-            has_bmf_comment = True
-            new_lines.append(line)
-            continue
-        if line.startswith("# Kind y:"):
-            new_lines.append("# Kind b (labs): 20 exact Discovery syntheticslab* locations (replacing noisy global sidetaskscompleted counter)")
-            continue
-        parts = line.split()
-        if parts and not line.startswith("#"):
-            if (len(parts) == 3 and parts[1] == "y" and parts[2] == "lab") or (
-                len(parts) == 3 and parts[0] == "@" and parts[1] == "lab"
-            ):
-                if not inserted_labs:
-                    new_lines.extend(lab_exact)
-                    inserted_labs = True
-                continue
-            if line in drop_set:
-                continue
-        new_lines.append(line)
-
-    if not inserted_labs:
-        new_lines.extend(lab_exact)
-
-    # Insert header comment right after the last leading `#` line if not yet present
+    new_lines, has_bmf_comment = _rewrite_legacy_game_items(raw_lines, lab_exact, drop_set)
     if not has_bmf_comment:
-        last_comment_idx = -1
-        for i, l in enumerate(new_lines):
-            if l.startswith("#"):
-                last_comment_idx = i
-            else:
-                break
-        new_lines.insert(last_comment_idx + 1, bmf_comment)
-
-    # Deduplicate `+ <primary> <companion>` lines while preserving order
-    existing_plus = {
-        (l.split()[1], l.split()[2])
-        for l in new_lines
-        if not l.startswith("#") and l.startswith("+ ") and len(l.split()) == 3
-    }
-    appended = 0
-    for line in stranger_extra:
-        parts = line.split()
-        if parts[0] == "+":
-            pair = (parts[1], parts[2])
-            if pair in existing_plus:
-                continue
-            existing_plus.add(pair)
-        new_lines.append(line)
-        appended += 1
+        _insert_bmf_header_comment(new_lines)
+    appended = _append_stranger_lines(new_lines, stranger_extra)
 
     gi_path.write_text("\n".join(new_lines) + "\n", encoding="ascii", newline="\n")
     return {
@@ -131,8 +153,16 @@ def update_game_items(data_dir: Path, strangers_table_path: Path) -> dict:
 
 
 def main() -> int:
+    env_sync = os.environ.get("LEONIDA_STRANGERS_SYNC_JSON")
+    default_sync = Path(env_sync) if env_sync else None
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--sync-json", type=Path, default=DEFAULT_SYNC_JSON)
+    ap.add_argument(
+        "--sync-json",
+        type=Path,
+        default=default_sync,
+        required=(default_sync is None),
+        help="Path to strangers_events_sync.json (or set LEONIDA_STRANGERS_SYNC_JSON)",
+    )
     ap.add_argument("--data", type=Path, default=ROOT / "assets" / "data")
     ap.add_argument("--strangers-out", type=Path, default=ROOT / "scripts" / "data" / "strangers_events.txt")
     args = ap.parse_args()

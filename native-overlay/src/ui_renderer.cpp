@@ -50,6 +50,76 @@ const wchar_t* tr(const OverlayAppState& st, const char* key) {
     return st.texts.text(key);
 }
 
+#ifdef _MSC_VER
+bool isChineseLocalePrefix(const std::wstring& locale) {
+    if (locale.size() < 2) return false;
+    const bool z = (locale[0] == L'z' || locale[0] == L'Z');
+    const bool h = (locale[1] == L'h' || locale[1] == L'H');
+    return z && h;
+}
+#endif
+
+const wchar_t* selectUiFontFamily(IDWriteFactory* dwrite, const std::wstring& locale) {
+#ifdef _MSC_VER
+    if (dwrite && isChineseLocalePrefix(locale)) {
+        Microsoft::WRL::ComPtr<IDWriteFontCollection> sysFonts;
+        if (SUCCEEDED(dwrite->GetSystemFontCollection(&sysFonts, FALSE)) && sysFonts) {
+            constexpr const wchar_t* kZhFamilies[] = {
+                L"Microsoft YaHei UI", L"Microsoft YaHei", L"SimHei", L"SimSun"
+            };
+            for (const wchar_t* cand : kZhFamilies) {
+                UINT32 idx = 0;
+                BOOL exists = FALSE;
+                if (SUCCEEDED(sysFonts->FindFamilyName(cand, &idx, &exists)) && exists) {
+                    return cand;
+                }
+            }
+        }
+    }
+#else
+    (void)dwrite;
+    (void)locale;
+#endif
+    return L"Segoe UI";
+}
+
+struct FontLookSpec {
+    const wchar_t* family;
+    const wchar_t* localeName;
+    float scale;
+    DWRITE_FONT_WEIGHT boldWeight;
+};
+
+FontLookSpec makeFontLookSpec(int look, const wchar_t* uiFamily, const wchar_t* localeName) {
+    const bool pixel = (look == static_cast<int>(UiLook::Arcade));
+    DWRITE_FONT_WEIGHT bold = DWRITE_FONT_WEIGHT_BOLD;
+    if (look == static_cast<int>(UiLook::Stickers)) bold = DWRITE_FONT_WEIGHT_BLACK;
+    else if (look == static_cast<int>(UiLook::Ember)) bold = DWRITE_FONT_WEIGHT_SEMI_BOLD;
+    return {pixel ? L"Consolas" : uiFamily, localeName, pixel ? 0.95f : 1.0f, bold};
+}
+
+void createFormattedFont(IDWriteFactory* dwrite, const FontLookSpec& spec,
+                         float size, DWRITE_FONT_WEIGHT weight, DWRITE_TEXT_ALIGNMENT align,
+                         DWRITE_PARAGRAPH_ALIGNMENT valign, bool wrap,
+                         Microsoft::WRL::ComPtr<IDWriteTextFormat>& out) {
+    out.Reset();
+    const DWRITE_FONT_WEIGHT actualWeight = (weight == DWRITE_FONT_WEIGHT_BOLD) ? spec.boldWeight : weight;
+    dwrite->CreateTextFormat(spec.family, nullptr, actualWeight,
+                             DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
+                             size * spec.scale, spec.localeName, &out);
+    if (!out) return;
+    out->SetTextAlignment(align);
+    out->SetParagraphAlignment(valign);
+    out->SetWordWrapping(wrap ? DWRITE_WORD_WRAPPING_WRAP : DWRITE_WORD_WRAPPING_NO_WRAP);
+    if (!wrap) {
+        DWRITE_TRIMMING trim{DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0};
+        // "0/20…", never "0/20" for 0/202
+        Microsoft::WRL::ComPtr<IDWriteInlineObject> dots;
+        dwrite->CreateEllipsisTrimmingSign(out.Get(), &dots);
+        out->SetTrimming(&trim, dots.Get());
+    }
+}
+
 }  // namespace
 
 D2D1_COLOR_F UiRenderer::raw(uint32_t rgb, float a) {
@@ -63,66 +133,22 @@ D2D1_COLOR_F UiRenderer::raw(uint32_t rgb, float a) {
 
 void UiRenderer::rebuildFonts(const std::wstring& locale) {
     if (!m_dwrite) return;
-    const wchar_t* uiFamily = L"Segoe UI";
-#ifdef _MSC_VER
-    const bool isZh = locale.size() >= 2 &&
-        (locale[0] == L'z' || locale[0] == L'Z') && (locale[1] == L'h' || locale[1] == L'H');
-    if (isZh) {
-        Microsoft::WRL::ComPtr<IDWriteFontCollection> sysFonts;
-        if (SUCCEEDED(m_dwrite->GetSystemFontCollection(&sysFonts, FALSE)) && sysFonts) {
-            constexpr const wchar_t* kZhFamilies[] = {
-                L"Microsoft YaHei UI", L"Microsoft YaHei", L"SimHei", L"SimSun"
-            };
-            for (const wchar_t* cand : kZhFamilies) {
-                UINT32 idx = 0;
-                BOOL exists = FALSE;
-                if (SUCCEEDED(sysFonts->FindFamilyName(cand, &idx, &exists)) && exists) {
-                    uiFamily = cand;
-                    break;
-                }
-            }
-        }
-    }
-#endif
+    const wchar_t* uiFamily = selectUiFontFamily(m_dwrite.Get(), locale);
     const wchar_t* localeName = locale.empty() ? L"" : locale.c_str();
-    const wchar_t* family = uiFamily;
-    float scale = 1.0f;
-    DWRITE_FONT_WEIGHT bold = DWRITE_FONT_WEIGHT_BOLD;
-    auto mkFont = [&](float size, DWRITE_FONT_WEIGHT weight, DWRITE_TEXT_ALIGNMENT align,
-                      DWRITE_PARAGRAPH_ALIGNMENT valign, bool wrap,
-                      Microsoft::WRL::ComPtr<IDWriteTextFormat>& out) {
-        out.Reset();
-        m_dwrite->CreateTextFormat(family, nullptr, weight == DWRITE_FONT_WEIGHT_BOLD ? bold : weight,
-                                   DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
-                                   size * scale, localeName, &out);
-        if (out) {
-            out->SetTextAlignment(align);
-            out->SetParagraphAlignment(valign);
-            out->SetWordWrapping(wrap ? DWRITE_WORD_WRAPPING_WRAP : DWRITE_WORD_WRAPPING_NO_WRAP);
-            DWRITE_TRIMMING trim{DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0};
-            // "0/20…", never "0/20" for 0/202
-            Microsoft::WRL::ComPtr<IDWriteInlineObject> dots;
-            if (!wrap) m_dwrite->CreateEllipsisTrimmingSign(out.Get(), &dots);
-            if (!wrap) out->SetTrimming(&trim, dots.Get());
-        }
-    };
+    IDWriteFactory* dw = m_dwrite.Get();
 
     for (int look = 0; look < kUiLooks; ++look) {
-        const bool pixel = look == static_cast<int>(UiLook::Arcade);
-        family = pixel ? L"Consolas" : uiFamily;
-        scale = pixel ? 0.95f : 1.0f;  // its letters are wider
-        bold = look == static_cast<int>(UiLook::Stickers) ? DWRITE_FONT_WEIGHT_BLACK
-             : look == static_cast<int>(UiLook::Ember)    ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_BOLD;
-        mkFont(15.5f, DWRITE_FONT_WEIGHT_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontTitle);
-        mkFont(13.0f, DWRITE_FONT_WEIGHT_MEDIUM, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontBody);
-        mkFont(12.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontBodyCenter);
-        mkFont(11.0f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSmall);
-        mkFont(11.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSmallCenter);
-        mkFont(12.5f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, true, m_fontDesc);
-        mkFont(22.0f, DWRITE_FONT_WEIGHT_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSetupTitle);
-        mkFont(14.5f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, true, m_fontSetupText);
-        mkFont(14.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSetupChoice);
-        mkFont(14.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSetupButton);
+        const FontLookSpec spec = makeFontLookSpec(look, uiFamily, localeName);
+        createFormattedFont(dw, spec, 15.5f, DWRITE_FONT_WEIGHT_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontTitle);
+        createFormattedFont(dw, spec, 13.0f, DWRITE_FONT_WEIGHT_MEDIUM, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontBody);
+        createFormattedFont(dw, spec, 12.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontBodyCenter);
+        createFormattedFont(dw, spec, 11.0f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSmall);
+        createFormattedFont(dw, spec, 11.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSmallCenter);
+        createFormattedFont(dw, spec, 12.5f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, true, m_fontDesc);
+        createFormattedFont(dw, spec, 22.0f, DWRITE_FONT_WEIGHT_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSetupTitle);
+        createFormattedFont(dw, spec, 14.5f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, true, m_fontSetupText);
+        createFormattedFont(dw, spec, 14.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSetupChoice);
+        createFormattedFont(dw, spec, 14.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSetupButton);
         const auto slots = fontSlots();
         for (int i = 0; i < kFonts; ++i) m_lookFonts[look][i] = *slots[i];
     }

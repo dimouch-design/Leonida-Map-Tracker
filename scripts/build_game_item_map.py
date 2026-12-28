@@ -529,7 +529,9 @@ def main():
     per_category["pool atm_tow"] = len(atms) - 1
     per_category["pool standout"] = len(standouts) - 1
     per_category["Kitty Litter Labs (exact Discovery bit 7)"] = len(labs)
-    per_category["Strangers, missions & random events (b/M/F)"] = sum(1 for l in strangers if not l.startswith("+ "))
+    per_category["Strangers, missions & random events (b/M/F)"] = sum(
+        1 for line in strangers if not line.startswith("+ ")
+    )
     per_category["race circuits"] = sum(1 for line in circuits if line.split()[1] == "v")
     per_category["safes, with their operation"] = len(safes)
     per_category["Wyman's Untowables (cars + shells)"] = sum(1 for line in wymans if line.split()[0] not in ("=", "@"))

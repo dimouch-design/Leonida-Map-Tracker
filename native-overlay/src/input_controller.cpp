@@ -97,100 +97,129 @@ int pickRaisedSpot(const NativeMapSnapshot& map, float viewW, float viewH, float
     return best;
 }
 
+namespace {
+
+struct PinHitSearch {
+    MarkerRef currentHover{};
+    MarkerRef best{};
+    float bestD2 = 0.0f;
+    float hoverD2 = 0.0f;
+    float releaseD2 = 0.0f;
+
+    PinHitSearch(float radiusDip, float releaseRadiusDip, MarkerRef hover)
+        : currentHover(hover),
+          bestD2(radiusDip * radiusDip),
+          hoverD2(releaseRadiusDip * releaseRadiusDip),
+          releaseD2(releaseRadiusDip * releaseRadiusDip) {}
+
+    void consider(MarkerRef ref, float px, float py, float sx, float sy, float rowRadius) {
+        const float dx = px - sx;
+        const float dy = py - sy;
+        const float d2 = dx * dx + dy * dy;
+        const float rowRel = rowRadius + 4.0f;
+        if (ref == currentHover && d2 < rowRel * rowRel && d2 < hoverD2) hoverD2 = d2;
+        if (d2 < rowRadius * rowRadius && d2 < bestD2) {
+            bestD2 = d2;
+            best = ref;
+        }
+    }
+
+    MarkerRef finish(float* outDistDip) const {
+        const bool keepHover = currentHover.valid() && hoverD2 < releaseD2 &&
+                               (!best.valid() || std::sqrt(hoverD2) <= std::sqrt(bestD2) + 3.0f);
+        if (keepHover) {
+            if (outDistDip) *outDistDip = std::sqrt(hoverD2);
+            return currentHover;
+        }
+        if (best.valid() && outDistDip) *outDistDip = std::sqrt(bestD2);
+        return best;
+    }
+};
+
+float pinHitRadiusForMarker(const OverlayAppState& st, const Marker* m, float radiusDip) {
+    if (st.gameBlipsLive && m && st.underGameBlip(*m)) {
+        return std::max(radiusDip, 28.0f);
+    }
+    return radiusDip;
+}
+
+bool isLiveMarkerVisibleForPick(const OverlayAppState& st, const Dataset& ds, const Marker& m) {
+    if (m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) return false;
+    if (!st.data.inDistrict(m)) return false;
+    return !(st.hidingCollected() && m.collectedCached);
+}
+
+struct LivePickRect {
+    bool valid = false;
+    double minWx = 0.0, minWy = 0.0, maxWx = 0.0, maxWy = 0.0;
+};
+
+LivePickRect buildLivePickRect(const OverlayAppState& st) {
+    LivePickRect r{};
+    r.valid = st.nativeMap.visibleWorldRect(st.viewW, st.viewH, 32.0f, r.minWx, r.minWy, r.maxWx, r.maxWy);
+    if (r.valid) {
+        const double padM = static_cast<double>(st.data.searchCircleM) + 450.0;
+        r.minWx -= st.cfg.offsetWx + padM;
+        r.maxWx -= st.cfg.offsetWx - padM;
+        r.minWy -= st.cfg.offsetWy + padM;
+        r.maxWy -= st.cfg.offsetWy - padM;
+    }
+    return r;
+}
+
+void collectLivePickCandidates(const Dataset& ds, const LivePickRect& rect, std::vector<int>& out) {
+    if (rect.valid) {
+        ds.queryWorldRect(rect.minWx, rect.minWy, rect.maxWx, rect.maxWy, out);
+        return;
+    }
+    out.resize(ds.markers.size());
+    for (int i = 0; i < static_cast<int>(ds.markers.size()); ++i) out[i] = i;
+}
+
+void scanDatasetLivePins(const OverlayAppState& st, const Dataset& ds, const LivePickRect& rect,
+                         float sx, float sy, float radiusDip, std::vector<int>& candidates,
+                         PinHitSearch& search) {
+    if (!ds.loaded) return;
+    collectLivePickCandidates(ds, rect, candidates);
+    for (int i : candidates) {
+        const Marker& m = ds.markers[i];
+        if (!isLiveMarkerVisibleForPick(st, ds, m)) continue;
+        double wx = 0.0, wy = 0.0;
+        float wz = 0.0f, px = 0.0f, py = 0.0f;
+        st.markerWorldPos3D(m, wx, wy, wz);
+        if (!st.nativeMap.projectWorldToDip(wx, wy, wz, st.viewW, st.viewH, px, py)) continue;
+        search.consider(MarkerRef{ds.source, i}, px, py, sx, sy, pinHitRadiusForMarker(st, &m, radiusDip));
+    }
+}
+
+}  // namespace
+
 MarkerRef InputController::pickProjectedPinNear(const OverlayAppState& st, float sx, float sy, float radiusDip,
                                                MarkerRef currentHover, float* outDistDip) const {
     if (st.visiblePins.empty() && st.nativeMap.active && st.cfg.overlayEnabled) {
         return pickLiveMapPinNear(st, sx, sy, radiusDip, currentHover, outDistDip);
     }
-    MarkerRef best{};
-    float bestD2 = radiusDip * radiusDip;
-    const float releaseRadius = radiusDip + 4.0f;
-    float hoverD2 = releaseRadius * releaseRadius;
+    PinHitSearch search(radiusDip, radiusDip + 4.0f, currentHover);
     for (const auto& pin : st.visiblePins) {
-        float rowRadius = radiusDip;
-        if (st.gameBlipsLive) {
-            if (const Marker* m = st.data.getMarker(pin.ref); m && st.underGameBlip(*m)) {
-                rowRadius = std::max(radiusDip, 28.0f);
-            }
-        }
-        const float dx = pin.sx - sx;
-        const float dy = pin.sy - sy;
-        const float d2 = dx * dx + dy * dy;
-        const float rowRel = rowRadius + 4.0f;
-        if (pin.ref == currentHover && d2 < rowRel * rowRel && d2 < hoverD2) hoverD2 = d2;
-        if (d2 < rowRadius * rowRadius && d2 < bestD2) {
-            bestD2 = d2;
-            best = pin.ref;
-        }
+        const float rowRadius = pinHitRadiusForMarker(st, st.data.getMarker(pin.ref), radiusDip);
+        search.consider(pin.ref, pin.sx, pin.sy, sx, sy, rowRadius);
     }
-    if (currentHover.valid() && hoverD2 < releaseRadius * releaseRadius &&
-        (!best.valid() || std::sqrt(hoverD2) <= std::sqrt(bestD2) + 3.0f)) {
-        if (outDistDip) *outDistDip = std::sqrt(hoverD2);
-        return currentHover;
-    }
-    if (best.valid() && outDistDip) *outDistDip = std::sqrt(bestD2);
-    return best;
+    return search.finish(outDistDip);
 }
 
 MarkerRef InputController::pickLiveMapPinNear(const OverlayAppState& st, float sx, float sy, float radiusDip,
                                               MarkerRef currentHover, float* outDistDip) const {
     if (!st.nativeMap.active || st.viewW <= 1.0f || st.viewH <= 1.0f) return {};
-    MarkerRef best{};
-    float bestD2 = radiusDip * radiusDip;
-    const float releaseRadius = std::max(radiusDip, 28.0f) + 4.0f;
-    float hoverD2 = releaseRadius * releaseRadius;
-
-    double rectMinWx = 0.0, rectMinWy = 0.0, rectMaxWx = 0.0, rectMaxWy = 0.0;
-    const bool haveRect = st.nativeMap.visibleWorldRect(st.viewW, st.viewH, 32.0f,
-                                                        rectMinWx, rectMinWy, rectMaxWx, rectMaxWy);
-    const double padM = static_cast<double>(st.data.searchCircleM) + 450.0;
-    if (haveRect) {
-        rectMinWx -= st.cfg.offsetWx + padM;
-        rectMaxWx -= st.cfg.offsetWx - padM;
-        rectMinWy -= st.cfg.offsetWy + padM;
-        rectMaxWy -= st.cfg.offsetWy - padM;
-    }
+    PinHitSearch search(radiusDip, std::max(radiusDip, 28.0f) + 4.0f, currentHover);
+    const LivePickRect rect = buildLivePickRect(st);
     std::vector<int> candidates;
-    auto scanDs = [&](const Dataset& ds) {
-        if (!ds.loaded) return;
-        if (haveRect) {
-            ds.queryWorldRect(rectMinWx, rectMinWy, rectMaxWx, rectMaxWy, candidates);
-        } else {
-            candidates.resize(ds.markers.size());
-            for (int i = 0; i < static_cast<int>(ds.markers.size()); ++i) candidates[i] = i;
-        }
-        for (int i : candidates) {
-            const Marker& m = ds.markers[i];
-            if ((m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) || !st.data.inDistrict(m)) continue;
-            if (st.hidingCollected() && m.collectedCached) continue;
-            double wx = 0.0, wy = 0.0;
-            float wz = 0.0f;
-            st.markerWorldPos3D(m, wx, wy, wz);
-            float px = 0.0f, py = 0.0f;
-            if (!st.nativeMap.projectWorldToDip(wx, wy, wz, st.viewW, st.viewH, px, py)) continue;
-            float rowRadius = (st.gameBlipsLive && st.underGameBlip(m)) ? std::max(radiusDip, 28.0f) : radiusDip;
-            const float dx = px - sx;
-            const float dy = py - sy;
-            const float d2 = dx * dx + dy * dy;
-            const MarkerRef ref{ds.source, i};
-            const float rowRel = rowRadius + 4.0f;
-            if (ref == currentHover && d2 < rowRel * rowRel && d2 < hoverD2) hoverD2 = d2;
-            if (d2 < rowRadius * rowRadius && d2 < bestD2) {
-                bestD2 = d2;
-                best = ref;
-            }
-        }
-    };
-    if (st.cfg.source == MapSource::Gamersky || st.cfg.source == MapSource::Both) scanDs(st.data.gamersky);
-    if (st.cfg.source == MapSource::MapGenie || st.cfg.source == MapSource::Both) scanDs(st.data.mapgenie);
-
-    if (currentHover.valid() && hoverD2 < releaseRadius * releaseRadius &&
-        (!best.valid() || std::sqrt(hoverD2) <= std::sqrt(bestD2) + 3.0f)) {
-        if (outDistDip) *outDistDip = std::sqrt(hoverD2);
-        return currentHover;
+    if (st.cfg.source == MapSource::Gamersky || st.cfg.source == MapSource::Both) {
+        scanDatasetLivePins(st, st.data.gamersky, rect, sx, sy, radiusDip, candidates, search);
     }
-    if (best.valid() && outDistDip) *outDistDip = std::sqrt(bestD2);
-    return best;
+    if (st.cfg.source == MapSource::MapGenie || st.cfg.source == MapSource::Both) {
+        scanDatasetLivePins(st, st.data.mapgenie, rect, sx, sy, radiusDip, candidates, search);
+    }
+    return search.finish(outDistDip);
 }
 
 MarkerRef InputController::pickMapMarkerAt(const OverlayAppState& st, float sx, float sy, float pinRadiusDip,
@@ -1636,14 +1665,29 @@ void InputController::captureKey(OverlayAppState& st, UINT vk) {
     st.showToast(tr(st, "input.key_refused"), 4.0);
 }
 
-bool InputController::syncHoverToVisiblePins(OverlayAppState& st) {
+namespace {
+
+bool isMouseInsideOpenPanels(const OverlayAppState& st) {
+    if (!st.menuOpen) return false;
+    if (ptInRect(st.menuRect, st.mouseX, st.mouseY)) return true;
+    return st.activeDetailMarker().valid() && ptInRect(st.detailRect, st.mouseX, st.mouseY);
+}
+
+bool canSyncHoverPins(const OverlayAppState& st) {
     if (!st.nativeMap.active || !st.cfg.overlayEnabled || st.visiblePins.empty()) return false;
-    if (st.menuOpen) {
-        if (ptInRect(st.menuRect, st.mouseX, st.mouseY) ||
-            (st.activeDetailMarker().valid() && ptInRect(st.detailRect, st.mouseX, st.mouseY))) {
-            return false;
-        }
-    }
+    return !isMouseInsideOpenPanels(st);
+}
+
+MarkerRef chooseCloserHoverPick(MarkerRef primary, float primaryDist, MarkerRef alt, float altDist) {
+    if (!alt.valid()) return primary;
+    if (!primary.valid() || altDist < primaryDist) return alt;
+    return primary;
+}
+
+}  // namespace
+
+bool InputController::syncHoverToVisiblePins(OverlayAppState& st) {
+    if (!canSyncHoverPins(st)) return false;
     const float baseR = st.estimateMapPinRadiusDip();
     const float pickRadius = m_lastPointerWasPad ? std::max(28.0f, baseR + 14.0f) : std::max(22.0f, baseR + 10.0f);
     const float raisedSideDip = m_lastPointerWasPad ? 36.0f : 30.0f;
@@ -1655,7 +1699,7 @@ bool InputController::syncHoverToVisiblePins(OverlayAppState& st) {
         const MarkerRef altPicked = pickMapMarkerAt(st, m_altPadProbeX, m_altPadProbeY, pickRadius,
                                                     raisedSideDip, 24.0f, st.hoveredMarker,
                                                     nullptr, nullptr, nullptr, &altDist);
-        if (altPicked.valid() && (!picked.valid() || altDist < hitDist)) picked = altPicked;
+        picked = chooseCloserHoverPick(picked, hitDist, altPicked, altDist);
     }
     if (picked == st.hoveredMarker) return false;
     st.hoveredMarker = picked;

@@ -16,13 +16,13 @@ import array
 import gzip
 import json
 import math
+import os
 import re
 import struct
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_GROUND = Path(r"F:\GTA_6\mods-source\save-garage\ui\map\ground.bin.gz")
 
 NONE, WATER = 0, 1
 ROAD_BIT = 0x8000
@@ -99,50 +99,54 @@ class GroundGrid:
     def decode_z(code: int) -> float:
         return round((code - 4000) / 10.0, 1)
 
+    def _in_bounds(self, wx: float, wy: float) -> bool:
+        return self.x_min <= wx < self.x_max and self.y_min < wy <= self.y_max
+
+    def _resolve_upper_surface(
+        self, source: str, cat_id: int, s: int, u: int, road_deck: bool, text: str
+    ) -> tuple[float | None, str]:
+        if u <= 0 or UNDER_RE.search(text):
+            return None, ""
+        upper_z = self.decode_z(s + u)
+        if (source, cat_id) in UPPER_CATEGORIES:
+            return upper_z, "upper_cat"
+        if BRIDGE_RE.search(text):
+            return upper_z, "bridge_kw"
+        # For building rooftop keywords, avoid snapping onto an elevated highway overpass (ROAD_BIT)
+        # unless there is no road deck flag or upper_z is modest/clearly building roof.
+        if ROOF_RE.search(text) and not road_deck:
+            return upper_z, "roof_kw"
+        return None, ""
+
     def resolve_marker_z(self, source: str, cat_id: int, wx: float, wy: float, text: str) -> tuple[float | None, str]:
         if not (math.isfinite(wx) and math.isfinite(wy)):
             return None, "invalid"
-        if not (self.x_min <= wx < self.x_max and self.y_min < wy <= self.y_max):
+        is_water_cat = (source, cat_id) in WATER_CATEGORIES
+        if not self._in_bounds(wx, wy):
             # Offshore out-of-bounds ocean markers sit at sea level if underwater/water category
-            if (source, cat_id) in WATER_CATEGORIES:
-                return 0.0, "ocean_oob"
-            return None, "out_of_bounds"
+            return (0.0, "ocean_oob") if is_water_cat else (None, "out_of_bounds")
+        if is_water_cat:
+            return 0.0, "water_cat"
 
         c = min(self.w - 1, max(0, int((wx - self.x_min) // self.cell)))
         r = min(self.h - 1, max(0, int((self.y_max - wy) // self.cell)))
         idx = r * self.w + c
         s = self.street[idx]
         u_raw = self.up[idx]
-        road_deck = bool(u_raw & ROAD_BIT)
         u = u_raw & ~ROAD_BIT
-
-        if (source, cat_id) in WATER_CATEGORIES:
-            return 0.0, "water_cat"
-
-        has_under = bool(UNDER_RE.search(text))
 
         if s == WATER:
             # In SGGR v2, a WATER cell with u > 0 holds a pier, dock, or bridge deck at absolute code u.
-            if u > 0 and not has_under:
+            if u > 0 and not UNDER_RE.search(text):
                 return self.decode_z(u), "water_deck"
             return 0.0, "water"
-
         if s == NONE:
             return None, "no_ground"
 
-        street_z = self.decode_z(s)
-        if u > 0 and not has_under:
-            upper_z = self.decode_z(s + u)
-            if (source, cat_id) in UPPER_CATEGORIES:
-                return upper_z, "upper_cat"
-            if BRIDGE_RE.search(text):
-                return upper_z, "bridge_kw"
-            # For building rooftop keywords, avoid snapping onto an elevated highway overpass (ROAD_BIT)
-            # unless there is no road deck flag or upper_z is modest/clearly building roof.
-            if ROOF_RE.search(text) and not road_deck:
-                return upper_z, "roof_kw"
-
-        return street_z, "street"
+        upper_z, upper_kind = self._resolve_upper_surface(source, cat_id, s, u, bool(u_raw & ROAD_BIT), text)
+        if upper_z is not None:
+            return upper_z, upper_kind
+        return self.decode_z(s), "street"
 
 
 def load_localized_texts(data_dir: Path) -> tuple[dict[str, str], dict[str, str]]:
@@ -187,9 +191,17 @@ def bake_file(path: Path, source: str, grid: GroundGrid, extra_texts: dict[str, 
 
 
 def main() -> int:
+    env_ground = os.environ.get("LEONIDA_GROUND_GRID")
+    default_ground = Path(env_ground) if env_ground else None
     ap = argparse.ArgumentParser(description="Bake 3D marker elevation (wz) from SGGR v2 ground.bin.gz.")
     ap.add_argument("--data", type=Path, default=ROOT / "assets" / "data")
-    ap.add_argument("--ground", type=Path, default=DEFAULT_GROUND)
+    ap.add_argument(
+        "--ground",
+        type=Path,
+        default=default_ground,
+        required=(default_ground is None),
+        help="Path to SGGR v2 ground.bin.gz (or set LEONIDA_GROUND_GRID)",
+    )
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 

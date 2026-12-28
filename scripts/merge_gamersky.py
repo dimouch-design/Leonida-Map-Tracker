@@ -147,30 +147,27 @@ def write_marker_file(path, data):
         f.write("\n")
 
 
-def merge(data: Path, decisions: Path):
-    gamersky, mapgenie = read_json(data / "gamersky.json"), read_json(data / "mapgenie.json")
-    head, links = read_links(data / "gamersky_links.txt")
-    more, skipped = read_decisions(decisions)
-
-    # What an earlier run added goes first
-    added_categories = set(CATEGORIES)
+def _remove_merged_entries(mapgenie: dict, added_categories: set) -> set:
     before = {m["id"] for m in mapgenie["markers"] if m["catId"] in added_categories}
     mapgenie["markers"] = [m for m in mapgenie["markers"] if m["catId"] not in added_categories]
     for group in mapgenie["groups"]:
         group["categories"] = [c for c in group["categories"] if c["id"] not in added_categories]
     mapgenie["groups"] = [g for g in mapgenie["groups"] if g["name"] not in GROUPS]
-    links = {a: b for a, b in links.items() if b not in before}
-    links.update(more)
+    return before
 
+
+def _strip_previous_merge(mapgenie: dict, links: dict, more: dict) -> tuple[set, dict, dict]:
+    before = _remove_merged_entries(mapgenie, set(CATEGORIES))
+    cleaned_links = {a: b for a, b in links.items() if b not in before}
+    cleaned_links.update(more)
     by_id = {m["id"]: m for m in mapgenie["markers"]}
-    wrong = [(a, b) for a, b in links.items() if b not in by_id]
+    wrong = [(a, b) for a, b in cleaned_links.items() if b not in by_id]
     if wrong:
         raise SystemExit(f"pairs whose MapGenie marker is gone: {wrong}")
+    return before, cleaned_links, by_id
 
-    files = {lang: read_json(data / f"markers.{lang}.json") for lang in ["en", *NAMES]}
-    texts = {lang: files[lang].get("gamersky", {}).get("markers", {}) for lang in ("en", "fr", "de")}
 
-    # Categories, with the color of the source and a picture of MapGenie's (the mod has its own icons)
+def _add_merged_groups_and_categories(gamersky: dict, mapgenie: dict) -> None:
     colors = {c["id"]: c["color"] for g in gamersky["groups"] for c in g["categories"]}
     pictures = {c["name"]: c["iconRect"] for g in mapgenie["groups"] for c in g["categories"]}
     groups = {g["name"]: g for g in mapgenie["groups"]}
@@ -178,15 +175,46 @@ def merge(data: Path, decisions: Path):
         groups[name] = {"id": group_id, "name": name, "color": color, "categories": []}
         mapgenie["groups"].append(groups[name])
     for category_id, (group, name) in CATEGORIES.items():
-        groups[group]["categories"].append({"id": category_id, "name": name, "color": colors[category_id],
-                                            "iconRect": pictures["Curiosity"]})
+        groups[group]["categories"].append({
+            "id": category_id,
+            "name": name,
+            "color": colors[category_id],
+            "iconRect": pictures["Curiosity"],
+        })
 
-    # The markers MapGenie does not have
+
+def _resolve_merged_category(cat_id: int) -> int:
+    if cat_id in SAME_AS_NOTES:
+        return NOTES
+    return cat_id if cat_id in CATEGORIES else OTHERS
+
+
+def _build_merged_marker_entry(m: dict, english: dict) -> dict:
+    entry = {
+        "id": m["id"],
+        "catId": _resolve_merged_category(m["catId"]),
+        "title": english["title"],
+        "desc": english.get("desc", ""),
+        "tx": m["tx"],
+        "ty": m["ty"],
+        "wx": m["wx"],
+        "wy": m["wy"],
+    }
+    if "wz" in m:
+        entry["wz"] = m["wz"]
+    if m.get("exact3d"):
+        entry["exact3d"] = True
+    return entry
+
+
+def _append_unlinked_gamersky_markers(
+    gamersky: dict, mapgenie: dict, by_id: dict, before: set, links: dict, skipped: set, files: dict, texts: dict
+) -> int:
     for lang in ("fr", "de"):
         for marker_id in before:
             files[lang].setdefault("markers", {}).pop(str(marker_id), None)
     count = 0
-    for m in sorted(gamersky["markers"], key=lambda m: m["id"]):
+    for m in sorted(gamersky["markers"], key=lambda item: item["id"]):
         if m["id"] in links or m["id"] in skipped:
             continue
         if m["id"] in by_id:
@@ -195,33 +223,42 @@ def merge(data: Path, decisions: Path):
         english = texts["en"].get(key)
         if not english or not english.get("title"):
             raise SystemExit(f"no English text for the Gamersky marker {key}")
-        category = NOTES if m["catId"] in SAME_AS_NOTES else m["catId"] if m["catId"] in CATEGORIES else OTHERS
-        entry = {
-            "id": m["id"], "catId": category, "title": english["title"], "desc": english.get("desc", ""),
-            "tx": m["tx"], "ty": m["ty"], "wx": m["wx"], "wy": m["wy"],
-        }
-        if "wz" in m:
-            entry["wz"] = m["wz"]
-        if m.get("exact3d"):
-            entry["exact3d"] = True
-        mapgenie["markers"].append(entry)
+        mapgenie["markers"].append(_build_merged_marker_entry(m, english))
         for lang in ("fr", "de"):
             if key in texts[lang]:
                 files[lang]["markers"][key] = dict(texts[lang][key])
         links[m["id"]] = m["id"]
         count += 1
+    return count
 
-    # Gamersky's guides, under MapGenie's own text
+
+def _strip_existing_guides(by_id: dict, files: dict) -> None:
     for m in by_id.values():
         m["desc"] = without_guide(m["desc"], "en")
     for entry in files["fr"]["markers"].values():
         if "desc" in entry:
             entry["desc"] = without_guide(entry["desc"], "fr")
+
+
+def _apply_french_guide(files: dict, texts: dict, gs_id: int, target_id: int, own: str, robbery: bool) -> None:
+    french = texts["fr"].get(str(gs_id), {}).get("desc", "")
+    if own:
+        french = guide_only(french, "fr", robbery)
+    if french:
+        entry = files["fr"]["markers"].setdefault(str(target_id), {})
+        base = entry.get("desc") or own.replace("**", "").replace("||", "")
+        entry["desc"] = with_guide(base, french, "fr")
+
+
+def _apply_gamersky_guides(gamersky: dict, by_id: dict, links: dict, files: dict, texts: dict) -> int:
+    _strip_existing_guides(by_id, files)
     category_of = {m["id"]: m["catId"] for m in gamersky["markers"]}
     guides = 0
     done = set()
-    for a in sorted(links, key=lambda a: -len(texts["en"].get(str(a), {}).get("desc", ""))):
-        target, english = by_id.get(links[a]), texts["en"].get(str(a), {}).get("desc", "")
+    ordered = sorted(links, key=lambda a: -len(texts["en"].get(str(a), {}).get("desc", "")))
+    for a in ordered:
+        target = by_id.get(links[a])
+        english = texts["en"].get(str(a), {}).get("desc", "")
         if target is None or not english or target["id"] in done:
             continue
         if category_of[a] not in GUIDE_CATEGORIES and target["desc"]:
@@ -235,12 +272,31 @@ def merge(data: Path, decisions: Path):
         done.add(target["id"])
         guides += 1
         target["desc"] = with_guide(own, english, "en")
-        french = texts["fr"].get(str(a), {}).get("desc", "")
-        if own:
-            french = guide_only(french, "fr", robbery)
-        if french:
-            entry = files["fr"]["markers"].setdefault(str(target["id"]), {})
-            entry["desc"] = with_guide(entry.get("desc") or own.replace("**", "").replace("||", ""), french, "fr")
+        _apply_french_guide(files, texts, a, target["id"], own, robbery)
+    return guides
+
+
+def _write_localized_merged_names(data: Path, files: dict) -> None:
+    for lang, names in NAMES.items():
+        for group in (EVENTS, MISSIONS, EXTRAS):
+            files[lang].setdefault("groups", {})[group] = names[group]
+        for _, category in CATEGORIES.values():
+            files[lang].setdefault("categories", {})[category] = names[category]
+        write_marker_file(data / f"markers.{lang}.json", files[lang])
+
+
+def merge(data: Path, decisions: Path):
+    gamersky, mapgenie = read_json(data / "gamersky.json"), read_json(data / "mapgenie.json")
+    head, links = read_links(data / "gamersky_links.txt")
+    more, skipped = read_decisions(decisions)
+
+    before, links, by_id = _strip_previous_merge(mapgenie, links, more)
+    files = {lang: read_json(data / f"markers.{lang}.json") for lang in ["en", *NAMES]}
+    texts = {lang: files[lang].get("gamersky", {}).get("markers", {}) for lang in ("en", "fr", "de")}
+
+    _add_merged_groups_and_categories(gamersky, mapgenie)
+    count = _append_unlinked_gamersky_markers(gamersky, mapgenie, by_id, before, links, skipped, files, texts)
+    guides = _apply_gamersky_guides(gamersky, by_id, links, files, texts)
 
     (data / "mapgenie.json").write_bytes(
         json.dumps(mapgenie, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n")
@@ -248,12 +304,7 @@ def merge(data: Path, decisions: Path):
     lines = head + [f"{a} {links[a]}" for a in sorted(links, key=order.__getitem__)]
     (data / "gamersky_links.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
-    for lang, names in NAMES.items():
-        for group in (EVENTS, MISSIONS, EXTRAS):
-            files[lang].setdefault("groups", {})[group] = names[group]
-        for _, category in CATEGORIES.values():
-            files[lang].setdefault("categories", {})[category] = names[category]
-        write_marker_file(data / f"markers.{lang}.json", files[lang])
+    _write_localized_merged_names(data, files)
     print(f"{count} markers added to mapgenie.json, {guides} guides, {len(links)} pairs, {len(skipped)} left out")
     return count, guides
 

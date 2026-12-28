@@ -17,6 +17,7 @@ Mirrors every upgraded MapGenie marker to consistent `gamersky.json` twins (`gam
 import argparse
 import json
 import math
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -26,16 +27,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import apply_exact_3d_coords as a3d  # noqa: E402
 import merge_gamersky as mg_mod  # noqa: E402
 
-DEFAULT_SCENARIO_JSON = Path(
-    r"C:\Users\56562\.gemini\antigravity\brain\7078e622-da7c-45b0-89e8-8d4ef43aab5b\scratch\rpf_3d\rpf_scenario_collectibles.json"
-)
 
-
-def mutual_nearest_neighbors(
-    pts: list[dict], markers: list[dict], max_dist_m: float
-) -> list[tuple[int, dict, float]]:
-    if not pts or not markers:
-        return []
+def _nearest_marker_for_points(pts: list[dict], markers: list[dict], max_dist_m: float) -> dict[int, tuple[int, float]]:
     best_m_for_p: dict[int, tuple[int, float]] = {}
     for pi, p in enumerate(pts):
         best_mid = -1
@@ -47,7 +40,10 @@ def mutual_nearest_neighbors(
                 best_mid = m["id"]
         if best_mid >= 0 and best_d <= max_dist_m:
             best_m_for_p[pi] = (best_mid, best_d)
+    return best_m_for_p
 
+
+def _nearest_point_for_markers(pts: list[dict], markers: list[dict], max_dist_m: float) -> dict[int, tuple[int, float]]:
     best_p_for_m: dict[int, tuple[int, float]] = {}
     for m in markers:
         best_pi = -1
@@ -59,7 +55,16 @@ def mutual_nearest_neighbors(
                 best_pi = pi
         if best_pi >= 0 and best_d <= max_dist_m:
             best_p_for_m[m["id"]] = (best_pi, best_d)
+    return best_p_for_m
 
+
+def mutual_nearest_neighbors(
+    pts: list[dict], markers: list[dict], max_dist_m: float
+) -> list[tuple[int, dict, float]]:
+    if not pts or not markers:
+        return []
+    best_m_for_p = _nearest_marker_for_points(pts, markers, max_dist_m)
+    best_p_for_m = _nearest_point_for_markers(pts, markers, max_dist_m)
     out: list[tuple[int, dict, float]] = []
     for pi, (mid, d2) in best_m_for_p.items():
         if best_p_for_m.get(mid, (-1, 0.0))[0] == pi:
@@ -67,58 +72,36 @@ def mutual_nearest_neighbors(
     return out
 
 
-def build_scenario_upgrades(
-    data_dir: Path,
-    scenario_records: list[dict],
-    card_max_dist_m: float = 45.0,
-    mnn_max_dist_m: float = 25.0,
-    twin_max_dist_m: float = 45.0,
-) -> tuple[dict, dict]:
-    mapgenie = json.loads((data_dir / "mapgenie.json").read_text(encoding="utf-8-sig"))
-    gamersky = json.loads((data_dir / "gamersky.json").read_text(encoding="utf-8-sig"))
-    mg_cats = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
-    mg_by_id = {m["id"]: m for m in mapgenie["markers"]}
-    gs_by_id = {m["id"]: m for m in gamersky["markers"]}
+def _is_exact_mg_collectible_row(ps: list[str]) -> bool:
+    if len(ps) != 3 or ps[0] in ("=", "@", "+"):
+        return False
+    return ps[1] == "c" and ps[2].startswith("mg:")
 
-    links_path = data_dir / "gamersky_links.txt"
-    _, gs_to_mg = mg_mod.read_links(links_path) if links_path.exists() else ([], {})
-    mg_to_gs: dict[int, list[int]] = defaultdict(list)
-    for gid, mid in gs_to_mg.items():
-        if gid in gs_by_id:
-            mg_to_gs[mid].append(gid)
 
+def _load_exact_collectible_map(game_items_path: Path) -> dict[int, int]:
     gi_exact: dict[int, int] = {}
-    for line in (data_dir / "game_items.txt").read_text(encoding="ascii").splitlines():
+    for line in game_items_path.read_text(encoding="ascii").splitlines():
+        if line.startswith("#"):
+            continue
         ps = line.split()
-        if (
-            len(ps) == 3
-            and not line.startswith("#")
-            and ps[0] not in ("=", "@", "+")
-            and ps[1] == "c"
-            and ps[2].startswith("mg:")
-        ):
+        if _is_exact_mg_collectible_row(ps):
             gi_exact[int(ps[0], 16)] = int(ps[2][3:])
+    return gi_exact
 
-    mg_upgrades: dict[str, dict] = {}
-    gs_upgrades: dict[str, dict] = {}
-    stats = {
-        "cards_applied": 0,
-        "cards_shifted_gt_05m": 0,
-        "cards_skipped_far": 0,
-        "meteorites_applied": 0,
-        "meteorites_shifted_gt_05m": 0,
-        "doubloons_applied": 0,
-        "doubloons_shifted_gt_05m": 0,
-        "gs_twins_synced": 0,
-    }
 
-    # 1. Direct collectable_hash join for Collectible Cards
+def _apply_card_scenario_upgrades(
+    scenario_records: list[dict],
+    gi_exact: dict[int, int],
+    mg_by_id: dict[int, dict],
+    card_max_dist_m: float,
+    mg_upgrades: dict[str, dict],
+    stats: dict[str, int],
+) -> None:
     cards_by_mg: dict[int, list[dict]] = defaultdict(list)
     for rec in scenario_records:
         if rec.get("category") != "collectible_card":
             continue
-        ch = int(str(rec["collectable_hash"]), 16)
-        mid = gi_exact.get(ch)
+        mid = gi_exact.get(int(str(rec["collectable_hash"]), 16))
         if mid is not None and mid in mg_by_id:
             cards_by_mg[mid].append(rec)
 
@@ -141,13 +124,23 @@ def build_scenario_upgrades(
         if math.hypot(d2, dz) > 0.5:
             stats["cards_shifted_gt_05m"] += 1
 
-    # 2. Category-constrained 1-to-1 mutual-nearest-neighbor for Meteorites & Gold Doubloons
-    for scen_cat, mg_cat_name, tier_tag, count_key, shift_key in (
+
+def _apply_mnn_category_upgrades(
+    scenario_records: list[dict],
+    mapgenie_markers: list[dict],
+    mg_cats: dict[int, str],
+    mg_by_id: dict[int, dict],
+    mnn_max_dist_m: float,
+    mg_upgrades: dict[str, dict],
+    stats: dict[str, int],
+) -> None:
+    specs = (
         ("meteorite", "Meteorite", "rpf_scenario_meteorite", "meteorites_applied", "meteorites_shifted_gt_05m"),
         ("doubloon", "Gold Doubloon", "rpf_scenario_doubloon", "doubloons_applied", "doubloons_shifted_gt_05m"),
-    ):
+    )
+    for scen_cat, mg_cat_name, tier_tag, count_key, shift_key in specs:
         pts = [r for r in scenario_records if r.get("category") == scen_cat]
-        markers = [m for m in mapgenie["markers"] if mg_cats[m["catId"]] == mg_cat_name]
+        markers = [m for m in mapgenie_markers if mg_cats[m["catId"]] == mg_cat_name]
         for mid, pt, d2 in mutual_nearest_neighbors(pts, markers, mnn_max_dist_m):
             m = mg_by_id[mid]
             dz = abs(pt["z"] - float(m.get("wz", pt["z"])))
@@ -162,21 +155,76 @@ def build_scenario_upgrades(
             if math.hypot(d2, dz) > 0.5:
                 stats[shift_key] += 1
 
-    # 3. Mirror to consistent Gamersky twins within 45.0 m
+
+def _mirror_gamersky_twins(
+    mg_upgrades: dict[str, dict],
+    mg_to_gs: dict[int, list[int]],
+    gs_by_id: dict[int, dict],
+    twin_max_dist_m: float,
+    stats: dict[str, int],
+) -> dict[str, dict]:
+    gs_upgrades: dict[str, dict] = {}
     for mid_str, entry in mg_upgrades.items():
-        mid = int(mid_str)
-        for gid in mg_to_gs.get(mid, []):
+        for gid in mg_to_gs.get(int(mid_str), []):
             gm = gs_by_id[gid]
             if math.hypot(gm["wx"] - entry["wx"], gm["wy"] - entry["wy"]) <= twin_max_dist_m:
                 gs_upgrades[str(gid)] = dict(entry)
                 stats["gs_twins_synced"] += 1
+    return gs_upgrades
 
+
+def build_scenario_upgrades(
+    data_dir: Path,
+    scenario_records: list[dict],
+    card_max_dist_m: float = 45.0,
+    mnn_max_dist_m: float = 25.0,
+    twin_max_dist_m: float = 45.0,
+) -> tuple[dict, dict]:
+    mapgenie = json.loads((data_dir / "mapgenie.json").read_text(encoding="utf-8-sig"))
+    gamersky = json.loads((data_dir / "gamersky.json").read_text(encoding="utf-8-sig"))
+    mg_cats = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
+    mg_by_id = {m["id"]: m for m in mapgenie["markers"]}
+    gs_by_id = {m["id"]: m for m in gamersky["markers"]}
+
+    links_path = data_dir / "gamersky_links.txt"
+    _, gs_to_mg = mg_mod.read_links(links_path) if links_path.exists() else ([], {})
+    mg_to_gs: dict[int, list[int]] = defaultdict(list)
+    for gid, mid in gs_to_mg.items():
+        if gid in gs_by_id:
+            mg_to_gs[mid].append(gid)
+
+    gi_exact = _load_exact_collectible_map(data_dir / "game_items.txt")
+    mg_upgrades: dict[str, dict] = {}
+    stats = {
+        "cards_applied": 0,
+        "cards_shifted_gt_05m": 0,
+        "cards_skipped_far": 0,
+        "meteorites_applied": 0,
+        "meteorites_shifted_gt_05m": 0,
+        "doubloons_applied": 0,
+        "doubloons_shifted_gt_05m": 0,
+        "gs_twins_synced": 0,
+    }
+
+    _apply_card_scenario_upgrades(scenario_records, gi_exact, mg_by_id, card_max_dist_m, mg_upgrades, stats)
+    _apply_mnn_category_upgrades(
+        scenario_records, mapgenie["markers"], mg_cats, mg_by_id, mnn_max_dist_m, mg_upgrades, stats
+    )
+    gs_upgrades = _mirror_gamersky_twins(mg_upgrades, mg_to_gs, gs_by_id, twin_max_dist_m, stats)
     return {"mapgenie": mg_upgrades, "gamersky": gs_upgrades}, stats
 
 
 def main() -> int:
+    env_scenario = os.environ.get("LEONIDA_SCENARIO_3D_JSON")
+    default_scenario = Path(env_scenario) if env_scenario else None
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--scenario-json", type=Path, default=DEFAULT_SCENARIO_JSON)
+    ap.add_argument(
+        "--scenario-json",
+        type=Path,
+        default=default_scenario,
+        required=(default_scenario is None),
+        help="Path to rpf_scenario_collectibles.json (or set LEONIDA_SCENARIO_3D_JSON)",
+    )
     ap.add_argument("--data", type=Path, default=ROOT / "assets" / "data")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()

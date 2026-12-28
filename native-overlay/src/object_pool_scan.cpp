@@ -123,6 +123,69 @@ bool readModelHash64Seh(uintptr_t archetype, const ModelTableGlobals& models, ui
     }
 }
 
+bool isFiniteSearchSphere(float cx, float cy, float cz, float maxRadius) {
+    const bool coordsOk = std::isfinite(cx) && std::isfinite(cy) && std::isfinite(cz);
+    return coordsOk && std::isfinite(maxRadius) && maxRadius > 0.0f;
+}
+
+bool isValidPoolHeader(const RawFwPoolHeader& pool) {
+    if (!ptrOk(pool.storage) || !ptrOk(pool.slots) || pool.mask == 0u) return false;
+    if (pool.stride < kMinObjectStride || pool.stride > kMaxObjectStride) return false;
+    if (pool.capacity == 0u || pool.capacity > kMaxObjectCapacity) return false;
+    const uint64_t storageBytes = static_cast<uint64_t>(pool.capacity) * static_cast<uint64_t>(pool.stride);
+    const uint64_t slotsBytes = static_cast<uint64_t>(pool.capacity) * sizeof(uint32_t);
+    const uintptr_t maxAddr = std::numeric_limits<uintptr_t>::max();
+    return storageBytes <= maxAddr - pool.storage && slotsBytes <= maxAddr - pool.slots;
+}
+
+bool isValidModelTable(const ModelTableGlobals& models) {
+    if (!ptrOk(models.arrayPtr) || !ptrOk(models.bitmapPtr)) return false;
+    return models.stride >= sizeof(uintptr_t) && models.stride <= 0x1000u;
+}
+
+struct PoolScanContext {
+    RawFwPoolHeader pool{};
+    ModelTableGlobals models{};
+    double cx = 0.0;
+    double cy = 0.0;
+    double cz = 0.0;
+    uint64_t targetModel64 = 0ull;
+    double bestDistSq = 0.0;
+    bool found = false;
+};
+
+bool isBetterDistance(double distSq, double bestDistSq, bool alreadyFound) {
+    if (!std::isfinite(distSq)) return false;
+    return alreadyFound ? (distSq < bestDistSq) : (distSq <= bestDistSq);
+}
+
+void inspectObjectSlot(PoolScanContext& ctx, uint32_t slotIdx, uint32_t slotState, ObjectPoolMatch& out) {
+    // RAGE9 fwPool occupancy predicate: all bits in pool.mask set
+    if (((~slotState) & ctx.pool.mask) != 0u) return;
+    const uintptr_t entAddr = ctx.pool.storage + static_cast<uintptr_t>(slotIdx) * ctx.pool.stride;
+    uintptr_t archetype = 0u;
+    uint8_t entType = 0u;
+    float wx = 0.0f, wy = 0.0f, wz = 0.0f;
+    if (!readObjectProbeSeh(entAddr, &archetype, &entType, &wx, &wy, &wz) || entType != kEntityTypeObject) return;
+    if (!std::isfinite(wx) || !std::isfinite(wy) || !std::isfinite(wz)) return;
+
+    const double dx = static_cast<double>(wx) - ctx.cx;
+    const double dy = static_cast<double>(wy) - ctx.cy;
+    const double dz = static_cast<double>(wz) - ctx.cz;
+    const double distSq = dx * dx + dy * dy + dz * dz;
+    if (!isBetterDistance(distSq, ctx.bestDistSq, ctx.found)) return;
+
+    uint64_t objModel64 = 0ull;
+    if (!readModelHash64Seh(archetype, ctx.models, &objModel64) || objModel64 != ctx.targetModel64) return;
+
+    ctx.bestDistSq = distSq;
+    ctx.found = true;
+    out.wx = wx;
+    out.wy = wy;
+    out.wz = wz;
+    out.dist3d = static_cast<float>(std::sqrt(distSq));
+}
+
 }  // namespace
 
 bool findNearestObjectInPoolByModel64(const void* gameBase, uint32_t gameVersion,
@@ -130,78 +193,33 @@ bool findNearestObjectInPoolByModel64(const void* gameBase, uint32_t gameVersion
                                       uint64_t targetModel64, ObjectPoolMatch& out) {
     out = {};
     if (!gameBase || gameVersion != kKnownGameBuild || targetModel64 == 0ull) return false;
-    if (!std::isfinite(centerX) || !std::isfinite(centerY) || !std::isfinite(centerZ) ||
-        !std::isfinite(maxRadius) || maxRadius <= 0.0f) {
-        return false;
-    }
+    if (!isFiniteSearchSphere(centerX, centerY, centerZ, maxRadius)) return false;
+
+    PoolScanContext ctx{};
+    ctx.cx = static_cast<double>(centerX);
+    ctx.cy = static_cast<double>(centerY);
+    ctx.cz = static_cast<double>(centerZ);
+    ctx.targetModel64 = targetModel64;
+    ctx.bestDistSq = static_cast<double>(maxRadius) * static_cast<double>(maxRadius);
 
     const uintptr_t base = reinterpret_cast<uintptr_t>(gameBase);
-    RawFwPoolHeader pool{};
-    ModelTableGlobals models{};
-    if (!readPoolAndModelGlobalsSeh(base, &pool, &models)) return false;
-    if (!ptrOk(pool.storage) || !ptrOk(pool.slots) || pool.mask == 0u ||
-        pool.stride < kMinObjectStride || pool.stride > kMaxObjectStride ||
-        pool.capacity == 0u || pool.capacity > kMaxObjectCapacity) {
-        return false;
-    }
-    if (!ptrOk(models.arrayPtr) || !ptrOk(models.bitmapPtr) ||
-        models.stride < sizeof(uintptr_t) || models.stride > 0x1000u) {
-        return false;
-    }
-
-    const uint64_t storageBytes = static_cast<uint64_t>(pool.capacity) * static_cast<uint64_t>(pool.stride);
-    const uint64_t slotsBytes = static_cast<uint64_t>(pool.capacity) * sizeof(uint32_t);
-    if (storageBytes > std::numeric_limits<uintptr_t>::max() - pool.storage ||
-        slotsBytes > std::numeric_limits<uintptr_t>::max() - pool.slots) {
-        return false;
-    }
-
-    const double maxDistSq = static_cast<double>(maxRadius) * static_cast<double>(maxRadius);
-    double bestDistSq = maxDistSq;
-    bool found = false;
+    if (!readPoolAndModelGlobalsSeh(base, &ctx.pool, &ctx.models)) return false;
+    if (!isValidPoolHeader(ctx.pool) || !isValidModelTable(ctx.models)) return false;
 
     std::array<uint32_t, kSlotChunkWords> slotChunk{};
     uint32_t idx = 0u;
-    while (idx < pool.capacity) {
-        const uintptr_t chunkAddr = pool.slots + static_cast<uintptr_t>(idx) * sizeof(uint32_t);
-        const size_t bytesToPageEnd = 0x1000u - (chunkAddr & 0xFFFu);
-        size_t pageWords = bytesToPageEnd / sizeof(uint32_t);
-        if (pageWords == 0u) pageWords = 1u;
-        const size_t count = std::min<size_t>({static_cast<size_t>(pool.capacity - idx), pageWords, slotChunk.size()});
-
+    while (idx < ctx.pool.capacity) {
+        const uintptr_t chunkAddr = ctx.pool.slots + static_cast<uintptr_t>(idx) * sizeof(uint32_t);
+        const size_t pageWords = std::max<size_t>(1u, (0x1000u - (chunkAddr & 0xFFFu)) / sizeof(uint32_t));
+        const size_t count = std::min<size_t>({static_cast<size_t>(ctx.pool.capacity - idx), pageWords, slotChunk.size()});
         if (readSlotWordsSeh(chunkAddr, slotChunk.data(), count)) {
             for (size_t j = 0u; j < count; ++j) {
-                const uint32_t slotState = slotChunk[j];
-                // RAGE9 fwPool occupancy predicate: all bits in pool.mask set
-                if (((~slotState) & pool.mask) != 0u) continue;
-                const uintptr_t entAddr = pool.storage + static_cast<uintptr_t>(idx + j) * pool.stride;
-                uintptr_t archetype = 0u;
-                uint8_t entType = 0u;
-                float wx = 0.0f, wy = 0.0f, wz = 0.0f;
-                if (!readObjectProbeSeh(entAddr, &archetype, &entType, &wx, &wy, &wz)) continue;
-                if (entType != kEntityTypeObject) continue;
-                if (!std::isfinite(wx) || !std::isfinite(wy) || !std::isfinite(wz)) continue;
-
-                const double dx = static_cast<double>(wx) - static_cast<double>(centerX);
-                const double dy = static_cast<double>(wy) - static_cast<double>(centerY);
-                const double dz = static_cast<double>(wz) - static_cast<double>(centerZ);
-                const double distSq = dx * dx + dy * dy + dz * dz;
-                if (!std::isfinite(distSq) || (found ? (distSq >= bestDistSq) : (distSq > bestDistSq))) continue;
-
-                uint64_t objModel64 = 0ull;
-                if (!readModelHash64Seh(archetype, models, &objModel64) || objModel64 != targetModel64) continue;
-
-                bestDistSq = distSq;
-                found = true;
-                out.wx = wx;
-                out.wy = wy;
-                out.wz = wz;
-                out.dist3d = static_cast<float>(std::sqrt(distSq));
+                inspectObjectSlot(ctx, idx + static_cast<uint32_t>(j), slotChunk[j], out);
             }
         }
         idx += static_cast<uint32_t>(count);
     }
-    return found;
+    return ctx.found;
 }
 
 }  // namespace lmap

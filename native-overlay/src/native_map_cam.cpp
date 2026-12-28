@@ -144,20 +144,43 @@ bool probeHeightGridMetaSeh(uint64_t mapCamPtr, RawHeightGridMeta* out) {
     }
 }
 
-std::shared_ptr<const MapHeightGrid> captureHeightGrid(uint64_t mapCamPtr, uint64_t& ioCachedHdr,
-                                                       const std::shared_ptr<const MapHeightGrid>& current) {
-    if (!ptrOk(mapCamPtr)) return nullptr;
-    RawHeightGridMeta meta{};
-    if (!probeHeightGridMetaSeh(mapCamPtr, &meta) || meta.ready != 1u || !ptrOk(meta.hdrPtr)) return nullptr;
-    if (current && current->valid && meta.hdrPtr == ioCachedHdr) return current;
+bool isPositiveFinitePair(float a, float b) {
+    return std::isfinite(a) && a > 0.0f && std::isfinite(b) && b > 0.0f;
+}
 
-    if (meta.gridW < 2u || meta.gridW > kMaxHeightGridDim || meta.gridH < 2u || meta.gridH > kMaxHeightGridDim) return nullptr;
-    if (!ptrOk(meta.rowsPtr) || !ptrOk(meta.samplesPtr)) return nullptr;
-    if (!std::isfinite(meta.cellW) || meta.cellW <= 0.0f || !std::isfinite(meta.cellH) || meta.cellH <= 0.0f) return nullptr;
-    if (!std::isfinite(meta.invCellW) || meta.invCellW <= 0.0f || !std::isfinite(meta.invCellH) || meta.invCellH <= 0.0f) return nullptr;
-    if (!std::isfinite(meta.minX) || !std::isfinite(meta.minY) || !std::isfinite(meta.minZ) ||
-        !std::isfinite(meta.zRange) || !std::isfinite(meta.defaultZ)) return nullptr;
+bool isValidHeightGridScalars(const RawHeightGridMeta& meta) {
+    if (!isPositiveFinitePair(meta.cellW, meta.cellH) ||
+        !isPositiveFinitePair(meta.invCellW, meta.invCellH)) {
+        return false;
+    }
+    const bool minsOk = std::isfinite(meta.minX) && std::isfinite(meta.minY) && std::isfinite(meta.minZ);
+    return minsOk && std::isfinite(meta.zRange) && std::isfinite(meta.defaultZ);
+}
 
+bool isValidHeightGridMeta(const RawHeightGridMeta& meta) {
+    if (meta.gridW < 2u || meta.gridW > kMaxHeightGridDim) return false;
+    if (meta.gridH < 2u || meta.gridH > kMaxHeightGridDim) return false;
+    if (!ptrOk(meta.rowsPtr) || !ptrOk(meta.samplesPtr)) return false;
+    return isValidHeightGridScalars(meta);
+}
+
+bool measureHeightGridSampleBytes(const std::vector<MapHeightGrid::RowSpan>& rows,
+                                  uint16_t gridW, size_t& outMaxBytes) {
+    outMaxBytes = 0;
+    for (const auto& span : rows) {
+        if (span.xCount == 0u) continue;
+        if (static_cast<uint32_t>(span.xStart) + static_cast<uint32_t>(span.xCount) > static_cast<uint32_t>(gridW)) {
+            return false;
+        }
+        const uint32_t firstIdx = static_cast<uint32_t>(span.xStart) + static_cast<uint32_t>(span.dataOffset);
+        const uint32_t lastIdx = static_cast<uint32_t>(span.xStart + span.xCount - 1u) + static_cast<uint32_t>(span.dataOffset);
+        if (firstIdx > lastIdx || static_cast<size_t>(lastIdx) >= kMaxHeightSampleBytes) return false;
+        outMaxBytes = std::max(outMaxBytes, static_cast<size_t>(lastIdx) + 1u);
+    }
+    return true;
+}
+
+std::shared_ptr<MapHeightGrid> makeHeightGridFromMeta(const RawHeightGridMeta& meta) {
     auto grid = std::make_shared<MapHeightGrid>();
     grid->gridW = meta.gridW;
     grid->gridH = meta.gridH;
@@ -172,27 +195,34 @@ std::shared_ptr<const MapHeightGrid> captureHeightGrid(uint64_t mapCamPtr, uint6
     grid->defaultByte = meta.defaultByte;
     grid->defaultZ = meta.defaultZ;
     grid->rows.resize(meta.gridH);
+    return grid;
+}
+
+bool populateHeightGridData(const RawHeightGridMeta& meta, MapHeightGrid& grid) {
     static_assert(sizeof(MapHeightGrid::RowSpan) == 8, "RowSpan matches RAGE 8-byte layout");
-    if (!copyBlockSeh(meta.rowsPtr, grid->rows.data(), static_cast<size_t>(meta.gridH) * sizeof(MapHeightGrid::RowSpan))) {
-        return nullptr;
-    }
-
+    const size_t rowBytes = static_cast<size_t>(meta.gridH) * sizeof(MapHeightGrid::RowSpan);
     size_t maxSampleBytes = 0;
-    for (const auto& span : grid->rows) {
-        if (span.xCount == 0u) continue;
-        if (static_cast<uint32_t>(span.xStart) + static_cast<uint32_t>(span.xCount) > static_cast<uint32_t>(meta.gridW)) {
-            return nullptr;
-        }
-        const uint32_t firstIdx = static_cast<uint32_t>(span.xStart) + static_cast<uint32_t>(span.dataOffset);
-        const uint32_t lastIdx = static_cast<uint32_t>(span.xStart + span.xCount - 1u) + static_cast<uint32_t>(span.dataOffset);
-        if (firstIdx > lastIdx || static_cast<size_t>(lastIdx) >= kMaxHeightSampleBytes) return nullptr;
-        maxSampleBytes = std::max(maxSampleBytes, static_cast<size_t>(lastIdx) + 1u);
+    if (!copyBlockSeh(meta.rowsPtr, grid.rows.data(), rowBytes) ||
+        !measureHeightGridSampleBytes(grid.rows, meta.gridW, maxSampleBytes)) {
+        return false;
     }
+    grid.samples.resize(maxSampleBytes);
+    if (maxSampleBytes > 0 && !copyBlockSeh(meta.samplesPtr, grid.samples.data(), maxSampleBytes)) {
+        return false;
+    }
+    return true;
+}
 
-    grid->samples.resize(maxSampleBytes);
-    if (maxSampleBytes > 0 && !copyBlockSeh(meta.samplesPtr, grid->samples.data(), maxSampleBytes)) {
-        return nullptr;
-    }
+std::shared_ptr<const MapHeightGrid> captureHeightGrid(uint64_t mapCamPtr, uint64_t& ioCachedHdr,
+                                                       const std::shared_ptr<const MapHeightGrid>& current) {
+    if (!ptrOk(mapCamPtr)) return nullptr;
+    RawHeightGridMeta meta{};
+    if (!probeHeightGridMetaSeh(mapCamPtr, &meta) || meta.ready != 1u || !ptrOk(meta.hdrPtr)) return nullptr;
+    if (current && current->valid && meta.hdrPtr == ioCachedHdr) return current;
+    if (!isValidHeightGridMeta(meta)) return nullptr;
+
+    auto grid = makeHeightGridFromMeta(meta);
+    if (!populateHeightGridData(meta, *grid)) return nullptr;
     grid->valid = true;
     ioCachedHdr = meta.hdrPtr;
     return grid;

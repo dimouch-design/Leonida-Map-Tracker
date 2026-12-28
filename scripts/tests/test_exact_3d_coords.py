@@ -1,6 +1,8 @@
 """Unit tests for apply_exact_3d_coords.py and exact3d preservation across data pipeline scripts."""
+import gzip
 import json
 import shutil
+import struct
 import sys
 import tempfile
 import unittest
@@ -67,15 +69,22 @@ class TestExact3dPipeline(unittest.TestCase):
             self.assertTrue(by_id[ybox_id]["exact3d"])
             self.assertAlmostEqual(by_id[ybox_id]["wz"], -12.4)
 
-            # Verify bake_marker_heights does NOT overwrite exact3d wz if ground grid exists
-            if bmh.DEFAULT_GROUND.exists():
-                grid = bmh.GroundGrid(bmh.DEFAULT_GROUND)
-                mg_extra, _ = bmh.load_localized_texts(data)
-                counts = bmh.bake_file(data / "mapgenie.json", "mapgenie", grid, mg_extra, dry_run=False)
-                self.assertGreaterEqual(counts.get("exact3d_kept", 0), 3)
-                mg_after_bake = {m["id"]: m for m in json.loads((data / "mapgenie.json").read_text(encoding="utf-8"))["markers"]}
-                self.assertAlmostEqual(mg_after_bake[native_mg]["wz"], 148.25)
-                self.assertAlmostEqual(mg_after_bake[ybox_id]["wz"], -12.4)
+            # Verify bake_marker_heights does NOT overwrite exact3d wz using a synthetic SGGR v2 ground grid
+            ground_gz = Path(tmp) / "ground.bin.gz"
+            plane_count = 4 * 4
+            street_lo = bytes([4050 & 0xFF]) * plane_count
+            street_hi = bytes([(4050 >> 8) & 0xFF]) * plane_count
+            zero_plane = bytes(2 * plane_count)
+            sggr_raw = b"SGGR" + struct.pack("<HHHHii", 2, 8, 4, 4, -528, 248) + street_lo + street_hi + zero_plane + zero_plane
+            ground_gz.write_bytes(gzip.compress(sggr_raw))
+
+            grid = bmh.GroundGrid(ground_gz)
+            mg_extra, _ = bmh.load_localized_texts(data)
+            counts = bmh.bake_file(data / "mapgenie.json", "mapgenie", grid, mg_extra, dry_run=False)
+            self.assertGreaterEqual(counts.get("exact3d_kept", 0), 3)
+            mg_after_bake = {m["id"]: m for m in json.loads((data / "mapgenie.json").read_text(encoding="utf-8"))["markers"]}
+            self.assertAlmostEqual(mg_after_bake[native_mg]["wz"], 148.25)
+            self.assertAlmostEqual(mg_after_bake[ybox_id]["wz"], -12.4)
 
 
 if __name__ == "__main__":

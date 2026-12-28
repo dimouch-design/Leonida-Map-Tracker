@@ -11,6 +11,7 @@
 #endif
 #include <cctype>
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <vector>
@@ -288,9 +289,32 @@ public:
     uint32_t read(bool& connected, bool playstationHid, bool* outPadActive = nullptr) {
         connected = false;
         bool padActive = false;
+        uint32_t out = readPsAndViceHook(connected, playstationHid, padActive);
+#ifdef _WIN32
+        if (out == 0) {
+            pollXInput(connected, out, padActive);
+        }
+#endif
+        if (outPadActive) *outPadActive = padActive || (out != 0);
+        return out & kMapPadFaceAndShoulders;
+    }
+
+private:
+    static constexpr int kStickDeadzone = 8600;
+    static constexpr int kTriggerDeadzone = 35;
+
+    static bool sticksDeflected(int lx, int ly, int rx, int ry) {
+        if (std::abs(lx) > kStickDeadzone || std::abs(ly) > kStickDeadzone) return true;
+        return std::abs(rx) > kStickDeadzone || std::abs(ry) > kStickDeadzone;
+    }
+
+    static bool padAxesOrButtonsActive(uint32_t buttons, int lt, int rt, int lx, int ly, int rx, int ry) {
+        if (buttons != 0 || lt > kTriggerDeadzone || rt > kTriggerDeadzone) return true;
+        return sticksDeflected(lx, ly, rx, ry);
+    }
+
+    uint32_t readPsAndViceHook(bool& connected, bool playstationHid, bool& padActive) {
         uint32_t out = 0;
-        constexpr int kStickDeadzone = 8600;
-        constexpr int kTriggerDeadzone = 35;
 #ifdef _WIN32
         // HID enumeration can block the overlay on a virtual controller.
         // Skip the entire scan when disabled, keeping ViceHook and XInput available.
@@ -298,61 +322,59 @@ public:
             out = m_ps.read(connected);
             if (out != 0) padActive = true;
         }
+#else
+        (void)playstationHid;
 #endif
         if (vh::api().getPadState) {
             vh::VhPad pad{};
             if (vh::api().getPadState(&pad) != FALSE) {
                 connected = true;
                 out |= pad.buttons;
-                if (pad.buttons != 0 || pad.leftTrigger > kTriggerDeadzone || pad.rightTrigger > kTriggerDeadzone ||
-                    std::abs(static_cast<int>(pad.thumbLX)) > kStickDeadzone ||
-                    std::abs(static_cast<int>(pad.thumbLY)) > kStickDeadzone ||
-                    std::abs(static_cast<int>(pad.thumbRX)) > kStickDeadzone ||
-                    std::abs(static_cast<int>(pad.thumbRY)) > kStickDeadzone) {
+                if (padAxesOrButtonsActive(pad.buttons, pad.leftTrigger, pad.rightTrigger,
+                                           pad.thumbLX, pad.thumbLY, pad.thumbRX, pad.thumbRY)) {
                     padActive = true;
                 }
             }
         }
+        return out;
+    }
+
 #ifdef _WIN32
-        if (out != 0) {
-            if (outPadActive) *outPadActive = true;
-            return out & kMapPadFaceAndShoulders;
-        }
-        const uint64_t nowMs = GetTickCount64();
-        if (nowMs < m_xinputNextMs) {
-            if (outPadActive) *outPadActive = padActive;
-            return out & kMapPadFaceAndShoulders;
-        }
-        using GetState = DWORD(WINAPI*)(DWORD, XINPUT_STATE*);
-        static const GetState getState = [] {
+    using XInputGetStateFn = DWORD(WINAPI*)(DWORD, XINPUT_STATE*);
+
+    static XInputGetStateFn resolveXInputGetState() {
+        static const XInputGetStateFn fn = [] {
             HMODULE dll = LoadLibraryExW(L"xinput1_4.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-            return dll ? reinterpret_cast<GetState>(reinterpret_cast<void*>(GetProcAddress(dll, "XInputGetState")))
+            return dll ? reinterpret_cast<XInputGetStateFn>(reinterpret_cast<void*>(GetProcAddress(dll, "XInputGetState")))
                        : nullptr;
         }();
+        return fn;
+    }
+
+    void pollXInput(bool& connected, uint32_t& out, bool& padActive) {
+        const uint64_t nowMs = GetTickCount64();
+        if (nowMs < m_xinputNextMs) return;
+        const XInputGetStateFn getState = resolveXInputGetState();
+        if (!getState) {
+            m_xinputNextMs = nowMs + 2000;
+            return;
+        }
         bool any = false;
-        for (DWORD i = 0; getState && i < XUSER_MAX_COUNT; ++i) {
+        for (DWORD i = 0; i < XUSER_MAX_COUNT; ++i) {
             XINPUT_STATE s{};
             if (getState(i, &s) != ERROR_SUCCESS) continue;
             any = true;
             out |= s.Gamepad.wButtons;
-            if (s.Gamepad.wButtons != 0 || s.Gamepad.bLeftTrigger > kTriggerDeadzone ||
-                s.Gamepad.bRightTrigger > kTriggerDeadzone ||
-                std::abs(static_cast<int>(s.Gamepad.sThumbLX)) > kStickDeadzone ||
-                std::abs(static_cast<int>(s.Gamepad.sThumbLY)) > kStickDeadzone ||
-                std::abs(static_cast<int>(s.Gamepad.sThumbRX)) > kStickDeadzone ||
-                std::abs(static_cast<int>(s.Gamepad.sThumbRY)) > kStickDeadzone) {
+            if (padAxesOrButtonsActive(s.Gamepad.wButtons, s.Gamepad.bLeftTrigger, s.Gamepad.bRightTrigger,
+                                       s.Gamepad.sThumbLX, s.Gamepad.sThumbLY,
+                                       s.Gamepad.sThumbRX, s.Gamepad.sThumbRY)) {
                 padActive = true;
             }
         }
         if (!any) m_xinputNextMs = nowMs + 2000;  // asking for a controller that is not there is slow
         connected = connected || any;
-#endif
-        if (outPadActive) *outPadActive = padActive || (out != 0);
-        return out & kMapPadFaceAndShoulders;
     }
 
-private:
-#ifdef _WIN32
     PsPadHid m_ps;
     uint64_t m_xinputNextMs = 0;
 #endif

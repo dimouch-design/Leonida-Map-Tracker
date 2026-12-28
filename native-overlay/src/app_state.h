@@ -30,39 +30,43 @@ namespace lmap {
 // 4. Exterior live MapHeightGrid (mapCam + 0x280): uses baked m.wz when it marks an elevated rooftop/bridge
 //    significantly above terrain (m.wz > gridZ + 4.0f), otherwise exact pause-map terrain gridZ.
 // 5. Fallback when live grid is absent: baked m.wz (from SGGR 8 m navmesh grid), else fallbackZ.
+inline float returnElevation(float z, bool known, bool* outKnown) {
+    if (outKnown) *outKnown = known;
+    return z;
+}
+
+inline bool hasMovedSurveyZ(const Marker& m, bool vagueSpot) {
+    return !vagueSpot && m.moved && std::isfinite(m.oz);
+}
+
+inline bool hasUsableBakedWz(const Marker& m, bool vagueSpot) {
+    if (vagueSpot || !m.hasWz || !std::isfinite(m.wz)) return false;
+    return m.wz >= -250.0f && m.wz <= 1000.0f;
+}
+
+inline bool trySampleLiveTerrainZ(const MapHeightGrid* liveGrid, double wx, double wy, float& outGridZ) {
+    if (!liveGrid || !liveGrid->valid) return false;
+    return liveGrid->sample(wx, wy, outGridZ) && std::isfinite(outGridZ);
+}
+
 inline float resolveMarkerElevation(const Marker& m, bool vagueSpot, double wx, double wy,
                                     const MapHeightGrid* liveGrid, bool inInterior,
                                     bool hasFlatZ, float flatZ, float fallbackZ,
                                     bool* outKnown = nullptr) {
-    if (inInterior) {
-        if (outKnown) *outKnown = true;
-        return fallbackZ;
-    }
-    if (hasFlatZ && std::isfinite(flatZ)) {
-        if (outKnown) *outKnown = true;
-        return flatZ;
-    }
-    if (!vagueSpot && m.moved && std::isfinite(m.oz)) {
-        if (outKnown) *outKnown = true;
-        return m.oz;
-    }
-    const bool validBaked = !vagueSpot && m.hasWz && std::isfinite(m.wz) && m.wz >= -250.0f && m.wz <= 1000.0f;
-    if (m.exact3d && validBaked) {
-        if (outKnown) *outKnown = true;
-        return m.wz;
-    }
+    if (inInterior) return returnElevation(fallbackZ, true, outKnown);
+    if (hasFlatZ && std::isfinite(flatZ)) return returnElevation(flatZ, true, outKnown);
+    if (hasMovedSurveyZ(m, vagueSpot)) return returnElevation(m.oz, true, outKnown);
+
+    const bool validBaked = hasUsableBakedWz(m, vagueSpot);
+    if (m.exact3d && validBaked) return returnElevation(m.wz, true, outKnown);
+
     float gridZ = 0.0f;
-    if (liveGrid && liveGrid->valid && liveGrid->sample(wx, wy, gridZ) && std::isfinite(gridZ)) {
-        if (outKnown) *outKnown = true;
-        if (validBaked && m.wz > gridZ + 4.0f) return m.wz;
-        return gridZ;
+    if (trySampleLiveTerrainZ(liveGrid, wx, wy, gridZ)) {
+        const float chosen = (validBaked && m.wz > gridZ + 4.0f) ? m.wz : gridZ;
+        return returnElevation(chosen, true, outKnown);
     }
-    if (validBaked) {
-        if (outKnown) *outKnown = true;
-        return m.wz;
-    }
-    if (outKnown) *outKnown = false;
-    return fallbackZ;
+    if (validBaked) return returnElevation(m.wz, true, outKnown);
+    return returnElevation(fallbackZ, false, outKnown);
 }
 
 enum class MenuTab : int {

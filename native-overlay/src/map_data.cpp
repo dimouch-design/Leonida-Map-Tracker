@@ -840,48 +840,69 @@ int MapDataStore::loadGamerskyLinks(const std::filesystem::path& path) {
     return static_cast<int>(gamerskyLinks.size());
 }
 
-bool MapDataStore::applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code) {
-    m_markerLangCode = code;
-    for (auto* ds : {&mapgenie, &gamersky}) {
-        for (auto& g : ds->groups) g.wnameLocal.clear();
-        for (auto& c : ds->categories) c.wnameLocal.clear();
-        for (auto& m : ds->markers) {
-            m.wtitleLocal.clear();
-            m.wdescLocal.clear();
-            m.hideData = false;
+static void clearDatasetLocalizedTexts(Dataset& ds) {
+    for (auto& g : ds.groups) g.wnameLocal.clear();
+    for (auto& c : ds.categories) c.wnameLocal.clear();
+    for (auto& m : ds.markers) {
+        m.wtitleLocal.clear();
+        m.wdescLocal.clear();
+        m.hideData = false;
+    }
+}
+
+static void applyDistrictOverridesFromJson(std::vector<MapDataStore::District>& districts, const Json& root) {
+    const Json* dNames = root.get("districts");
+    if (!dNames || !dNames->isObject()) return;
+    for (auto& d : districts) {
+        if (const Json* t = dNames->get(d.name); t && t->isString()) {
+            d.wnameLocal = MapDataStore::utf8ToWide(t->str);
         }
     }
-    applyDistrictLanguage(code);
-    foldGamersky = !code.empty() && code.rfind("zh", 0) != 0;
-    if (code.empty()) return false;
-    Json root;
-    const bool found = readMarkerTexts(dataDir, code, root);
-    if (found) {
-        applyTexts(mapgenie, root);
-        // Optional district name translations in markers.<code>.json override the built-in table
-        if (const Json* dNames = root.get("districts"); dNames && dNames->isObject()) {
-            for (auto& d : districts) {
-                if (const Json* t = dNames->get(d.name); t && t->isString()) d.wnameLocal = utf8ToWide(t->str);
-            }
-        }
+}
+
+static void applyGamerskyPart(Dataset& gamersky, const Json& root, bool onlyMissing = false) {
+    if (const Json* part = root.get("gamersky"); part && part->isObject()) {
+        applyTexts(gamersky, *part, onlyMissing);
     }
-    if (code.rfind("zh", 0) == 0) {
-        if (const Json* part = found ? root.get("gamersky") : nullptr; part && part->isObject()) applyTexts(gamersky, *part);
-        return found;  // Gamersky's own language
-    }
-    // Gamersky is in Chinese (#32). In the other languages, the most precise text first: this language's own,
-    // the one of the same object at MapGenie (gamersky_links.txt), then the English one
-    for (const auto& [from, to] : gamerskyLinks) {
+}
+
+static void copyLinkedMapgenieTextsToGamersky(Dataset& gamersky, const Dataset& mapgenie,
+                                              const std::vector<std::pair<int, int>>& links) {
+    for (const auto& [from, to] : links) {
         Marker& m = gamersky.markers[static_cast<size_t>(from)];
         const Marker& same = mapgenie.markers[static_cast<size_t>(to)];
         m.wtitleLocal = same.displayTitle();
         m.wdescLocal = same.guideText();
         m.hideData = true;
     }
+}
+
+bool MapDataStore::applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code) {
+    m_markerLangCode = code;
+    clearDatasetLocalizedTexts(mapgenie);
+    clearDatasetLocalizedTexts(gamersky);
+    applyDistrictLanguage(code);
+    const bool isZh = (code.rfind("zh", 0) == 0);
+    foldGamersky = !code.empty() && !isZh;
+    if (code.empty()) return false;
+
+    Json root;
+    const bool found = readMarkerTexts(dataDir, code, root);
+    if (found) {
+        applyTexts(mapgenie, root);
+        applyDistrictOverridesFromJson(districts, root);
+    }
+    if (isZh) {
+        if (found) applyGamerskyPart(gamersky, root);
+        return found;  // Gamersky's own language
+    }
+    // Gamersky is in Chinese (#32). In the other languages, the most precise text first: this language's own,
+    // the one of the same object at MapGenie (gamersky_links.txt), then the English one
+    copyLinkedMapgenieTextsToGamersky(gamersky, mapgenie, gamerskyLinks);
     // Some ids exist in both sources: Gamersky has its own part of the file
-    if (const Json* part = found ? root.get("gamersky") : nullptr; part && part->isObject()) applyTexts(gamersky, *part);
+    if (found) applyGamerskyPart(gamersky, root);
     if (Json english; code != "en" && readMarkerTexts(dataDir, "en", english)) {
-        if (const Json* part = english.get("gamersky"); part && part->isObject()) applyTexts(gamersky, *part, true);
+        applyGamerskyPart(gamersky, english, true);
     }
     return found;
 }
@@ -921,18 +942,22 @@ bool MapDataStore::setKeyCollected(const std::string& key, bool wantCollected) {
     return true;
 }
 
+static bool isValidTwinLink(int gsIdx, int mgIdx, size_t gsCount, size_t mgCount) {
+    if (gsIdx < 0 || mgIdx < 0) return false;
+    return static_cast<size_t>(gsIdx) < gsCount && static_cast<size_t>(mgIdx) < mgCount;
+}
+
 int MapDataStore::syncGamerskyTwins(bool saveToDisk) {
     if (foldGamersky || gamerskyLinks.empty()) return 0;
     int mirrored = 0;
     for (const auto& [gsIdx, mgIdx] : gamerskyLinks) {
-        if (gsIdx < 0 || gsIdx >= static_cast<int>(gamersky.markers.size()) ||
-            mgIdx < 0 || mgIdx >= static_cast<int>(mapgenie.markers.size())) continue;
+        if (!isValidTwinLink(gsIdx, mgIdx, gamersky.markers.size(), mapgenie.markers.size())) continue;
         const std::string& gsKey = gamersky.markers[static_cast<size_t>(gsIdx)].progressKey;
         const std::string& mgKey = mapgenie.markers[static_cast<size_t>(mgIdx)].progressKey;
         const bool hasGs = progress.isCollected(gsKey);
         const bool hasMg = progress.isCollected(mgKey);
-        if (hasGs && !hasMg && setKeyCollected(mgKey, true)) ++mirrored;
-        else if (hasMg && !hasGs && setKeyCollected(gsKey, true)) ++mirrored;
+        if (hasGs == hasMg) continue;
+        if (setKeyCollected(hasGs ? mgKey : gsKey, true)) ++mirrored;
     }
     if (mirrored > 0 && saveToDisk) saveProgress();
     return mirrored;
@@ -1087,28 +1112,10 @@ void moveTileGridEntry(Dataset& ds, int markerIdx, double oldTx, double oldTy, d
     from.erase(std::remove(from.begin(), from.end(), markerIdx), from.end());
     ds.grid[newGy * Dataset::kGridN + newGx].push_back(markerIdx);
 }
-}  // namespace
 
-MapDataStore::RuntimeRefineResult MapDataStore::applyRuntimeRefinement(const std::string& key,
-                                                                       double wx, double wy, float wz,
-                                                                       double maxTwinGapM) {
-    RuntimeRefineResult res;
-    if (!std::isfinite(wx) || !std::isfinite(wy) || !std::isfinite(wz)) return res;
-    const MarkerRef ref = refOf(key);
-    if (!ref.valid()) return res;
-    Dataset& ds = datasetFor(ref.source);
-    Marker& m = ds.markers[static_cast<size_t>(ref.index)];
-    if (m.moved) return res;  // Never overwrite a player's own survey placement
-
-    const double oldWx = m.wx;
-    const double oldWy = m.wy;
-    res.dxy = std::hypot(wx - oldWx, wy - oldWy);
-    res.dz = m.hasWz ? (static_cast<double>(wz) - static_cast<double>(m.wz)) : 0.0;
-    if (m.hasWz && m.exact3d && std::hypot(res.dxy, res.dz) < 0.02) return res;
-
-    double newTx = m.tx, newTy = m.ty;
-    Calibration{}.worldToTile01(wx, wy, newTx, newTy);
-    moveTileGridEntry(ds, ref.index, m.tx, m.ty, newTx, newTy);
+void assignRefinedMarkerCoords(Dataset& ds, int markerIdx, Marker& m,
+                               double wx, double wy, float wz, double newTx, double newTy) {
+    moveTileGridEntry(ds, markerIdx, m.tx, m.ty, newTx, newTy);
     m.tx = newTx;
     m.ty = newTy;
     m.wx = wx;
@@ -1119,6 +1126,57 @@ MapDataStore::RuntimeRefineResult MapDataStore::applyRuntimeRefinement(const std
     m.hasWz = true;
     m.exact3d = true;
     m.runtimeRefined = true;
+}
+
+bool isFiniteRefineInput(double wx, double wy, float wz) {
+    return std::isfinite(wx) && std::isfinite(wy) && std::isfinite(wz);
+}
+
+bool isAlreadySettledExact3d(const Marker& m, double dxy, double dz) {
+    return m.hasWz && m.exact3d && std::hypot(dxy, dz) < 0.02;
+}
+
+std::string mirrorRuntimeRefinementToTwins(MapDataStore& store, const std::vector<std::string>& twinKeys,
+                                           double oldWx, double oldWy, double wx, double wy, float wz,
+                                           double newTx, double newTy, double maxTwinGapM) {
+    std::string firstTwinKey;
+    bool twinGridDirty[2] = {false, false};
+    for (const auto& twinKey : twinKeys) {
+        const MarkerRef tref = store.refOf(twinKey);
+        if (!tref.valid()) continue;
+        Dataset& tds = store.datasetFor(tref.source);
+        Marker& tm = tds.markers[static_cast<size_t>(tref.index)];
+        if (tm.moved || std::hypot(tm.wx - oldWx, tm.wy - oldWy) > maxTwinGapM) continue;
+        assignRefinedMarkerCoords(tds, tref.index, tm, wx, wy, wz, newTx, newTy);
+        twinGridDirty[tref.source == MapSource::MapGenie ? 1 : 0] = true;
+        if (firstTwinKey.empty()) firstTwinKey = twinKey;
+    }
+    if (twinGridDirty[0]) store.gamersky.buildWorldGrid();
+    if (twinGridDirty[1]) store.mapgenie.buildWorldGrid();
+    return firstTwinKey;
+}
+}  // namespace
+
+MapDataStore::RuntimeRefineResult MapDataStore::applyRuntimeRefinement(const std::string& key,
+                                                                       double wx, double wy, float wz,
+                                                                       double maxTwinGapM) {
+    RuntimeRefineResult res;
+    if (!isFiniteRefineInput(wx, wy, wz)) return res;
+    const MarkerRef ref = refOf(key);
+    if (!ref.valid()) return res;
+    Dataset& ds = datasetFor(ref.source);
+    Marker& m = ds.markers[static_cast<size_t>(ref.index)];
+    if (m.moved) return res;  // Never overwrite a player's own survey placement
+
+    const double oldWx = m.wx;
+    const double oldWy = m.wy;
+    res.dxy = std::hypot(wx - oldWx, wy - oldWy);
+    res.dz = m.hasWz ? (static_cast<double>(wz) - static_cast<double>(m.wz)) : 0.0;
+    if (isAlreadySettledExact3d(m, res.dxy, res.dz)) return res;
+
+    double newTx = m.tx, newTy = m.ty;
+    Calibration{}.worldToTile01(wx, wy, newTx, newTy);
+    assignRefinedMarkerCoords(ds, ref.index, m, wx, wy, wz, newTx, newTy);
     ds.buildWorldGrid();
 
     res.updated = true;
@@ -1127,29 +1185,8 @@ MapDataStore::RuntimeRefineResult MapDataStore::applyRuntimeRefinement(const std
     if (!gamerskyLinks.empty()) {
         ensureTwinIndex();
         if (auto it = m_twinKeys.find(m.progressKey); it != m_twinKeys.end()) {
-            bool twinGridDirty[2] = {false, false};
-            for (const auto& twinKey : it->second) {
-                const MarkerRef tref = refOf(twinKey);
-                if (!tref.valid()) continue;
-                Dataset& tds = datasetFor(tref.source);
-                Marker& tm = tds.markers[static_cast<size_t>(tref.index)];
-                if (tm.moved || std::hypot(tm.wx - oldWx, tm.wy - oldWy) > maxTwinGapM) continue;
-                moveTileGridEntry(tds, tref.index, tm.tx, tm.ty, newTx, newTy);
-                tm.tx = newTx;
-                tm.ty = newTy;
-                tm.wx = wx;
-                tm.wy = wy;
-                tm.ox = wx;
-                tm.oy = wy;
-                tm.wz = wz;
-                tm.hasWz = true;
-                tm.exact3d = true;
-                tm.runtimeRefined = true;
-                twinGridDirty[tref.source == MapSource::MapGenie ? 1 : 0] = true;
-                if (res.twinKey.empty()) res.twinKey = twinKey;
-            }
-            if (twinGridDirty[0]) gamersky.buildWorldGrid();
-            if (twinGridDirty[1]) mapgenie.buildWorldGrid();
+            res.twinKey = mirrorRuntimeRefinementToTwins(*this, it->second, oldWx, oldWy,
+                                                         wx, wy, wz, newTx, newTy, maxTwinGapM);
         }
     }
     return res;

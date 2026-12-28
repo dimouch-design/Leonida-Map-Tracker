@@ -215,9 +215,9 @@ class SaveSyncDataFixesTest(unittest.TestCase):
         gs_by_id = {m["id"]: m for m in gamersky["markers"]}
         # Check Crystal Gamersky twin is also at (-485.16, -157.81, 4.94)
         crystal_gs = [
-            gs_by_id[int(l.split()[0])]
-            for l in (ROOT / "assets/data/gamersky_links.txt").read_text(encoding="ascii").splitlines()
-            if len(l.split()) == 2 and l.split()[1] == "1091901" and int(l.split()[0]) in gs_by_id
+            gs_by_id[int(line.split()[0])]
+            for line in (ROOT / "assets/data/gamersky_links.txt").read_text(encoding="ascii").splitlines()
+            if len(line.split()) == 2 and line.split()[1] == "1091901" and int(line.split()[0]) in gs_by_id
         ]
         self.assertEqual(len(crystal_gs), 1)
         self.assertAlmostEqual(crystal_gs[0]["wx"], -485.16, places=2)
