@@ -559,6 +559,40 @@ void OverlayWindow::threadMain() {
     vh::log("Game sync: %zu known items, %zu learnt by position, %s", gameItems.items().size(),
             learnedItems.size(), m_state.cfg.gameSync ? "enabled" : "disabled in settings");
     m_surveys.init(m_state, gameItems);
+    std::vector<RuntimeRefineTarget> refineCatalog;
+    if (hasGameItems) {
+        refineCatalog.reserve(1800);
+        for (const auto& item : gameItems.items()) {
+            std::string key;
+            if ((item.kind == 'c' || item.kind == 'g' || item.kind == 'r' || item.kind == 't') &&
+                item.progressKey.rfind("mg:", 0) == 0) {
+                key = item.progressKey;
+            } else if (item.kind == 'j' || item.kind == 'p' || item.kind == 'q') {
+                if (const std::string* learnt = learnedItems.find(item.hash); learnt && learnt->rfind("mg:", 0) == 0) {
+                    key = *learnt;
+                }
+            }
+            if (key.empty()) continue;
+            const Marker* m = m_state.data.getMarker(m_state.data.refOf(key));
+            if (!m) continue;
+            refineCatalog.push_back({item.hash, item.kind, key, m->wx, m->wy, m->wz, m->hasWz});
+        }
+    }
+    const auto buildRefineExcluded = [&]() {
+        std::unordered_set<uint32_t> excl;
+        excl.reserve(refineCatalog.size());
+        for (const auto& rt : refineCatalog) {
+            const Marker* m = m_state.data.getMarker(m_state.data.refOf(rt.progressKey));
+            if (!m || m->collectedCached || m->moved) excl.insert(rt.hash);
+        }
+        return excl;
+    };
+    if (m_bridge && !refineCatalog.empty()) {
+        auto targetsCopy = refineCatalog;
+        m_bridge->setRefineTargets(std::move(targetsCopy), buildRefineExcluded());
+    }
+    std::vector<RuntimeRefinedCoord> refinedCoords;
+    size_t lastProgressCount = m_state.data.progress.collected.size();
     std::vector<uint32_t> foundHashes;
     std::vector<std::string> foundKeys;
     GameSyncResolver gameSyncResolver;
@@ -734,6 +768,30 @@ void OverlayWindow::threadMain() {
             m_state.viseFound = m_bridge->viseIcons.load(std::memory_order_acquire);
             if (m_bridge->saveReloaded.exchange(false, std::memory_order_acq_rel)) {
                 gameSyncResolver = GameSyncResolver{};
+                if (!refineCatalog.empty()) m_bridge->setRefineExcluded(buildRefineExcluded());
+            }
+            refinedCoords.clear();
+            m_bridge->takeRefinedCoords(refinedCoords);
+            if (!refinedCoords.empty()) {
+                bool anyRefined = false;
+                for (const auto& rc : refinedCoords) {
+                    const auto applied = m_state.data.applyRuntimeRefinement(rc.progressKey, rc.wx, rc.wy, rc.wz);
+                    if (!applied.updated) continue;
+                    anyRefined = true;
+                    vh::log("Runtime 3D refine [%s]: %s dXY=%.2fm dZ=%+.2fm -> (%.2f, %.2f, %.2f)%s%s",
+                            refineChannelTag(rc.channel), applied.progressKey.c_str(),
+                            applied.dxy, applied.dz, rc.wx, rc.wy, rc.wz,
+                            applied.twinKey.empty() ? "" : " twin=",
+                            applied.twinKey.empty() ? "" : applied.twinKey.c_str());
+                }
+                if (anyRefined) {
+                    m_redraw.reset();
+                    minimapNextSec = 0.0;
+                }
+            }
+            if (!refineCatalog.empty() && m_state.data.progress.collected.size() != lastProgressCount) {
+                lastProgressCount = m_state.data.progress.collected.size();
+                m_bridge->setRefineExcluded(buildRefineExcluded());
             }
             foundHashes.clear();
             m_bridge->takeFound(foundHashes);
@@ -1117,6 +1175,11 @@ void OverlayWindow::threadMain() {
                     t.wy = n.wy + m_state.cfg.offsetWy;
                     if (const Marker* marker = m_state.data.getMarker(m_state.data.refOf(n.progressKey))) {
                         t.wz = m_state.resolveMarkerWorldZ(*marker, t.wx, t.wy, liveGrid, 0.0f, &t.hasWz);
+                        if (marker->runtimeRefined) {
+                            char r3dBuf[64];
+                            std::snprintf(r3dBuf, sizeof(r3dBuf), "|r3d:%.2f,%.2f,%.2f", t.wx, t.wy, t.wz);
+                            t.id = std::hash<std::string>{}(std::to_string(t.id) + r3dBuf);
+                        }
                     }
                     if (m_state.cfg.offsetWx != 0.0 || m_state.cfg.offsetWy != 0.0) {
                         char offBuf[64];

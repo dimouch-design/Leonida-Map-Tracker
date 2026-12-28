@@ -30,6 +30,23 @@ struct Vector3 {
 static_assert(sizeof(Entity) == 16, "Entity must be 16 bytes");
 static_assert(sizeof(Vector3) == 16, "Vector3 must be 16 bytes");
 
+// 16-byte aligned Entity/Vector3 buffers for natives whose inner handlers store via vmovaps.
+struct alignas(16) AlignedEntity {
+    uint64_t a = 0;
+    uint64_t b = 0;
+};
+static_assert(sizeof(AlignedEntity) == 16, "AlignedEntity must be 16 bytes");
+static_assert(alignof(AlignedEntity) >= 16, "AlignedEntity must be 16-byte aligned");
+
+struct alignas(16) AlignedVector3 {
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    float _w = 0.0f;
+};
+static_assert(sizeof(AlignedVector3) == 16, "AlignedVector3 must be 16 bytes");
+static_assert(alignof(AlignedVector3) >= 16, "AlignedVector3 must be 16-byte aligned");
+
 using Hash = uint32_t;
 using Any = uint64_t;
 
@@ -241,6 +258,44 @@ inline float getControlUnboundNormal(int pad, uint32_t control) {
 inline void disableControlAction(int pad, uint32_t control) { invoke<void>(ID_DISABLE_CONTROL_ACTION, pad, control, false); }
 inline int playerId() { return invoke<int>(ID_PLAYER_ID); }
 inline void disablePlayerFiring(int player) { invoke<void>(ID_DISABLE_PLAYER_FIRING, player, true); }
+
+// Path-3 Runtime 3D Auto-Correction natives (build 1794606036, disassembly-verified)
+constexpr uint64_t ID_GET_LOCATION_BLIP_COORDS          = 0x47BC079321F54746ull;
+constexpr uint64_t ID_COLLECTABLE_GET_DATA_GUID         = 0xB4FC8C80A0C07ECDull;
+constexpr uint64_t ID_GET_PROP_WORLD_POSITION           = 0x1D4245553D40C914ull;
+constexpr uint64_t ID_COLLECTABLE_GET_SPAWN_MODEL       = 0xB1C45259EB284998ull;
+constexpr uint64_t ID_GET_CLOSEST_OBJECT_OF_TYPE        = 0xB6C9BC961EBC05DDull;
+constexpr uint32_t kCollectableFieldGuid                = 0x9A7B6E6Du;  // joaat("guid")
+
+inline Vector3 getLocationBlipCoords(uint32_t locationHash, uint32_t slotIndex = 0u) {
+    return invoke<Vector3>(ID_GET_LOCATION_BLIP_COORDS, locationHash, slotIndex);
+}
+inline bool collectableGetDataGuid(uint32_t collectableHash, uint32_t fieldHash, Entity* outGuid) {
+    AlignedEntity aligned{};
+    static_assert(alignof(AlignedEntity) >= 16 && sizeof(AlignedEntity) == 16, "AlignedEntity must be 16B aligned");
+    const bool ok = invoke<bool>(ID_COLLECTABLE_GET_DATA_GUID, collectableHash, fieldHash,
+                                 reinterpret_cast<uint64_t>(&aligned));
+    const Entity guid{aligned.a, aligned.b};
+    if (outGuid) *outGuid = ok ? guid : Entity{};
+    return ok && guid.valid();
+}
+inline bool getPropWorldPosition(Entity propGuid, Vector3* outPos) {
+    // Inner 0x04AADE2A writes via aligned vmovaps [rsi], xmm0: MUST pass 16-byte aligned buffer!
+    AlignedVector3 aligned{};
+    static_assert(alignof(AlignedVector3) >= 16 && sizeof(AlignedVector3) == 16, "AlignedVector3 must be 16B aligned");
+    const bool ok = invoke<bool>(ID_GET_PROP_WORLD_POSITION, propGuid,
+                                 reinterpret_cast<uint64_t>(&aligned));
+    if (outPos) *outPos = ok ? Vector3{aligned.x, aligned.y, aligned.z, aligned._w} : Vector3{};
+    return ok;
+}
+inline uint64_t collectableGetSpawnModel(uint32_t collectableHash) {
+    return invoke<uint64_t>(ID_COLLECTABLE_GET_SPAWN_MODEL, collectableHash);
+}
+inline Object getClosestObjectOfType(Vector3 center, float radius, uint64_t modelHash64, BOOL isMission = FALSE) {
+    // Disassembly-verified 6x64-bit slots: [0..1]=Vector3 center, [2]=float radius,
+    // [3]=uint64_t modelHash64, [4]=0ull unread padding cell, [5]=BOOL isMission.
+    return invoke<Object>(ID_GET_CLOSEST_OBJECT_OF_TYPE, center, radius, modelHash64, 0ull, isMission);
+}
 }  // namespace natives
 
 }  // namespace vh

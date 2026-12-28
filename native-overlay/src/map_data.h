@@ -74,7 +74,8 @@ struct Marker {
     double wy = 0.0;
     float wz = 0.0f;       // baked 3D ground/rooftop or exact engine 3D elevation when hasWz is true
     bool hasWz = false;
-    bool exact3d = false;  // wx, wy, wz are exact engine/RPF 3D world coords
+    bool exact3d = false;         // wx, wy, wz are exact engine/RPF 3D world coords
+    bool runtimeRefined = false;  // refined in memory during this session by Path-3 runtime native auto-correction
     double ox = 0.0, oy = 0.0;  // the data's own place; wx, wy are the corrected one when moved
     bool moved = false;
     float oz = 0.0f;            // moved: the height the player stood at there
@@ -158,6 +159,18 @@ public:
     void applyEdits(const MarkerEdits& edits);
     bool applyEdit(const std::string& key, const MarkerEdit* edit);
     MarkerRef refOf(const std::string& key) const;
+
+    struct RuntimeRefineResult {
+        bool updated = false;
+        std::string progressKey;
+        std::string twinKey;
+        double dxy = 0.0;
+        double dz = 0.0;
+    };
+    // Updates a non-surveyed marker in memory to a runtime-refined 3D position, recomputes DEFAULT_CAL (tx, ty)
+    // and spatial grids, and mirrors to any consistent gs <-> mg twin within maxTwinGapM.
+    RuntimeRefineResult applyRuntimeRefinement(const std::string& key, double wx, double wy, float wz,
+                                               double maxTwinGapM = 45.0);
 
     // The districts of the progress by district (data/districts.txt): each groups places of MapGenie, and a
     // marker counted in the game's 100% belongs to the one of the nearest place.

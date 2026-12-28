@@ -22,6 +22,7 @@
 #include "overlay_window.h"
 #include "pickup_watch.h"
 #include "pad_menu.h"
+#include "runtime_3d_refine.h"
 #include "shared_state.h"
 #include "teleport_plan.h"
 #include "update_check.h"
@@ -614,6 +615,45 @@ void scriptLoop() {
     g_bridge.padMenuAvailable.store(hasPadMenu, std::memory_order_release);
     vh::log("Controller menu: %s", hasPadMenu ? (hasPadFiring ? "available" : "available, shooting not held")
                                               : "not available on this build");
+    // Path-3 Safe Runtime 3D Auto-Correction (build 1794606036 only, script fiber only)
+    lmap::Runtime3dNatives path3Natives;
+    if (g_bridge.gameVersion == kSyncBuild) {
+        path3Natives.hasGuidProp = vh::nativeAvailable(ID_COLLECTABLE_GET_DATA_GUID) &&
+                                   vh::nativeAvailable(ID_GET_PROP_WORLD_POSITION);
+        path3Natives.hasSpawnModel = vh::nativeAvailable(ID_COLLECTABLE_GET_SPAWN_MODEL) &&
+                                     vh::nativeAvailable(ID_GET_CLOSEST_OBJECT_OF_TYPE) &&
+                                     vh::nativeAvailable(ID_DOES_ENTITY_EXIST) &&
+                                     vh::nativeAvailable(ID_GET_ENTITY_COORDS);
+        path3Natives.hasLocation = vh::nativeAvailable(ID_GET_LOCATION_BLIP_COORDS);
+        path3Natives.getGuid = [](uint32_t hash, vh::Entity& outGuid) {
+            return collectableGetDataGuid(hash, kCollectableFieldGuid, &outGuid);
+        };
+        path3Natives.getPropPos = [](const vh::Entity& guid, vh::Vector3& outPos) {
+            return getPropWorldPosition(guid, &outPos);
+        };
+        path3Natives.getSpawnModel = [](uint32_t hash) {
+            return collectableGetSpawnModel(hash);
+        };
+        path3Natives.snapClosestModel = [](const vh::Vector3& center, float radius, uint64_t model64, vh::Vector3& outPos) {
+            const vh::Object obj = getClosestObjectOfType(center, radius, model64, FALSE);
+            if (!obj.valid() || doesEntityExist(obj) == FALSE) return false;
+            outPos = getEntityCoords(obj, FALSE);
+            return true;
+        };
+        path3Natives.getLocationPos = [](uint32_t locHash, vh::Vector3& outPos) {
+            outPos = getLocationBlipCoords(locHash, 0u);
+            return true;
+        };
+    }
+    vh::log("Runtime 3D refine: %s (guid=%d, model=%d, loc=%d)",
+            path3Natives.anyAvailable() ? "ready" : "not available on this build",
+            path3Natives.hasGuidProp ? 1 : 0, path3Natives.hasSpawnModel ? 1 : 0,
+            path3Natives.hasLocation ? 1 : 0);
+    lmap::Runtime3dRefiner runtimeRefiner;
+    std::vector<lmap::RuntimeRefineTarget> refineTargetsBuf;
+    std::unordered_set<uint32_t> refineExcludedSet;
+    uint64_t refineTargetsSeenVer = 0, refineExcludedSeenVer = 0;
+    std::vector<lmap::RuntimeRefinedCoord> refineBatchOut;
     const lmap::PadControls padControls;
     lmap::PadMenu padMenu;
     bool padMenuLogged = false;
@@ -811,6 +851,9 @@ void scriptLoop() {
             openPickups.clear();
             if (scanBaselineDone) vh::log("Game sync: a save is loading, the finds are read again");
             syncFlags.reset(told, scanReported, opReported, opAnswered, kitReported);
+            runtimeRefiner.resetSession();
+            refineExcludedSet.clear();
+            refineExcludedSeenVer = 0;
             g_bridge.saveReloaded.store(true, std::memory_order_release);
             for (auto& counter : counters) counter.pending = counter.completeSent = false;
             for (auto& item : statItems) {
@@ -1307,6 +1350,24 @@ void scriptLoop() {
                     }
                     watchStarted = true;
                     watchChanges.clear();
+                }
+            }
+        }
+
+        // 5c. Path-3 Safe Runtime 3D Auto-Correction (proximity-gated, rate-limited, script fiber only)
+        if (path3Natives.anyAvailable()) {
+            if (g_bridge.syncRefineState(refineTargetsSeenVer, refineTargetsBuf,
+                                         refineExcludedSeenVer, refineExcludedSet)) {
+                runtimeRefiner.setTargets(std::move(refineTargetsBuf));
+                refineTargetsBuf.clear();
+            }
+            if (tel.valid && !tel.screenFadedOut && pedValidTicks > 150 &&
+                g_bridge.gameSyncEnabled.load(std::memory_order_relaxed)) {
+                for (uint32_t h : told) refineExcludedSet.insert(h);
+                refineBatchOut.clear();
+                runtimeRefiner.tick(nowMs, tel.wx, tel.wy, tel.wz, path3Natives, refineExcludedSet, refineBatchOut);
+                if (!refineBatchOut.empty()) {
+                    g_bridge.pushRefinedCoords(refineBatchOut);
                 }
             }
         }

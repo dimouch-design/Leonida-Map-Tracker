@@ -48,6 +48,7 @@
 #include "../src/tile_manager.h"
 #include "../src/setup_guide.h"
 #include "../src/teleport_plan.h"
+#include "../src/runtime_3d_refine.h"
 #include "../src/update_check.h"
 #include "../src/ui_renderer.h"
 #include "../src/vicehook_dyn.h"
@@ -4936,6 +4937,185 @@ int main(int argc, char** argv) {
 
         CHECK(lmap::AutoSyncDelay::target(0.025, true, true) > lmap::AutoSyncDelay::target(0.025, true, false));
         std::printf("[PASS] 3D marker elevation: baked wz, priority rules, tilted D2D projection/hit-test, blip Z/offset & calibration\n");
+    }
+
+    // Path-3 Safe Runtime 3D Auto-Correction: ABI alignment/slots, per-channel clamping, underwater Z guard, twin mirror & save-reload reset
+    {
+        static_assert(alignof(vh::AlignedVector3) >= 16 && sizeof(vh::AlignedVector3) == 16);
+        vh::AlignedVector3 stackAligned{};
+        CHECK((reinterpret_cast<uintptr_t>(&stackAligned) & 0xFu) == 0u);
+
+        // 1. Verify ViceHook native wrapper ABI slots, 16-byte vmovaps pointer alignment, 64-bit model hash, and 0ull padding slot
+        {
+            static uint64_t lastNativeId = 0;
+            static std::vector<uint64_t> pushedSlots;
+            static uint64_t retSlots[2] = {0, 0};
+            static bool abiOk = true;
+            abiOk = true;
+            const vh::Api savedApi = vh::api();
+            vh::api().nativeInit = +[](uint64_t id) { lastNativeId = id; pushedSlots.clear(); };
+            vh::api().nativePush64 = +[](uint64_t v) { pushedSlots.push_back(v); };
+            vh::api().nativeCall = +[]() -> uint64_t* {
+                if (lastNativeId == vh::natives::ID_COLLECTABLE_GET_DATA_GUID && pushedSlots.size() == 3) {
+                    abiOk = abiOk && ((pushedSlots[2] & 0xFu) == 0u);
+                    auto* outG = reinterpret_cast<vh::AlignedEntity*>(pushedSlots[2]);
+                    outG->a = 0x1122334455667788ull;
+                    outG->b = 0x99AABBCCDDEEFF00ull;
+                    retSlots[0] = 1;
+                } else if (lastNativeId == vh::natives::ID_GET_PROP_WORLD_POSITION && pushedSlots.size() == 3) {
+                    abiOk = abiOk && ((pushedSlots[2] & 0xFu) == 0u);  // MANDATORY 16B alignment for vmovaps [rsi], xmm0!
+                    auto* outP = reinterpret_cast<vh::AlignedVector3*>(pushedSlots[2]);
+                    outP->x = -510.25f; outP->y = 220.5f; outP->z = 14.75f;
+                    retSlots[0] = 1;
+                } else if (lastNativeId == vh::natives::ID_COLLECTABLE_GET_SPAWN_MODEL && pushedSlots.size() == 1) {
+                    retSlots[0] = 0xDEADBEEF87654321ull;  // full 64-bit model hash!
+                } else if (lastNativeId == vh::natives::ID_GET_CLOSEST_OBJECT_OF_TYPE) {
+                    abiOk = abiOk && (pushedSlots.size() == 6) &&
+                            (pushedSlots[3] == 0xDEADBEEF87654321ull) &&
+                            (pushedSlots[4] == 0ull) &&  // unread 8B padding cell at +0x20!
+                            (pushedSlots[5] == 0ull);    // BOOL isMission = FALSE at +0x28!
+                    retSlots[0] = 0xABCDEF01ull;
+                    retSlots[1] = 0x23456789ull;
+                } else if (lastNativeId == vh::natives::ID_GET_LOCATION_BLIP_COORDS && pushedSlots.size() == 2) {
+                    const vh::Vector3 v{-400.5f, 150.25f, 9.5f, 0.0f};
+                    std::memcpy(retSlots, &v, sizeof(v));
+                }
+                return retSlots;
+            };
+
+            vh::Entity g{};
+            CHECK(vh::natives::collectableGetDataGuid(0x12345678u, vh::natives::kCollectableFieldGuid, &g));
+            CHECK(g.a == 0x1122334455667788ull && g.b == 0x99AABBCCDDEEFF00ull);
+            vh::Vector3 p{};
+            CHECK(vh::natives::getPropWorldPosition(g, &p));
+            CHECK(std::fabs(p.x - (-510.25f)) < 1e-4f && std::fabs(p.z - 14.75f) < 1e-4f);
+            CHECK(vh::natives::collectableGetSpawnModel(0x12345678u) == 0xDEADBEEF87654321ull);
+            const vh::Object obj = vh::natives::getClosestObjectOfType(vh::Vector3{1.0f, 2.0f, 3.0f, 0.0f}, 15.0f, 0xDEADBEEF87654321ull, FALSE);
+            CHECK(obj.a == 0xABCDEF01ull && obj.b == 0x23456789ull);
+            const vh::Vector3 loc = vh::natives::getLocationBlipCoords(0xCAFEBABEu, 0u);
+            CHECK(std::fabs(loc.x - (-400.5f)) < 1e-4f && std::fabs(loc.z - 9.5f) < 1e-4f);
+            vh::api() = savedApi;
+            CHECK(abiOk);
+        }
+
+        // 2. Per-channel bounds, zero-sentinel, sanity-radius clamping, underwater positive-Z guard & jitter threshold
+        using lmap::RefineChannel;
+        using lmap::RefineVerdict;
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::GuidProp, 100.0, 200.0, 10.0f, true, 0.0, 0.0, 0.0f) == RefineVerdict::RejectInvalid);
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::GuidProp, 100.0, 200.0, 10.0f, true, -12000.0, 200.0, 10.0f) == RefineVerdict::RejectInvalid);
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::GuidProp, 100.0, 200.0, 10.0f, true, 100.0, 200.0, 650.0f) == RefineVerdict::RejectInvalid);
+        // Channel 1 (GuidProp <= 20 m, jitter < 0.05 m)
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::GuidProp, 100.0, 200.0, 10.0f, true, 119.5, 200.0, 12.0f) == RefineVerdict::Accepted);
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::GuidProp, 100.0, 200.0, 10.0f, true, 120.5, 200.0, 10.0f) == RefineVerdict::RejectTooFar);
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::GuidProp, 100.0, 200.0, 10.0f, true, 100.02, 200.01, 10.01f) == RefineVerdict::SettledNoChange);
+        // Channel 2 (SpawnModel <= 15 m 3D sphere, jitter < 0.05 m)
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::SpawnModel, 100.0, 200.0, 10.0f, true, 110.0, 200.0, 18.0f) == RefineVerdict::Accepted);
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::SpawnModel, 100.0, 200.0, 10.0f, true, 106.0, 200.0, 24.0f) == RefineVerdict::RejectTooFar);  // hypot(6,14)=15.23 > 15 m (wrong floor!)
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::SpawnModel, 100.0, 200.0, 10.0f, true, 115.5, 200.0, 10.0f) == RefineVerdict::RejectTooFar);
+        // Channel 3 (Location <= 25 m, jitter < 0.10 m, underwater wz < -2.0 m rejects z >= 0.0 m)
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::Location, 100.0, 200.0, 10.0f, true, 124.5, 200.0, 11.0f) == RefineVerdict::Accepted);
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::Location, 100.0, 200.0, 10.0f, true, 125.5, 200.0, 10.0f) == RefineVerdict::RejectTooFar);
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::Location, 100.0, 200.0, 10.0f, true, 100.05, 200.04, 10.02f) == RefineVerdict::SettledNoChange);
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::Location, -3000.0, -7000.0, -21.0f, true, -3002.0, -7001.0, 20.0f) == RefineVerdict::RejectUnderwaterSentinel);
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::Location, -3000.0, -7000.0, -21.0f, true, -3002.0, -7001.0, 0.0f) == RefineVerdict::RejectUnderwaterSentinel);
+        CHECK(lmap::evaluateRuntime3dCandidate(RefineChannel::Location, -3000.0, -7000.0, -21.0f, true, -3002.0, -7001.0, -22.5f) == RefineVerdict::Accepted);
+
+        // 3. Runtime3dRefiner state machine: rate-limiting, one-shot caching, exclusion & save-reload reset
+        lmap::Runtime3dRefiner refiner;
+        refiner.setTargets({
+            {0xAA01u, 'c', "mg:101", 100.0, 100.0, 5.0f, true},   // GUID AHOL prop
+            {0xBB01u, 'c', "mg:102", 105.0, 100.0, 12.0f, true},  // SpawnModel 1
+            {0xBB02u, 'c', "mg:103", 108.0, 100.0, 12.0f, true},  // SpawnModel 2
+            {0xBB03u, 'c', "mg:104", 110.0, 100.0, 12.0f, true},  // SpawnModel 3 (rate-limited to next tick!)
+            {0xCC01u, 'r', "mg:105", 120.0, 100.0, 3.0f, true},   // Robbery location
+            {0xCC02u, 'r', "mg:106", 122.0, 100.0, -21.0f, true}, // Underwater location with +20m buoy sentinel
+        });
+        int modelSnapCalls = 0, locCalls = 0;
+        bool radiusOk = true;
+        lmap::Runtime3dNatives mock{};
+        mock.hasGuidProp = mock.hasSpawnModel = mock.hasLocation = true;
+        mock.getGuid = [](uint32_t h, vh::Entity& g) {
+            if (h == 0xAA01u) { g = {1, 2}; return true; }
+            return false;
+        };
+        mock.getPropPos = [](const vh::Entity&, vh::Vector3& out) {
+            out = {102.5f, 101.0f, 6.25f, 0.0f};
+            return true;
+        };
+        mock.getSpawnModel = [](uint32_t h) -> uint64_t {
+            return (h == 0xBB01u || h == 0xBB02u || h == 0xBB03u) ? 0x10000000FULL : 0ULL;
+        };
+        mock.snapClosestModel = [&](const vh::Vector3& c, float r, uint64_t, vh::Vector3& out) -> bool {
+            radiusOk = radiusOk && (std::fabs(r - 15.0f) < 1e-4f);
+            ++modelSnapCalls;
+            out = {c.x + 1.5f, c.y - 0.5f, c.z + 0.75f, 0.0f};
+            return true;
+        };
+        mock.getLocationPos = [&](uint32_t h, vh::Vector3& out) {
+            ++locCalls;
+            if (h == 0xCC02u) out = {122.5f, 100.5f, 20.0f, 0.0f};  // surface sentinel over -21 m -> rejected!
+            else out = {123.0f, 101.5f, 4.25f, 0.0f};
+            return true;
+        };
+
+        std::vector<lmap::RuntimeRefinedCoord> refined;
+        std::unordered_set<uint32_t> excluded = {0xBB02u};  // excluded (already collected) -> never probed!
+        refiner.tick(1000, 100.0, 100.0, 5.0, mock, excluded, refined);
+        // Tick 1 at t=1000ms: AA01 (guid), BB01 & BB03 (2 model probes; BB02 excluded!), CC01 (loc accepted; CC02 underwater sentinel rejected)
+        CHECK(radiusOk && modelSnapCalls == 2 && locCalls == 2 && refined.size() == 4);
+        // Tick before 500ms interval (t=1200ms): no-op
+        refined.clear();
+        refiner.tick(1200, 100.0, 100.0, 5.0, mock, excluded, refined);
+        CHECK(modelSnapCalls == 2 && locCalls == 2 && refined.empty());
+        // Tick 2 at t=1600ms: all nearby non-excluded items already one-shot settled/visited -> zero extra probes!
+        refiner.tick(1600, 100.0, 100.0, 5.0, mock, excluded, refined);
+        CHECK(modelSnapCalls == 2 && locCalls == 2 && refined.empty());
+        // Save reload resetSession(): restores baseline and clears per-session caches!
+        refiner.resetSession();
+        excluded.clear();
+        refiner.tick(2500, 100.0, 100.0, 5.0, mock, excluded, refined);
+        CHECK(modelSnapCalls == 4 && refined.size() == 4);  // 2 of the 3 SpawnModels + GUID + CC01; BB03 probed on next tick!
+        refined.clear();
+        refiner.tick(3100, 100.0, 100.0, 5.0, mock, excluded, refined);
+        CHECK(modelSnapCalls == 5 && refined.size() == 1);
+
+        // 4. MapDataStore::applyRuntimeRefinement: live marker update, grid rebuild, consistent twin mirror (<= 45 m), survey protection
+        lmap::MapDataStore rStore;
+        rStore.mapgenie.loaded = rStore.gamersky.loaded = true;
+        rStore.mapgenie.source = lmap::MapSource::MapGenie;
+        rStore.gamersky.source = lmap::MapSource::Gamersky;
+        lmap::Marker mgM{}, gsClose{}, gsFar{}, mgMoved{};
+        mgM.id = 500; mgM.source = lmap::MapSource::MapGenie; mgM.progressKey = "mg:500";
+        mgM.wx = -500.0; mgM.wy = 300.0; mgM.ox = -500.0; mgM.oy = 300.0; mgM.wz = 4.0f; mgM.hasWz = true;
+        lmap::Calibration{}.worldToTile01(mgM.wx, mgM.wy, mgM.tx, mgM.ty);
+        mgMoved = mgM; mgMoved.id = 501; mgMoved.progressKey = "mg:501"; mgMoved.moved = true; mgMoved.oz = 9.0f;
+        gsClose.id = 600; gsClose.source = lmap::MapSource::Gamersky; gsClose.progressKey = "gs:600";
+        gsClose.wx = -508.0; gsClose.wy = 305.0; gsClose.ox = -508.0; gsClose.oy = 305.0; gsClose.wz = 4.0f; gsClose.hasWz = true;
+        lmap::Calibration{}.worldToTile01(gsClose.wx, gsClose.wy, gsClose.tx, gsClose.ty);
+        gsFar = gsClose; gsFar.id = 601; gsFar.progressKey = "gs:601"; gsFar.wx = -600.0;  // 100 m away (> 45 m): NOT mirrored
+        rStore.mapgenie.markers = {mgM, mgMoved};
+        rStore.gamersky.markers = {gsClose, gsFar};
+        rStore.mapgenie.grid[std::clamp(static_cast<int>(mgM.ty * 64), 0, 63) * 64 + std::clamp(static_cast<int>(mgM.tx * 64), 0, 63)].push_back(0);
+        rStore.gamersky.grid[std::clamp(static_cast<int>(gsClose.ty * 64), 0, 63) * 64 + std::clamp(static_cast<int>(gsClose.tx * 64), 0, 63)].push_back(0);
+        rStore.mapgenie.buildWorldGrid();
+        rStore.gamersky.buildWorldGrid();
+        rStore.gamerskyLinks = {{0, 0}, {1, 0}};  // gs:600 (9.4m) and gs:601 (100m) linked to mg:500
+
+        // Surveyed marker (m.moved == true) is never overwritten by runtime auto-correction
+        CHECK(!rStore.applyRuntimeRefinement("mg:501", -495.0, 302.0, 7.5f).updated);
+        CHECK(std::fabs(rStore.mapgenie.markers[1].wx - (-500.0)) < 1e-6);
+
+        const auto app = rStore.applyRuntimeRefinement("mg:500", -496.5, 302.25, 11.75f);
+        CHECK(app.updated && app.progressKey == "mg:500" && app.twinKey == "gs:600");
+        const auto& uMg = rStore.mapgenie.markers[0];
+        const auto& uGs = rStore.gamersky.markers[0];
+        CHECK(uMg.exact3d && uMg.runtimeRefined && uMg.hasWz && std::fabs(uMg.wx - (-496.5)) < 1e-6 && std::fabs(uMg.wz - 11.75f) < 1e-4f);
+        CHECK(uGs.exact3d && uGs.runtimeRefined && uGs.hasWz && std::fabs(uGs.wx - (-496.5)) < 1e-6 && std::fabs(uGs.wz - 11.75f) < 1e-4f);
+        CHECK(!rStore.gamersky.markers[1].runtimeRefined && std::fabs(rStore.gamersky.markers[1].wx - (-600.0)) < 1e-6);
+        std::vector<int> qHits;
+        rStore.mapgenie.queryWorldRect(-497.0, 302.0, -496.0, 303.0, qHits);
+        CHECK(qHits.size() == 1 && qHits[0] == 0);
+        std::printf("[PASS] Path-3 runtime 3D auto-correction: 16B vmovaps ABI, 64-bit model & padding slot, clamping, twin sync & save-reload reset\n");
     }
 
     {

@@ -1076,6 +1076,85 @@ bool MapDataStore::applyEdit(const std::string& key, const MarkerEdit* edit) {
     return true;
 }
 
+namespace {
+void moveTileGridEntry(Dataset& ds, int markerIdx, double oldTx, double oldTy, double newTx, double newTy) {
+    const int oldGx = std::clamp(static_cast<int>(oldTx * Dataset::kGridN), 0, Dataset::kGridN - 1);
+    const int oldGy = std::clamp(static_cast<int>(oldTy * Dataset::kGridN), 0, Dataset::kGridN - 1);
+    const int newGx = std::clamp(static_cast<int>(newTx * Dataset::kGridN), 0, Dataset::kGridN - 1);
+    const int newGy = std::clamp(static_cast<int>(newTy * Dataset::kGridN), 0, Dataset::kGridN - 1);
+    if (oldGx == newGx && oldGy == newGy) return;
+    auto& from = ds.grid[oldGy * Dataset::kGridN + oldGx];
+    from.erase(std::remove(from.begin(), from.end(), markerIdx), from.end());
+    ds.grid[newGy * Dataset::kGridN + newGx].push_back(markerIdx);
+}
+}  // namespace
+
+MapDataStore::RuntimeRefineResult MapDataStore::applyRuntimeRefinement(const std::string& key,
+                                                                       double wx, double wy, float wz,
+                                                                       double maxTwinGapM) {
+    RuntimeRefineResult res;
+    if (!std::isfinite(wx) || !std::isfinite(wy) || !std::isfinite(wz)) return res;
+    const MarkerRef ref = refOf(key);
+    if (!ref.valid()) return res;
+    Dataset& ds = datasetFor(ref.source);
+    Marker& m = ds.markers[static_cast<size_t>(ref.index)];
+    if (m.moved) return res;  // Never overwrite a player's own survey placement
+
+    const double oldWx = m.wx;
+    const double oldWy = m.wy;
+    res.dxy = std::hypot(wx - oldWx, wy - oldWy);
+    res.dz = m.hasWz ? (static_cast<double>(wz) - static_cast<double>(m.wz)) : 0.0;
+    if (m.hasWz && m.exact3d && std::hypot(res.dxy, res.dz) < 0.02) return res;
+
+    double newTx = m.tx, newTy = m.ty;
+    Calibration{}.worldToTile01(wx, wy, newTx, newTy);
+    moveTileGridEntry(ds, ref.index, m.tx, m.ty, newTx, newTy);
+    m.tx = newTx;
+    m.ty = newTy;
+    m.wx = wx;
+    m.wy = wy;
+    m.ox = wx;
+    m.oy = wy;
+    m.wz = wz;
+    m.hasWz = true;
+    m.exact3d = true;
+    m.runtimeRefined = true;
+    ds.buildWorldGrid();
+
+    res.updated = true;
+    res.progressKey = m.progressKey;
+
+    if (!gamerskyLinks.empty()) {
+        ensureTwinIndex();
+        if (auto it = m_twinKeys.find(m.progressKey); it != m_twinKeys.end()) {
+            bool twinGridDirty[2] = {false, false};
+            for (const auto& twinKey : it->second) {
+                const MarkerRef tref = refOf(twinKey);
+                if (!tref.valid()) continue;
+                Dataset& tds = datasetFor(tref.source);
+                Marker& tm = tds.markers[static_cast<size_t>(tref.index)];
+                if (tm.moved || std::hypot(tm.wx - oldWx, tm.wy - oldWy) > maxTwinGapM) continue;
+                moveTileGridEntry(tds, tref.index, tm.tx, tm.ty, newTx, newTy);
+                tm.tx = newTx;
+                tm.ty = newTy;
+                tm.wx = wx;
+                tm.wy = wy;
+                tm.ox = wx;
+                tm.oy = wy;
+                tm.wz = wz;
+                tm.hasWz = true;
+                tm.exact3d = true;
+                tm.runtimeRefined = true;
+                twinGridDirty[tref.source == MapSource::MapGenie ? 1 : 0] = true;
+                if (res.twinKey.empty()) res.twinKey = twinKey;
+            }
+            if (twinGridDirty[0]) gamersky.buildWorldGrid();
+            if (twinGridDirty[1]) mapgenie.buildWorldGrid();
+        }
+    }
+    return res;
+}
+
 MarkerRef MapDataStore::nearestMarker(MapSource source, double wx, double wy, double maxDist) const {
     MarkerRef best;
     double bestDist = maxDist;
