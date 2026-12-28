@@ -175,6 +175,7 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
                 m.wz = static_cast<float>(jwz->num);
                 m.hasWz = true;
             }
+            m.exact3d = jm.getBool("exact3d", false);
             m.ox = m.wx;
             m.oy = m.wy;
 
@@ -419,6 +420,7 @@ void MapDataStore::applyCalibration(const Calibration& cal) {
             cal.tile01ToWorld(r.tx, r.ty, r.wx, r.wy);
         }
         for (auto& m : ds->markers) {
+            if (m.exact3d) continue;  // exact engine 3D world coords do not come from 2D web tiles
             cal.tile01ToWorld(m.tx, m.ty, m.ox, m.oy);
             if (!m.moved) {
                 m.wx = m.ox;

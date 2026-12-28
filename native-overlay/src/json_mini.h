@@ -46,6 +46,11 @@ struct Json {
         return def;
     }
 
+    bool getBool(const std::string& key, bool def = false) const {
+        if (auto* v = get(key); v && v->isBool()) return v->b;
+        return def;
+    }
+
     static bool parse(const std::string& src, Json& out) {
         size_t pos = 0;
         if (src.size() >= 3 && static_cast<unsigned char>(src[0]) == 0xEF &&

@@ -202,6 +202,8 @@ def merge(data: Path, decisions: Path):
         }
         if "wz" in m:
             entry["wz"] = m["wz"]
+        if m.get("exact3d"):
+            entry["exact3d"] = True
         mapgenie["markers"].append(entry)
         for lang in ("fr", "de"):
             if key in texts[lang]:

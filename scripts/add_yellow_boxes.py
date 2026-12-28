@@ -68,17 +68,21 @@ def add_yellow_boxes(data: Path):
     group["categories"].append({"id": CATEGORY_ID, "name": CATEGORY, "color": COLOR, "iconRect": icon})
 
     french = {}
+    old_exact = {m["id"]: m for m in mapgenie["markers"] if m["catId"] == CATEGORY_ID and m.get("exact3d")}
     markers = [m for m in mapgenie["markers"] if m["catId"] != CATEGORY_ID]
     for m in boxes:
-        region = nearest_region(mapgenie["regions"], m["wx"], m["wy"])
+        src = m if m.get("exact3d") or m["id"] not in old_exact else old_exact[m["id"]]
+        region = nearest_region(mapgenie["regions"], src["wx"], src["wy"])
         en, fr = notes[m["id"]]
         entry = {
             "id": m["id"], "catId": CATEGORY_ID, "title": f"{CATEGORY} – {region}",
             "desc": f"**Location:** {en}" if en else "",
-            "tx": m["tx"], "ty": m["ty"], "wx": m["wx"], "wy": m["wy"],
+            "tx": src["tx"], "ty": src["ty"], "wx": src["wx"], "wy": src["wy"],
         }
-        if "wz" in m:
-            entry["wz"] = m["wz"]
+        if "wz" in src:
+            entry["wz"] = src["wz"]
+        if src.get("exact3d"):
+            entry["exact3d"] = True
         markers.append(entry)
         french[str(m["id"])] = {"desc": f"Emplacement : {fr}" if fr else "", "title": f"{NAMES['fr']} – {region}"}
     mapgenie["markers"] = markers

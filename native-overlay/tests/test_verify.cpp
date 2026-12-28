@@ -4752,11 +4752,18 @@ int main(int argc, char** argv) {
 
     // 3D marker elevation resolution, tilted projection vs flat zPlane, hit-testing, calibration & MinimapTarget Z/offset parity
     {
-        // 1. Verify baked "wz" parsed across real MapGenie & Gamersky datasets
-        size_t mgWithWz = 0, gsWithWz = 0;
-        for (const auto& m : st.data.mapgenie.markers) if (m.hasWz && std::isfinite(m.wz)) ++mgWithWz;
-        for (const auto& m : st.data.gamersky.markers) if (m.hasWz && std::isfinite(m.wz)) ++gsWithWz;
+        // 1. Verify baked "wz" and RPF9/engine "exact3d" parsed across real MapGenie & Gamersky datasets
+        size_t mgWithWz = 0, gsWithWz = 0, mgExact3d = 0, gsExact3d = 0;
+        for (const auto& m : st.data.mapgenie.markers) {
+            if (m.hasWz && std::isfinite(m.wz)) ++mgWithWz;
+            if (m.exact3d) { CHECK(m.hasWz && std::isfinite(m.wz)); ++mgExact3d; }
+        }
+        for (const auto& m : st.data.gamersky.markers) {
+            if (m.hasWz && std::isfinite(m.wz)) ++gsWithWz;
+            if (m.exact3d) { CHECK(m.hasWz && std::isfinite(m.wz)); ++gsExact3d; }
+        }
         CHECK(mgWithWz >= 4990 && gsWithWz >= 4640);
+        CHECK(mgExact3d >= 4200 && gsExact3d >= 3900);
 
         // 2. Verify resolveMarkerElevation priority rules
         auto grid = std::make_shared<lmap::MapHeightGrid>();
@@ -4787,6 +4794,22 @@ int main(int argc, char** argv) {
         CHECK(std::fabs(lmap::resolveMarkerElevation(mk, false, 10.0, 10.0, nullptr, false, false, 0.0f, 7.0f, &known) - 55.0f) < 1e-4f && known);
         mk.hasWz = false;
         CHECK(std::fabs(lmap::resolveMarkerElevation(mk, false, 10.0, 10.0, nullptr, false, false, 0.0f, 7.0f, &known) - 7.0f) < 1e-4f && !known);
+
+        // 2b. Exact engine 3D (mk.exact3d = true) preserves indoor floor, mid-level deck (< gridZ), mid-air & seafloor (-105 m) over liveGrid
+        mk.hasWz = true;
+        mk.exact3d = true;
+        mk.wz = 148.25f;  // 37th-floor indoor collectible above street gridZ=20
+        CHECK(std::fabs(lmap::resolveMarkerElevation(mk, false, 10.0, 10.0, grid.get(), false, false, 0.0f, 5.0f, &known) - 148.25f) < 1e-4f && known);
+        mk.wz = 8.5f;     // parking deck / lower floor below gridZ=20 -> exact3d still wins over liveGrid!
+        CHECK(std::fabs(lmap::resolveMarkerElevation(mk, false, 10.0, 10.0, grid.get(), false, false, 0.0f, 5.0f, &known) - 8.5f) < 1e-4f && known);
+        mk.wz = -105.0f;  // deep seafloor meteorite/doubloon below -100 m -> exact3d wins over water surface gridZ!
+        CHECK(std::fabs(lmap::resolveMarkerElevation(mk, false, 10.0, 10.0, grid.get(), false, false, 0.0f, 5.0f, &known) - (-105.0f)) < 1e-4f && known);
+        // Vague search circle never leaks exact3d indoor/seafloor height; surveyed oz and interior zPlane still override exact3d
+        CHECK(std::fabs(lmap::resolveMarkerElevation(mk, true, 10.0, 10.0, grid.get(), false, false, 0.0f, 5.0f, &known) - 20.0f) < 1e-4f && known);
+        CHECK(std::fabs(lmap::resolveMarkerElevation(mk, false, 10.0, 10.0, grid.get(), true, false, 0.0f, 7.0f, &known) - 7.0f) < 1e-4f && known);
+        mk.moved = true; mk.oz = 31.5f;
+        CHECK(std::fabs(lmap::resolveMarkerElevation(mk, false, 10.0, 10.0, grid.get(), false, false, 0.0f, 5.0f, &known) - 31.5f) < 1e-4f && known);
+        mk.moved = false; mk.exact3d = false;
 
         // 3. Tilted 3D pause-map projection & Direct2D render + mouse hover hit-testing parity
         lmap::NativeMapSnapshot tilt{};
@@ -4856,17 +4879,60 @@ int main(int argc, char** argv) {
         mt.wz = tiltSt.resolveMarkerWorldZ(ds.markers[0], mt.wx, mt.wy, nullptr, 0.0f, &mt.hasWz);
         CHECK(mt.hasWz && std::fabs(mt.wz - 90.0f) < 1e-4f);
 
-        // 5. Runtime Config::cal recomputation (applyCalibration) & MFG AutoSyncDelay
+        // 5. Runtime Config::cal recomputation (applyCalibration), exact3d JSON parsing & MFG AutoSyncDelay
+        lmap::Marker exactPin = pin;
+        exactPin.id = 43; exactPin.progressKey = "mg:43";
+        exactPin.wx = -512.345; exactPin.wy = 234.567; exactPin.ox = exactPin.wx; exactPin.oy = exactPin.wy;
+        exactPin.wz = -92.5f; exactPin.hasWz = true; exactPin.exact3d = true;
+        ds.markers.push_back(exactPin);
+        ds.buildWorldGrid();
+
         lmap::Calibration customCal{};
         CHECK(customCal.isDefault());
         tiltSt.data.applyCalibration(customCal);
-        CHECK(std::fabs(ds.markers[0].wx - 100.0) < 1e-6);  // default cal leaves pre-baked wx untouched
-        customCal.bx += 0.0030496009474;  // shifts tile->world X by -100 m
+        CHECK(std::fabs(ds.markers[0].wx - 100.0) < 1e-6);
+        CHECK(std::fabs(ds.markers[1].wx - (-512.345)) < 1e-6 && std::fabs(ds.markers[1].wy - 234.567) < 1e-6);
+        customCal.bx += 0.0030496009474;  // shifts tile->world X by -100 m on non-exact3d web-tile markers only
         CHECK(!customCal.isDefault());
         double expectWx = 0.0, expectWy = 0.0;
         customCal.tile01ToWorld(0.5, 0.5, expectWx, expectWy);
         tiltSt.data.applyCalibration(customCal);
         CHECK(std::fabs(ds.markers[0].wx - expectWx) < 1e-4 && std::fabs(ds.markers[0].wy - expectWy) < 1e-4);
+        CHECK(std::fabs(ds.markers[1].wx - (-512.345)) < 1e-6 && std::fabs(ds.markers[1].wy - 234.567) < 1e-6);
+
+        // MinimapTarget wz uses exact3d seafloor (-92.5 m) even when liveGrid says 20.0 m
+        lmap::SharedBridge::MinimapTarget mtExact;
+        mtExact.wx = 10.0; mtExact.wy = 10.0;
+        mtExact.wz = tiltSt.resolveMarkerWorldZ(ds.markers[1], mtExact.wx, mtExact.wy, grid.get(), 0.0f, &mtExact.hasWz);
+        CHECK(mtExact.hasWz && std::fabs(mtExact.wz - (-92.5f)) < 1e-4f);
+
+        // Skyscraper blip lifted +240 m above a low-floor exact3d pin (baseZ=5 -> Z=245 -> sy = 540 - 0 - 0.5*245 = 417.5; sx = 960 + 100 = 1060)
+        std::vector<std::pair<double, double>> tallSpots = {{100.0, 0.0}};
+        std::vector<float> tallBaseZs = {5.0f};
+        float tallH = 0.0f;
+        CHECK(lmap::pickRaisedSpot(tilt, 1920.0f, 1080.0f, 1060.0f, 417.5f,
+                                   tallSpots, 60.0f, 320.0f, 18.0f, &tallH, &tallBaseZs) == 0);
+        CHECK(std::fabs(tallH - 240.0f) < 1.0f);
+
+        // Dataset::loadFromJson parses optional "exact3d": true / false
+        {
+            const auto tmpJson = std::filesystem::temp_directory_path() / "leonida_exact3d_parse_test.json";
+            {
+                std::ofstream jf(tmpJson, std::ios::binary);
+                jf << "{\"groups\":[{\"id\":1,\"name\":\"G\",\"color\":\"38e8ff\",\"categories\":[{\"id\":10,\"name\":\"C\",\"color\":\"38e8ff\",\"iconRect\":[0,0,16,16]}]}],"
+                   << "\"regions\":[],\"markers\":["
+                   << "{\"id\":1,\"catId\":10,\"title\":\"Exact\",\"desc\":\"\",\"tx\":0.5,\"ty\":0.5,\"wx\":-123.45,\"wy\":678.9,\"wz\":145.5,\"exact3d\":true},"
+                   << "{\"id\":2,\"catId\":10,\"title\":\"Baked\",\"desc\":\"\",\"tx\":0.5,\"ty\":0.5,\"wx\":10.0,\"wy\":20.0,\"wz\":3.2}"
+                   << "]}\n";
+            }
+            lmap::ProgressStore emptyProg;
+            lmap::Dataset parsedDs;
+            CHECK(parsedDs.loadFromJson(tmpJson, lmap::MapSource::MapGenie, emptyProg));
+            CHECK(parsedDs.markers.size() == 2);
+            CHECK(parsedDs.markers[0].exact3d && parsedDs.markers[0].hasWz && std::fabs(parsedDs.markers[0].wz - 145.5f) < 1e-4f);
+            CHECK(!parsedDs.markers[1].exact3d && parsedDs.markers[1].hasWz && std::fabs(parsedDs.markers[1].wz - 3.2f) < 1e-4f);
+            std::filesystem::remove(tmpJson);
+        }
 
         CHECK(lmap::AutoSyncDelay::target(0.025, true, true) > lmap::AutoSyncDelay::target(0.025, true, false));
         std::printf("[PASS] 3D marker elevation: baked wz, priority rules, tilted D2D projection/hit-test, blip Z/offset & calibration\n");

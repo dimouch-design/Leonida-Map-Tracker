@@ -170,6 +170,9 @@ def bake_file(path: Path, source: str, grid: GroundGrid, extra_texts: dict[str, 
     data = json.loads(path.read_text(encoding="utf-8-sig"))
     counts: dict[str, int] = {}
     for m in data.get("markers") or []:
+        if m.get("exact3d") and isinstance(m.get("wz"), (int, float)) and math.isfinite(m["wz"]):
+            counts["exact3d_kept"] = counts.get("exact3d_kept", 0) + 1
+            continue
         mid = str(m.get("id", ""))
         text = f"{m.get('title', '')} {m.get('desc', '')} {extra_texts.get(mid, '')}"
         wz, kind = grid.resolve_marker_z(source, int(m.get("catId", 0)), float(m["wx"]), float(m["wy"]), text)

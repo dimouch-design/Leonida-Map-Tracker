@@ -25,9 +25,11 @@ namespace lmap {
 // Unified 3D elevation resolution for pause-map projection and native blip creation:
 // 1. Interior pause-map floor plan flattens to fallbackZ (zPlane, matching RVA 0x022C82C0); flat override uses flatZ.
 // 2. Surveyed/player-placed markers (m.moved && !vagueSpot) use exact m.oz.
-// 3. Exterior live MapHeightGrid (mapCam + 0x280): uses baked m.wz when it marks an elevated rooftop/bridge
+// 3. Exact engine 3D markers (m.exact3d && m.hasWz && !vagueSpot) use exact m.wz directly, preserving
+//    multi-story indoor floors (+148 m), mid-air knife flights (+145 m), parking decks, and seafloor (-105 m).
+// 4. Exterior live MapHeightGrid (mapCam + 0x280): uses baked m.wz when it marks an elevated rooftop/bridge
 //    significantly above terrain (m.wz > gridZ + 4.0f), otherwise exact pause-map terrain gridZ.
-// 4. Fallback when live grid is absent: baked m.wz (from SGGR 8 m navmesh grid), else fallbackZ.
+// 5. Fallback when live grid is absent: baked m.wz (from SGGR 8 m navmesh grid), else fallbackZ.
 inline float resolveMarkerElevation(const Marker& m, bool vagueSpot, double wx, double wy,
                                     const MapHeightGrid* liveGrid, bool inInterior,
                                     bool hasFlatZ, float flatZ, float fallbackZ,
@@ -44,7 +46,11 @@ inline float resolveMarkerElevation(const Marker& m, bool vagueSpot, double wx, 
         if (outKnown) *outKnown = true;
         return m.oz;
     }
-    const bool validBaked = !vagueSpot && m.hasWz && std::isfinite(m.wz) && m.wz >= -100.0f && m.wz <= 1000.0f;
+    const bool validBaked = !vagueSpot && m.hasWz && std::isfinite(m.wz) && m.wz >= -250.0f && m.wz <= 1000.0f;
+    if (m.exact3d && validBaked) {
+        if (outKnown) *outKnown = true;
+        return m.wz;
+    }
     float gridZ = 0.0f;
     if (liveGrid && liveGrid->valid && liveGrid->sample(wx, wy, gridZ) && std::isfinite(gridZ)) {
         if (outKnown) *outKnown = true;

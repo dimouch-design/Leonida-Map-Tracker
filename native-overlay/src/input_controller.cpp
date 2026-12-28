@@ -1345,10 +1345,14 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         if (!picked.valid()) {
             float height = 0.0f, gx2 = 0.0f, gy2 = 0.0f;
             const int spot = pickRaisedSpot(st.nativeMap, st.viewW, st.viewH, st.mouseX, st.mouseY, st.gameBlipSpots,
-                                            30.0f, 150.0f, 18.0f, &height, &st.gameBlipSpotZs);
-            const double spotZ = (spot >= 0 && static_cast<size_t>(spot) < st.gameBlipSpotZs.size())
-                ? static_cast<double>(st.gameBlipSpotZs[static_cast<size_t>(spot)])
-                : static_cast<double>(st.nativeMap.zPlane);
+                                            60.0f, 320.0f, 18.0f, &height, &st.gameBlipSpotZs);
+            const double spotZ = st.nativeMap.inInterior
+                ? static_cast<double>(st.nativeMap.zPlane)
+                : (st.nativeMap.hasFlatZ && std::isfinite(st.nativeMap.flatZ))
+                    ? static_cast<double>(st.nativeMap.flatZ)
+                    : (spot >= 0 && static_cast<size_t>(spot) < st.gameBlipSpotZs.size())
+                        ? static_cast<double>(st.gameBlipSpotZs[static_cast<size_t>(spot)])
+                        : static_cast<double>(st.nativeMap.zPlane);
             if (spot >= 0 && st.nativeMap.projectWorldToDip(st.gameBlipSpots[spot].first, st.gameBlipSpots[spot].second,
                                                             spotZ, st.viewW, st.viewH, gx2, gy2)) {
                 picked = pickProjectedPinNear(st, gx2, gy2, 10.0f, st.hoveredMarker);

@@ -72,8 +72,9 @@ struct Marker {
     double ty = 0.0;
     double wx = 0.0;       // calibrated game world coords
     double wy = 0.0;
-    float wz = 0.0f;       // baked 3D ground/rooftop elevation when hasWz is true
+    float wz = 0.0f;       // baked 3D ground/rooftop or exact engine 3D elevation when hasWz is true
     bool hasWz = false;
+    bool exact3d = false;  // wx, wy, wz are exact engine/RPF 3D world coords
     double ox = 0.0, oy = 0.0;  // the data's own place; wx, wy are the corrected one when moved
     bool moved = false;
     float oz = 0.0f;            // moved: the height the player stood at there

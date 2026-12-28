@@ -34,10 +34,10 @@ struct Calibration {
         by = 0.52436612;
     }
 
-    bool isDefault(double eps = 1e-12) const {
+    bool isDefault(double eps = 1e-10) const {
         const Calibration def{};
-        return std::fabs(ax - def.ax) <= eps && std::fabs(bx - def.bx) <= eps &&
-               std::fabs(ay - def.ay) <= eps && std::fabs(by - def.by) <= eps;
+        return std::fabs(ax - def.ax) <= eps * 1e-4 && std::fabs(bx - def.bx) <= eps &&
+               std::fabs(ay - def.ay) <= eps * 1e-4 && std::fabs(by - def.by) <= eps;
     }
 };
 
