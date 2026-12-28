@@ -2,6 +2,11 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.48 — 28 décembre 2026
+
+- **Le numéro de version se lit dans le menu** : en haut de l'onglet Réglages, à droite. Il n'était écrit que dans le journal du jeu.
+- **Quartiers sur la carte : les noms et pourcentages ne s'affichaient pas, même carte dézoomée.** Le seuil dépendait de la taille de l'écran et pouvait être hors d'atteinte. Ils apparaissent maintenant dès que la carte montre au moins 4 km de haut, sur tous les écrans.
+
 ## 1.47 — 27 décembre 2026
 
 - **MapGenie a maintenant ce que seul Gamersky avait** : 645 marqueurs de plus, décochés par défaut. Nouveaux groupes « Événements et secrets » (204 événements aléatoires, 83 easter eggs…), « Missions » et « Suppléments » (lieux réels, notes de joueurs, trouvailles non vérifiées) ; zones de chasse et animaux uniques dans « Activités ».

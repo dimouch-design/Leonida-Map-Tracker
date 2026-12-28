@@ -2,6 +2,7 @@
 #include "pad_menu.h"
 #include "map_pad.h"
 #include "setup_guide.h"
+#include "update_check.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -384,8 +385,10 @@ void UiRenderer::renderDistrictNames(ID2D1DeviceContext* dc, OverlayAppState& st
     const auto& cam = st.nativeMap;
     if (!cam.projectWorldToDip(cam.camCenterX, cam.camCenterY, st.viewW, st.viewH, ax, ay) ||
         !cam.projectWorldToDip(cam.camCenterX + 1000.0, cam.camCenterY, st.viewW, st.viewH, bx, by)) return;
-    constexpr float kFarPxPerKm = 160.0f;
-    if (std::hypot(bx - ax, by - ay) * st.cfg.uiScale > kFarPxPerKm) return;
+    // Judged by how much of the map is in sight, not in pixels: the game's farthest view shows about 5.7 km from top
+    // to bottom whatever the screen, which a limit in pixels put out of reach on most of them
+    constexpr float kFarKm = 4.0f;
+    if (st.viewH < std::hypot(bx - ax, by - ay) * kFarKm) return;
 
     const auto counts = st.districtCounts();
     std::vector<int> order;
@@ -757,7 +760,14 @@ void UiRenderer::drawSection(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, const
 void UiRenderer::drawThemeButtons(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, float x0, float x1, float y) {
     const std::wstring title = tr(st, "ui.icon_style");
     m_brush->SetColor(rgba(0xC8D6EA, 1.0f));
-    dc->DrawText(title.c_str(), static_cast<UINT32>(title.size()), m_fontSmall.Get(), D2D1::RectF(x0 + 2.0f, y, x1, y + 18.0f), m_brush.Get());
+    dc->DrawText(title.c_str(), static_cast<UINT32>(title.size()), m_fontSmall.Get(), D2D1::RectF(x0 + 2.0f, y, x1 - 60.0f, y + 18.0f), m_brush.Get());
+    // This build, at the right of the same line: a picture of the settings says which one it is
+    const std::string build = std::string("v") + kVersion;
+    const std::wstring version(build.begin(), build.end());
+    m_brush->SetColor(rgba(0x9BB0CE, 0.95f));
+    m_fontSmall->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING);
+    dc->DrawText(version.c_str(), static_cast<UINT32>(version.size()), m_fontSmall.Get(), D2D1::RectF(x1 - 58.0f, y, x1 - 2.0f, y + 18.0f), m_brush.Get());
+    m_fontSmall->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
     y += 21.0f;
     const char* names[] = {"icon_style.neon", "icon_style.arcade", "icon_style.stickers", "icon_style.ember"};
     const int samples[] = {29120, 29182, 29166};  // book, flamingo, weapon

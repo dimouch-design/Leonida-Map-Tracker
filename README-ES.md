@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Versión 1.47 · build del juego <code>1794606036</code> · VODKA + ViceHook o VISE · mod de <b>Dimouch-Mod</b><br>
+  <sub>Versión 1.48 · build del juego <code>1794606036</code> · VODKA + ViceHook o VISE · mod de <b>Dimouch-Mod</b><br>
   Continuación no oficial de LeonidaInteractiveMap 1.0.0 (<a href="#licencias-y-créditos">créditos</a>)</sub>
 </p>
 
@@ -78,7 +78,7 @@ El mod está probado con ViceHook 0.10.0 y 0.3.3.
 <summary><b>Actualizar, comprobar, desinstalar, VISE</b></summary>
 
 - **Con VISE** (recomendado): copia los mismos archivos en la carpeta `plugins` en lugar de `mods`. El registro es entonces `vise.log`, junto a `vodka.exe`; las líneas del mod empiezan por `[ViceHook] [LeonidaMap]`. Probado con VISE 0.9.1.
-- **Comprobar que funciona:** en `mods\ViceHook.log` aparece una línea `Initializing LeonidaNativeMap v1.47`.
+- **Comprobar que funciona:** en `mods\ViceHook.log` aparece una línea `Initializing LeonidaNativeMap v1.48`.
 - **Actualizar:** cierra el juego y sustituye `LeonidaNativeMap.asi` y las carpetas `data` e `icons`. Conserva `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` y `learned_items.txt`. Ahí están tus ajustes, filtros, plantillas, tu progreso y las asociaciones aprendidas.
 - **Un solo mod de mapa a la vez:** quita `LeonidaMap.asi` (la versión original) y las copias antiguas de este mod con otro nombre. Si no, se cargarían también.
 - **Tu progreso** está en `LeonidaMap\progress.json`, con una copia de seguridad al lado (`progress.json.bak`). Para empezar de cero, cierra el juego y borra los dos.
@@ -210,19 +210,19 @@ Con otro build, la visualización en el mapa, la sincronización y los iconos de
 
 ### Mods probados juntos
 
-Funcionaron con el mapa en la misma partida, sin errores en el registro de VISE (27 de diciembre de 2026, mapa 1.46). Haz clic en un nombre para abrir la página del mod.
+Funcionaron con el mapa en la misma partida, sin errores en el registro de VISE (28 de diciembre de 2026, mapa 1.48). Haz clic en un nombre para abrir la página del mod.
 
 | Mod | Versión probada | Para qué sirve |
 |---|---|---|
-| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.2 | Ejecuta el juego |
-| [VISE](https://github.com/letilav0/VISE) | 0.9.10 | Hace funcionar los demás mods |
+| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.3 | Ejecuta el juego |
+| [VISE](https://github.com/letilav0/VISE) | 1.2.0 | Hace funcionar los demás mods |
 | [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | Menú de opciones y trucos |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | Casas, coches y negocios que se compran desde el teléfono |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | Primera persona con el mando |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | Logros dentro del juego |
 | [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | Spotify como emisora en la rueda de radio |
 
-VISE: quédate por ahora en la 0.9.10. Con la 1.0.1 tuvimos un tirón cada 2 o 3 segundos ([aviso 523](https://github.com/letilav0/VISE/issues/523)).
+VISE: se recomienda la 1.2.0. Con la 1.0.1 teníamos un tirón cada 2 o 3 segundos ([aviso 523](https://github.com/letilav0/VISE/issues/523)); con la 1.2.0 ha desaparecido, probada en un solo equipo. La 0.9.10 también funciona. Windows Defender marca `vise-luau.asi` a algunos jugadores ([aviso 545](https://github.com/letilav0/VISE/issues/545)); a nosotros no nos encontró nada.
 
 [Ajustes para evitar conflictos (en inglés)](docs/MODS-COMPATIBLES.md#english)
 

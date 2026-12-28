@@ -7,8 +7,8 @@
 
 namespace lmap {
 
-// This build, also written to ViceHook.log
-inline constexpr char kVersion[] = "1.47";
+// This build, shown in the settings and written to the log
+inline constexpr char kVersion[] = "1.48";
 inline constexpr wchar_t kReleasePage[] = L"https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest";
 
 // "v1.16", "1.16.2", "1.17-test1" -> {1, 16}, {1, 16, 2}, {1, 17}. Empty when it does not start with a number.

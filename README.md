@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <sub>Version 1.47 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook ou/or VISE · par / by <b>Dimouch-Mod</b><br>
+  <sub>Version 1.48 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook ou/or VISE · par / by <b>Dimouch-Mod</b><br>
   Version dérivée, non officielle, de LeonidaInteractiveMap 1.0.0 (<a href="#licences-and-credits">crédits</a>) · <i>Unofficial derivative, not maintained by the original authors</i></sub>
 </p>
 
@@ -85,7 +85,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 <summary><b>Mise à jour, vérification, désinstallation, VISE</b></summary>
 
 - **Avec VISE** (conseillé) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Le journal est alors `vise.log`, à côté de `vodka.exe`, où les lignes du mod commencent par `[ViceHook] [LeonidaMap]`. Testé avec VISE 0.9.1.
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.47`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.48`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et les dossiers `data` et `icons` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer. Même chose pour une ancienne copie du mod gardée sous un autre nom en `.asi` : elle serait lancée aussi.
 - **Votre progression** est dans `LeonidaMap\progress.json`, avec une copie de secours à côté (`progress.json.bak`). Pour repartir de zéro, supprimer les deux, jeu fermé. Le dossier `LeonidaMap\backups` garde en plus une copie par jour de jeu (les cinq dernières) : pour revenir à l'une d'elles, **Réglages > Synchronisation avec le jeu > Restaurer ma progression** (deux clics sur la copie). La progression remplacée reste dans cette liste. À la main, jeu fermé : copier la copie à la place de `progress.json`.
@@ -341,19 +341,19 @@ Sur un autre build, l'affichage sur la carte, la synchronisation et les repères
 
 #### Mods testés ensemble
 
-Ils ont tourné avec la carte dans la même partie, sans erreur dans le journal de VISE (27 décembre 2026, carte 1.46). Cliquez sur un nom pour ouvrir la page du mod.
+Ils ont tourné avec la carte dans la même partie, sans erreur dans le journal de VISE (28 décembre 2026, carte 1.48). Cliquez sur un nom pour ouvrir la page du mod.
 
 | Mod | Version testée | À quoi il sert |
 |---|---|---|
-| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.2 | Lance le jeu |
-| [VISE](https://github.com/letilav0/VISE) | 0.9.10 | Fait fonctionner les autres mods |
+| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.3 | Lance le jeu |
+| [VISE](https://github.com/letilav0/VISE) | 1.2.0 | Fait fonctionner les autres mods |
 | [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | Menu d'options et de triche |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | Maisons, voitures et commerces à acheter depuis le téléphone |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | Première personne à la manette |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | Succès affichés en jeu |
 | [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | Spotify comme station sur la roue des radios |
 
-VISE : restez en 0.9.10 pour l'instant. Avec la 1.0.1, nous avons eu une saccade toutes les 2 à 3 secondes ([signalement 523](https://github.com/letilav0/VISE/issues/523)).
+VISE : 1.2.0 conseillée. Avec la 1.0.1, nous avions une saccade toutes les 2 à 3 secondes ([signalement 523](https://github.com/letilav0/VISE/issues/523)) ; elle a disparu avec la 1.2.0, essayée sur une seule machine. La 0.9.10 fonctionne aussi. Windows Defender signale `vise-luau.asi` chez certains joueurs ([signalement 545](https://github.com/letilav0/VISE/issues/545)) ; chez nous, il n'a rien trouvé.
 
 [Réglages à respecter pour éviter les conflits](docs/MODS-COMPATIBLES.md#français)
 
@@ -418,7 +418,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 <summary><b>Updating, checking, uninstalling, VISE</b></summary>
 
 - **With VISE** (recommended): copy the same items into the `plugins` folder instead of `mods`. The log is then `vise.log`, beside `vodka.exe`, where the mod's lines start with `[ViceHook] [LeonidaMap]`. Tested with VISE 0.9.1.
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.47`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.48`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` and `icons` folders (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present, and any older copy of this mod kept under another `.asi` name: it would be loaded too.
 - **Your progress** is in `LeonidaMap\progress.json`, with a backup beside it (`progress.json.bak`). To start again from zero, delete both with the game closed. The `LeonidaMap\backups` folder also keeps one copy per day played (the last five): to go back to one, **Settings > Game Sync > Restore My Progress** (two clicks on the copy). The progress it replaces stays in that list. By hand, with the game closed: copy it over `progress.json`.
@@ -550,19 +550,19 @@ On another build, the map display, the game sync and the blips switch themselves
 
 #### Mods tested together
 
-They ran with the map in the same game session, with no error in VISE's log (27 December 2026, map 1.46). Click a name to open the mod's page.
+They ran with the map in the same game session, with no error in VISE's log (28 December 2026, map 1.48). Click a name to open the mod's page.
 
 | Mod | Tested version | What it does |
 |---|---|---|
-| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.2 | Runs the game |
-| [VISE](https://github.com/letilav0/VISE) | 0.9.10 | Runs the other mods |
+| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.3 | Runs the game |
+| [VISE](https://github.com/letilav0/VISE) | 1.2.0 | Runs the other mods |
 | [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | Options and trainer menu |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | Homes, cars and businesses to buy from the phone |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | First-person view on a gamepad |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | In-game achievements |
 | [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | Spotify as a station on the radio wheel |
 
-VISE: stay on 0.9.10 for now. With 1.0.1 we had a stutter every 2 to 3 seconds ([issue 523](https://github.com/letilav0/VISE/issues/523)).
+VISE: 1.2.0 recommended. With 1.0.1 we had a stutter every 2 to 3 seconds ([issue 523](https://github.com/letilav0/VISE/issues/523)); it is gone with 1.2.0, tried on one machine only. 0.9.10 works too. Windows Defender flags `vise-luau.asi` for some players ([issue 545](https://github.com/letilav0/VISE/issues/545)); on our side it found nothing.
 
 [Settings to follow to avoid conflicts](docs/MODS-COMPATIBLES.md#english)
 
