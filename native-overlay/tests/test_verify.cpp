@@ -2775,7 +2775,24 @@ int main(int argc, char** argv) {
             for (const auto& m : st.data.gamersky.markers) CHECK(m.displayTitle() == m.wtitle && m.guideText() == m.wdesc);
             for (const auto& g : st.data.mapgenie.groups) CHECK(!g.wnameLocal.empty());
             for (const auto& c : st.data.mapgenie.categories) CHECK(!c.wnameLocal.empty());
+            for (const auto& m : st.data.mapgenie.markers) CHECK(!m.wtitleLocal.empty());
             for (const auto& d : st.data.districts) CHECK(!d.wnameLocal.empty());
+            CHECK(lmap::Config::normalizeLanguage("zh-CN") == "zh");
+            CHECK(lmap::Config::normalizeLanguage("zh_cn") == "zh");
+            CHECK(lmap::Config::normalizeLanguage("zh-Hans") == "zh");
+            {
+                lmap::OverlayAppState zhTags;
+                zhTags.cfg.uiLanguage = "zh";
+                zhTags.cfg.source = lmap::MapSource::MapGenie;
+                zhTags.texts.load(dataDir / "lang", "zh");
+                zhTags.data.mapgenie = st.data.mapgenie;
+                for (int i = 0; i < 5; ++i) {
+                    const std::wstring term = zhTags.quickTagTerm(i);
+                    std::vector<lmap::MarkerRef> found;
+                    zhTags.data.search(lmap::MapSource::MapGenie, lmap::MapDataStore::wideToUtf8(term), 0.0, 0.0, false, found, 120, L"zh-CN");
+                    CHECK(!term.empty() && !found.empty());
+                }
+            }
         }
         // Gamersky's texts come from their own part of the file: an id of both sources is never mixed up
         {

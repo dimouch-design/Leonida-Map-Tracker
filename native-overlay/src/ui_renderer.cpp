@@ -50,6 +50,27 @@ const wchar_t* tr(const OverlayAppState& st, const char* key) {
     return st.texts.text(key);
 }
 
+const wchar_t* colonSep(const OverlayAppState& st) {
+    return st.cfg.isChinese() ? L"：" : L" : ";
+}
+
+std::wstring formatMetersValue(const OverlayAppState& st, int metres) {
+    wchar_t buf[32];
+    std::swprintf(buf, 32, st.cfg.isChinese() ? L"%d 米" : L"%d m", metres);
+    return buf;
+}
+
+std::wstring formatSecondsValue(const OverlayAppState& st, float sec) {
+    wchar_t buf[32];
+    std::swprintf(buf, 32, st.cfg.isChinese() ? L"%g 秒" : L"%g s", sec);
+    return buf;
+}
+
+float districtPillHalfWidth(const std::wstring& name) {
+    float half = 10.0f;
+    for (wchar_t ch : name) half += (ch >= 0x2E80) ? 7.2f : 3.6f;
+    return std::clamp(half, 34.0f, 105.0f);
+}
 #ifdef _MSC_VER
 bool isChineseLocalePrefix(const std::wstring& locale) {
     if (locale.size() < 2) return false;
@@ -443,9 +464,7 @@ void UiRenderer::renderDistrictNames(ID2D1DeviceContext* dc, OverlayAppState& st
         const double dwy = district.wy + st.cfg.offsetWy;
         float sx = 0.0f, sy = 0.0f;
         if (!cam.projectWorldToDip(dwx, dwy, cam.terrainOrPlaneZ(dwx, dwy), st.viewW, st.viewH, sx, sy)) continue;
-        float textHalf = 10.0f;
-        for (wchar_t ch : dname) textHalf += (ch >= 0x2E80) ? 7.2f : 3.6f;
-        const float half = std::clamp(textHalf, 34.0f, 105.0f);
+        const float half = districtPillHalfWidth(dname);
         const D2D1_RECT_F r = D2D1::RectF(sx - half, sy - 17.0f, sx + half, sy + 17.0f);
         if (r.right < 0.0f || r.left > st.viewW || r.bottom < 0.0f || r.top > st.viewH) continue;
         const bool taken = std::any_of(placed.begin(), placed.end(), [&](const D2D1_RECT_F& o) {
@@ -1356,7 +1375,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
         if (byDistrict && st.data.districtFilter >= 0) {
             const D2D1_RECT_F r = D2D1::RectF(x0, y, x1, y + 25.0f);
             drawPillButton(dc, st, BTN_DISTRICT_TOUR, r,
-                           tr(st, "ui.district_tour") + std::wstring(st.cfg.isChinese() ? L"：" : L" : ") + st.data.districts[st.data.districtFilter].displayName(), false,
+                           tr(st, "ui.district_tour") + std::wstring(colonSep(st)) + st.data.districts[st.data.districtFilter].displayName(), false,
                            ptIn(r, st.mouseX, st.mouseY), 0x9B7BFF);
             y += 31.0f;
         }
@@ -1652,13 +1671,13 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 case SET_SEARCH_CIRCLE:
                     name = tr(st, "ui.search_circle");
                     on = st.cfg.searchCircleM > 0;
-                    if (on) { std::swprintf(vbuf, 64, st.cfg.isChinese() ? L"%d 米" : L"%d m", st.cfg.searchCircleM); val = vbuf; }
+                    if (on) val = formatMetersValue(st, st.cfg.searchCircleM);
                     else val = tr(st, "ui.search_circle.exact");
                     break;
                 case SET_PIN_REST:
                     name = tr(st, "ui.pin_rest");
                     on = st.cfg.pinRestSec > 0.0f;
-                    if (on) { std::swprintf(vbuf, 64, st.cfg.isChinese() ? L"%g 秒" : L"%g s", st.cfg.pinRestSec); val = vbuf; }
+                    if (on) val = formatSecondsValue(st, st.cfg.pinRestSec);
                     else val = tr(st, "ui.off");
                     break;
                 case SET_HIDE_COLLECTED:
@@ -2448,7 +2467,7 @@ void UiRenderer::renderPadMenu(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
         std::wstring label;
         uint32_t accent = 0xFF4DA6;
         wchar_t buf[160];
-        const wchar_t* sep = st.cfg.isChinese() ? L"：" : L" : ";
+        const wchar_t* sep = colonSep(st);
         switch (static_cast<PadRow>(i)) {
             case PadRow::Route: label = routing ? tr(st, "ui.route_clear") : tr(st, "pad.route"); break;
             case PadRow::Tour: label = tr(st, "pad.tour"); break;
@@ -2482,14 +2501,8 @@ void UiRenderer::renderPadMenu(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
                 accent = 0x9B7BFF;
                 break;
             case PadRow::SearchCircle: {
-                std::wstring v;
-                if (st.cfg.searchCircleM > 0) {
-                    wchar_t m[32];
-                    std::swprintf(m, 32, st.cfg.isChinese() ? L"%d 米" : L"%d m", st.cfg.searchCircleM);
-                    v = m;
-                } else {
-                    v = tr(st, "ui.search_circle.exact");
-                }
+                std::wstring v = st.cfg.searchCircleM > 0 ? formatMetersValue(st, st.cfg.searchCircleM)
+                                                          : std::wstring(tr(st, "ui.search_circle.exact"));
                 label = L"◀   " + std::wstring(tr(st, "ui.search_circle")) + sep + v + L"   ▶";
                 accent = 0xFFD43B;
                 break;

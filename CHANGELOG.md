@@ -7,6 +7,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 - **Marqueurs dessinés par le jeu sur la carte en pause** (VISE 1.0 ou plus récent). Nouveau réglage « Marqueurs en pause » : `Calque`, comme avant et par défaut, ou `Jeu`. En mode Jeu, c'est le jeu qui dessine les icônes du mod et qui montre leur nom au survol ; après le changement, reprenez la partie quelques secondes. Le jeu n'accepte qu'environ 2 000 marqueurs à la fois : « Marqueurs au-delà de la limite du jeu » dessine les autres en calque ou les masque. Le mode Jeu occupe 1 824 des 2 048 images de VISE jusqu'à la fermeture du jeu : si d'autres mods en utilisent beaucoup, des marqueurs peuvent manquer. Par [BJ-Hawk](https://github.com/BJ-Hawk) (pull request 31).
 - **Les marqueurs ne passent plus par-dessus les menus de la carte** (VISE 1.0 ou plus récent) : colonne des catégories, liste des missions, fiche et actions du jeu. Par BJ-Hawk (pull request 31).
 - **Fiches en russe** : les titres et descriptions des 5 007 marqueurs sont traduits, avec l'aide d'une IA. Merci à psih13 (pull request 33).
+- **Chinois simplifié complet** : les titres et descriptions des 5 007 marqueurs MapGenie et les 29 quartiers sont traduits, et les textes du menu sont revus. Par [MrHuangJser](https://github.com/MrHuangJser) (pull request 35).
 
 ## 1.48 — 28 décembre 2026
 

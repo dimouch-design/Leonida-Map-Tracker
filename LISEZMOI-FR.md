@@ -387,6 +387,7 @@ Viens parler du mod sur le **[serveur Fluxer](https://fluxer.gg/3ryuSGXq)** : an
 - [corgan2222](https://github.com/corgan2222) : la traduction allemande, le thème Braise et les trois jeux d'icônes ([pull request 14](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/14)).
 - [BJ-Hawk](https://github.com/BJ-Hawk) : les marqueurs dessinés par le jeu sur la carte en pause ([pull request 31](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/31)), la correction des repères en double de la mini-carte et la lecture directe des manettes PlayStation désactivable ([pull request 25](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/25)).
 - [psih13](https://github.com/psih13) : les fiches des marqueurs en russe ([pull request 33](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/33)).
+- [MrHuangJser](https://github.com/MrHuangJser) : les fiches des marqueurs et les quartiers en chinois simplifié ([pull request 35](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/35)).
 
 ## Non versionné
 
