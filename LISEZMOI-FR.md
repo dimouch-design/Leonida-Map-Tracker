@@ -53,6 +53,7 @@ Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing Le
 - Ordre : groupes commencés, puis non entamés, puis terminés. 12 lignes au maximum.
 - La fiche d'un marqueur affiche aussi le compte de sa catégorie.
 - Le panneau se déplace à la souris : ouvrir le menu (N), puis glisser le panneau ; la position est enregistrée (`tracker_x` / `tracker_y`, en DIP ; valeur négative = coin par défaut). Choisir un coin dans les Réglages annule la position libre.
+- Le panneau « À collecter à proximité » (`show_nearby_hud`, éteint par défaut) se déplace de la même façon, en jeu et menu ouvert, même s'il n'y a rien autour (`nearby_x` / `nearby_y` ; les effacer du fichier le remet à sa place, en haut à droite sous l'argent).
 - La fiche du marqueur survolé se place à gauche du panneau quand ils partagent le même coin.
 - Réglages (onglet Réglages, enregistrés dans `LeonidaNativeMap.ini`) : « Suivi de collecte sur la carte » (`show_tracker`, activé par défaut) et « Position du suivi de collecte » (`tracker_corner` : `top-left`, `top-right`, `bottom-left`, `bottom-right`).
 

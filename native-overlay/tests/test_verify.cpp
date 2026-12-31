@@ -691,6 +691,11 @@ int main(int argc, char** argv) {
         CHECK(savedTracker.load(tmpIni));
         CHECK(!savedTracker.showTracker && savedTracker.trackerCorner == 3);
         CHECK(savedTracker.trackerX == 1830.5f && savedTracker.trackerY == 212.0f);
+        CHECK(savedTracker.nearbyX < 0.0f && savedTracker.nearbyY < 0.0f);  // never moved: its own place
+        tracker.nearbyX = 40.5f;
+        tracker.nearbyY = 300.0f;
+        CHECK(tracker.save(tmpIni) && savedTracker.load(tmpIni));
+        CHECK(savedTracker.nearbyX == 40.5f && savedTracker.nearbyY == 300.0f && savedTracker.trackerX == 1830.5f);
     }
     for (const char* lang : {"en", "zh", "fr", "es", "pt-BR"}) {
         cfg.uiLanguage = lang;
@@ -8036,6 +8041,49 @@ int main(int argc, char** argv) {
     st.menuOpen = false;
     st.cfg.showNearbyHud = true;
     ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f);
+    {
+        // The list of what is near: under the money, moved with the mouse with the menu open, kept (#48)
+        const auto savedTel = tel;
+        const auto savedIni = st.iniPath;
+        st.iniPath = std::filesystem::temp_directory_path() / "leonida_nearby_test.ini";
+        auto draw = [&] { ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f); };
+        tel.valid = true;
+        tel.wx = tel.wy = 60000.0;  // nothing around
+        st.setupOpen = false;
+        st.cfg.nearbyX = st.cfg.nearbyY = -1.0f;
+        draw();
+        CHECK(st.nearbyRect.right == 0.0f);
+        st.menuOpen = true;  // there all the same, to be placed
+        draw();
+        CHECK(st.nearbyRect.top == 200.0f && st.nearbyRect.right == 1900.0f && st.nearbyRect.bottom > 230.0f);
+        lmap::InputController mouse;
+        lmap::SharedBridge nb;
+        const float trackerX = st.cfg.trackerX, trackerY = st.cfg.trackerY;
+        mouse.onLButtonDown(st, nb, tel, st.nearbyRect.left + 30.0f, st.nearbyRect.top + 10.0f);
+        CHECK(mouse.draggingPanel());
+        mouse.onMouseMove(st, 830.0f, 610.0f);
+        draw();
+        CHECK(st.nearbyRect.left == 800.0f && st.nearbyRect.top == 600.0f);
+        mouse.onMouseMove(st, 5000.0f, 5000.0f);  // off the screen: kept whole inside it
+        draw();
+        CHECK(st.nearbyRect.right == 1920.0f && st.nearbyRect.bottom == 1080.0f);
+        mouse.onLButtonUp(st);
+        CHECK(!mouse.draggingPanel() && st.cfg.nearbyX == st.nearbyRect.left && st.cfg.nearbyY == st.nearbyRect.top);
+        CHECK(st.cfg.trackerX == trackerX && st.cfg.trackerY == trackerY);
+        lmap::Config kept;
+        CHECK(kept.load(st.iniPath) && std::fabs(kept.nearbyX - st.cfg.nearbyX) < 0.1f && std::fabs(kept.nearbyY - st.cfg.nearbyY) < 0.1f);
+        st.nativeMap.active = true;  // not on the map: the collection tracker is there
+        draw();
+        CHECK(st.nearbyRect.right == 0.0f);
+        st.nativeMap.active = false;
+        std::error_code ec;
+        std::filesystem::remove(st.iniPath, ec);
+        st.iniPath = savedIni;
+        st.cfg.nearbyX = st.cfg.nearbyY = -1.0f;
+        st.menuOpen = false;
+        tel = savedTel;
+        std::puts("[PASS] The list of what is near stays off the money, is moved with the mouse and stays there");
+    }
 
     ui.shutdown();
     icons.shutdown();

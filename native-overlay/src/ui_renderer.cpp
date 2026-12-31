@@ -252,7 +252,7 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
     icons.setAtlas(st.cfg.iconAtlas());
     m_pinSprites.beginFrame();
     m_photoMissing = false;
-    st.trackerRect = D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
+    st.trackerRect = st.nearbyRect = D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
 
     dc->BeginDraw();
     dc->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -289,7 +289,8 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
         } else {
             renderMinimapIcons(dc, st, icons, tel);
         }
-        if (!st.nativeMap.active && !st.menuOpen && st.cfg.showNearbyHud && tel.valid) {
+        // With the menu open as well, to be moved
+        if (!st.nativeMap.active && !(st.menuOpen && st.setupOpen) && st.cfg.showNearbyHud && tel.valid) {
             renderNearbyHud(dc, st, icons, tel);
         }
         if (!st.nativeMap.active && !st.menuOpen && st.padMenuOpen) {
@@ -2338,17 +2339,35 @@ void UiRenderer::renderNearbyHud(ID2D1DeviceContext* dc, OverlayAppState& st, Ic
     };
     if (st.cfg.source == MapSource::Gamersky || st.cfg.source == MapSource::Both) scanDs(st.data.gamersky);
     if (st.cfg.source == MapSource::MapGenie || st.cfg.source == MapSource::Both) scanDs(st.data.mapgenie);
-    if (nearItems.empty()) return;
+    if (nearItems.empty() && !st.menuOpen) return;
 
     std::sort(nearItems.begin(), nearItems.end(), [](const NearItem& a, const NearItem& b) { return a.dist < b.dist; });
     int showN = std::min(3, static_cast<int>(nearItems.size()));
 
     float w = 270.0f;
-    float h = 28.0f + showN * 28.0f + 8.0f;
-    D2D1_RECT_F r = D2D1::RectF(st.viewW - w - 20.0f, 20.0f, st.viewW - 20.0f, 20.0f + h);
-    drawPanel(dc, r, 9.0f, 0.80f, 0x38E8FF);
+    float h = 28.0f + std::max(1, showN) * 28.0f + 8.0f;
+    // Below the game's two money lines, as the collection tracker, unless it was moved with the mouse
+    const bool moved = st.cfg.nearbyX >= 0.0f && st.cfg.nearbyY >= 0.0f;
+    const float x = std::clamp(moved ? st.cfg.nearbyX : st.viewW - w - 20.0f, 0.0f, std::max(0.0f, st.viewW - w));
+    const float y = std::clamp(moved ? st.cfg.nearbyY : 200.0f, 0.0f, std::max(0.0f, st.viewH - h));
+    D2D1_RECT_F r = D2D1::RectF(x, y, x + w, y + h);
+    st.nearbyRect = r;
+    const bool grabbable = st.menuOpen && ptIn(r, st.mouseX, st.mouseY) && !ptIn(st.menuRect, st.mouseX, st.mouseY);
+    drawPanel(dc, r, 9.0f, 0.80f, grabbable ? 0xFF4DA6 : 0x38E8FF, 1.0f, grabbable);
 
     std::wstring nearTitle = tr(st, "ui.nearby_collectibles");
+    if (st.menuOpen) {
+        if (nearItems.empty()) {  // its name in place of the first line
+            m_brush->SetColor(rgba(0xEDF5FF, 0.95f));
+            dc->DrawText(nearTitle.c_str(), static_cast<UINT32>(nearTitle.size()), m_fontSmall.Get(),
+                         D2D1::RectF(r.left + 12.0f, r.top + 28.0f, r.right - 12.0f, r.top + 54.0f), m_brush.Get());
+        }
+        // "drag to move", as on the collection tracker, whose name comes before the dot
+        const std::wstring hint = tr(st, "ui.tracker_drag_to_move");
+        const size_t dot = hint.find(L'\u00B7');
+        const size_t from = dot == std::wstring::npos ? 0 : hint.find_first_not_of(L' ', dot + 1);
+        nearTitle = from == std::wstring::npos ? hint : hint.substr(from);
+    }
     m_brush->SetColor(rgba(0x38E8FF, 0.95f));
     dc->DrawText(nearTitle.c_str(), static_cast<UINT32>(nearTitle.size()), m_fontSmall.Get(),
                  D2D1::RectF(r.left + 12.0f, r.top + 4.0f, r.right - 12.0f, r.top + 24.0f), m_brush.Get());

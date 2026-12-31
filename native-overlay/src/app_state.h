@@ -323,6 +323,7 @@ struct OverlayAppState {
     D2D1_RECT_F listRect{};
     D2D1_RECT_F detailRect{};
     D2D1_RECT_F trackerRect{};  // empty when the collection tracker is not drawn this frame
+    D2D1_RECT_F nearbyRect{};   // the same for the list of what is near, while playing
     std::vector<HitButton> buttons;
 
     // Projected pins cached each frame for instant hover picking

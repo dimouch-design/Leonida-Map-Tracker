@@ -10,6 +10,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 - **Un véhicule remarquable qui a deux emplacements se coche aux deux.** Le jeu ne compte le véhicule qu'une fois : scanné au second endroit, il restait « à collecter ». Sept véhicules sont concernés ; ceux déjà cochés à un endroit le sont à l'autre au premier lancement.
 - **Un clic dans le menu du mod ne touche plus le jeu derrière** : il pouvait aussi poser une destination sur la carte. La molette non plus. Merci à hbrar0066 (issue 42).
 - **Un itinéraire du mod ne reste plus affiché sans bouton pour l'enlever.** Demandé depuis la carte alors qu'une autre destination existait, il était oublié par le mod si la carte restait ouverte plus de deux secondes ; pareil quand son objet était trouvé avec `route_next=0`. L'enlever ne touche plus jamais votre propre destination. Merci à [magdulos85](https://github.com/magdulos85) (issue 46).
+- **Le panneau « À collecter à proximité » ne cache plus l'argent, et se déplace.** Il est maintenant sous l'argent ; en jeu, menu ouvert, faites-le glisser à la souris. Sa place est gardée. Demandé par [SeanKR-IRE](https://github.com/SeanKR-IRE) (issue 48).
 
 ## 1.51 — 30 décembre 2026
 

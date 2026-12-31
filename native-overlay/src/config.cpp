@@ -307,6 +307,10 @@ bool Config::load(const std::filesystem::path& iniPath) {
             trackerX = std::clamp(static_cast<float>(std::atof(v.c_str())), -1.0f, 16384.0f);
         } else if (k == "tracker_y") {
             trackerY = std::clamp(static_cast<float>(std::atof(v.c_str())), -1.0f, 16384.0f);
+        } else if (k == "nearby_x") {
+            nearbyX = std::clamp(static_cast<float>(std::atof(v.c_str())), -1.0f, 16384.0f);
+        } else if (k == "nearby_y") {
+            nearbyY = std::clamp(static_cast<float>(std::atof(v.c_str())), -1.0f, 16384.0f);
         } else if (k == "tracker_corner") {
             if (v == "top-left") trackerCorner = 0;
             else if (v == "bottom-left") trackerCorner = 2;
@@ -481,6 +485,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     if (cursorProbe) f << "cursor_probe=" << cursorProbe << "\n";
     f << "tracker_x=" << trackerX << "\n";
     f << "tracker_y=" << trackerY << "\n";
+    if (nearbyX >= 0.0f && nearbyY >= 0.0f) f << "nearby_x=" << nearbyX << "\nnearby_y=" << nearbyY << "\n";
     f << "icon_scale=" << iconScale << "\n";
     f << "ui_scale=" << uiScale << "\n";
     f << "pin_rest=" << pinRestSec << "\n";

@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <utility>
 
 namespace lmap {
 
@@ -1558,7 +1559,7 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
     bool ourProcFg = (fgPid == GetCurrentProcessId());
 
     // The menu closed mid-drag (key press, focus loss): keep where the panel was dropped.
-    if (m_dragTracker && !st.menuOpen) onLButtonUp(st);
+    if (draggingPanel() && !st.menuOpen) onLButtonUp(st);
 
     // 2. Track live OS mouse / game cursor / controller reticle hover over the game's native world map EVEN WHILE CLICK-THROUGH!
     if (ourProcFg && st.nativeMap.active && st.cfg.overlayEnabled && !st.menuOpen && gameHwnd) {
@@ -1831,9 +1832,9 @@ void InputController::onMouseMove(OverlayAppState& st, float x, float y) {
     st.mouseY = y;
     noteMouseActivity(GetTickCount64());
 
-    if (m_dragTracker) {
-        st.cfg.trackerX = std::max(0.0f, x - m_dragOffsetX);
-        st.cfg.trackerY = std::max(0.0f, y - m_dragOffsetY);
+    if (draggingPanel()) {
+        (m_drag == Drag::Tracker ? st.cfg.trackerX : st.cfg.nearbyX) = std::max(0.0f, x - m_dragOffsetX);
+        (m_drag == Drag::Tracker ? st.cfg.trackerY : st.cfg.nearbyY) = std::max(0.0f, y - m_dragOffsetY);
         return;
     }
 
@@ -1890,11 +1891,13 @@ void InputController::onLButtonDown(OverlayAppState& st, SharedBridge& bridge, c
     if (!ptInRect(st.listRect, x, y)) st.restoreArmed = -1;
     if (!ptInRect(st.listRect, x, y)) st.resyncArmed = false;
 
-    if (st.trackerRect.right > st.trackerRect.left && ptInRect(st.trackerRect, x, y) &&
-        !ptInRect(st.menuRect, x, y)) {
-        m_dragTracker = true;
-        m_dragOffsetX = x - st.trackerRect.left;
-        m_dragOffsetY = y - st.trackerRect.top;
+    for (const Drag panel : {Drag::Tracker, Drag::Nearby}) {
+        const D2D1_RECT_F& r = panel == Drag::Tracker ? st.trackerRect : st.nearbyRect;
+        if (r.right <= r.left || !ptInRect(r, x, y) || ptInRect(st.menuRect, x, y)) continue;
+        if (panel == Drag::Nearby && st.activeDetailMarker().valid() && ptInRect(st.detailRect, x, y)) continue;  // the card is over it
+        m_drag = panel;
+        m_dragOffsetX = x - r.left;
+        m_dragOffsetY = y - r.top;
         return;
     }
 
@@ -1938,11 +1941,15 @@ void InputController::onLButtonDown(OverlayAppState& st, SharedBridge& bridge, c
 }
 
 void InputController::onLButtonUp(OverlayAppState& st) {
-    if (!m_dragTracker) return;
-    m_dragTracker = false;
-    // Store the position as drawn (the renderer keeps the panel inside the view).
-    st.cfg.trackerX = st.trackerRect.left;
-    st.cfg.trackerY = st.trackerRect.top;
+    const Drag panel = std::exchange(m_drag, Drag::None);
+    if (panel == Drag::None) return;
+    // Store the position as drawn (the renderer keeps the panel inside the view). Not drawn any more (the map
+    // opened, the player is gone): where the mouse left it, brought back inside when it is.
+    const D2D1_RECT_F& r = panel == Drag::Tracker ? st.trackerRect : st.nearbyRect;
+    if (r.right > r.left) {
+        (panel == Drag::Tracker ? st.cfg.trackerX : st.cfg.nearbyX) = r.left;
+        (panel == Drag::Tracker ? st.cfg.trackerY : st.cfg.nearbyY) = r.top;
+    }
     st.saveConfig();
 }
 

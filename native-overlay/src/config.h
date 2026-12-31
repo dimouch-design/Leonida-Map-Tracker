@@ -120,6 +120,8 @@ struct Config {
     bool minimapBlipCatalog = false;  // research: show the candidates of data/minimap_catalog.txt around the player once
     float trackerX         = -1.0f;  // free position in DIPs after a mouse drag; negative = use trackerCorner
     float trackerY         = -1.0f;
+    float nearbyX          = -1.0f;  // the same for the list of what is near; negative = top right, under the money
+    float nearbyY          = -1.0f;
     int trackerCorner      = 1;  // 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right
     float iconScale        = 1.0f;
     float uiScale          = 1.0f;   // menu, card, tracker and messages; the pins keep iconScale alone

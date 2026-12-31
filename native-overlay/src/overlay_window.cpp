@@ -1671,19 +1671,19 @@ LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
             if (m_state.menuOpen && m_bridge) {
                 m_input.onLButtonDown(m_state, *m_bridge, m_bridge->readTelemetry(),
                                       pxToDip(GET_X_LPARAM(lParam)), pxToDip(GET_Y_LPARAM(lParam)));
-                if (m_input.draggingTracker()) SetCapture(hwnd);
+                if (m_input.draggingPanel()) SetCapture(hwnd);
                 return 0;
             }
             break;
         case WM_LBUTTONUP:
-            if (m_input.draggingTracker()) {
+            if (m_input.draggingPanel()) {
                 m_input.onLButtonUp(m_state);
                 ReleaseCapture();
                 return 0;
             }
             break;
         case WM_CAPTURECHANGED:
-            if (m_input.draggingTracker()) m_input.onLButtonUp(m_state);
+            if (m_input.draggingPanel()) m_input.onLButtonUp(m_state);
             break;
         case WM_MOUSEWHEEL:
             if (m_state.menuOpen) {
