@@ -2,7 +2,7 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
-## Prochaine version
+## 1.52 — 31 décembre 2026
 
 - **Marqueurs dessinés par le jeu sous VODKA Native** (VISE) : le choix « Jeu » du réglage « Marqueurs en pause » y manquait, la carte restait en calque. Par [BJ-Hawk](https://github.com/BJ-Hawk) (pull request 44).
 - **En mode Jeu, le nom des marqueurs suit la langue du menu** dès qu'on la change, même carte en pause ; il restait dans l'ancienne langue jusqu'au redémarrage du jeu. Par BJ-Hawk (pull request 43).
