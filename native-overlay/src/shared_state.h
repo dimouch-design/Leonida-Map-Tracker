@@ -135,6 +135,17 @@ struct SharedBridge {
     };
     std::vector<FoundAt> foundAt;
 
+    // Yellow boxes just opened (box_watch.h): where each one is
+    std::vector<std::pair<double, double>> boxesOpened;
+    void pushBoxOpened(double wx, double wy) {
+        std::lock_guard<std::mutex> lk(foundMtx);
+        boxesOpened.emplace_back(wx, wy);
+    }
+    std::vector<std::pair<double, double>> takeBoxesOpened() {
+        std::lock_guard<std::mutex> lk(foundMtx);
+        return std::exchange(boxesOpened, {});
+    }
+
     // Surveys: the script thread tells a pickup at once, then its object's id as soon as the game gives it
     std::atomic<bool> surveysOn{false};  // set by the overlay
     std::mutex pickupMtx;

@@ -990,6 +990,18 @@ bool MapDataStore::setKeyCollected(const std::string& key, bool wantCollected) {
     return true;
 }
 
+std::string MapDataStore::nearestKeyOfCategory(int catId, double wx, double wy, double maxDist) const {
+    const Marker* best = nullptr;
+    for (const auto& m : mapgenie.markers) {
+        if (m.catId != catId) continue;
+        const double d = std::hypot(m.wx - wx, m.wy - wy);
+        if (d > maxDist) continue;
+        maxDist = d;
+        best = &m;
+    }
+    return best ? best->progressKey : std::string{};
+}
+
 int MapDataStore::syncTwins(bool saveToDisk) {
     if (!mirrorTwinsEnabled()) return 0;
     int mirrored = 0;

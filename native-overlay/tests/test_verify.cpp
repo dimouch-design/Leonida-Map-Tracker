@@ -21,6 +21,7 @@
 #include <atomic>
 #include <thread>
 #include "../src/menu_mouse.h"
+#include "../src/box_watch.h"
 #include "../src/game_sync.h"
 #include "../src/ui_strings.h"
 #include "../src/json_mini.h"
@@ -523,6 +524,38 @@ int main(int argc, char** argv) {
                 mouse.stop();
                 mouse.stop();
                 std::puts("[PASS] The menu keeps its clicks and wheel from the game, and only those");
+            }
+            {
+                // Yellow boxes: one more on the game's count is one opened, anything else is another save
+                lmap::BoxWatch watch;
+                CHECK(watch.due(1000) && !watch.due(1100) && watch.due(1250));
+                CHECK(!watch.opened(22, true));   // the first look
+                CHECK(!watch.opened(22, true));
+                CHECK(watch.opened(23, true));
+                CHECK(!watch.opened(23, true));
+                CHECK(!watch.opened(25, true));   // two at once
+                CHECK(!watch.opened(24, true));   // fewer
+                CHECK(!watch.opened(25, false));  // behind a black screen
+                CHECK(!watch.opened(25, true));
+                CHECK(!watch.opened(-1, true));   // no answer: starts again
+                CHECK(!watch.opened(0, true));
+                CHECK(watch.opened(1, true));
+                watch.reset();
+                CHECK(!watch.opened(2, true));
+
+                // Its marker: the box opened in game on 2026-12-31
+                lmap::MapDataStore boxes;
+                CHECK(boxes.loadAll(assetsDir));
+                const std::string opened = boxes.nearestKeyOfCategory(lmap::kYellowBoxCategory, -6322.457, 4495.937, lmap::kBoxMarkerM);
+                const lmap::Marker* marker = boxes.getMarker(boxes.refOf(opened));
+                CHECK(marker && marker->catId == lmap::kYellowBoxCategory);
+                CHECK(boxes.nearestKeyOfCategory(lmap::kYellowBoxCategory, -6261.77, 4486.97, lmap::kBoxMarkerM).empty());  // a box the map does not have
+                CHECK(boxes.nearestKeyOfCategory(123456789, -6322.457, 4495.937, 1e9).empty());
+
+                lmap::SharedBridge bridge;
+                bridge.pushBoxOpened(1.0, 2.0);
+                CHECK(bridge.takeBoxesOpened().size() == 1 && bridge.takeBoxesOpened().empty());
+                std::puts("[PASS] Yellow boxes: one opened is ticked at its own marker, another save ticks nothing");
             }
             // A survey can move a marker while the pause camera stays still.
             lmap::MarkerEdits edits;

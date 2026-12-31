@@ -266,6 +266,7 @@ Il y a des exceptions, données dans le tableau.
 | Labos (20), véhicules de Moses (7) et de Randy (9) | ✅ au chargement de la partie | ✅ tout seul |
 | En partie : missions secondaires, rencontres de rue, abonnements des salles de sport, mini-golf, billard, bornes d'arcade, épaves de Wyman | ✅ au chargement, pour ceux que le jeu déclare faits | ✅ tout seul |
 | Véhicules remarquables (237) | ✋ à la main : le jeu ne donne que leur nombre | ✅ celui que vous venez de scanner |
+| Coffres jaunes (106) | ✋ à la main : le jeu ne donne que leur nombre | ✅ celui que vous venez d'ouvrir ; à la main pour les boîtes de téléphone et quelques marqueurs imprécis |
 | Distributeurs ordinaires, contacts | ✋ à la main | ✋ à la main |
 | Véhicules remarquables, le reste | ✋ à la main | ✋ à la main |
 
@@ -530,6 +531,7 @@ There are exceptions, given in the table.
 | Labs (20), Moses' (7) and Randy's (9) vehicles | ✅ when the save loads | ✅ automatically |
 | In part: side missions, street encounters, gym memberships, mini-golf, pool, arcade machines, Wyman's Untowables | ✅ when the save loads, for those the game reports as done | ✅ automatically |
 | Standout vehicles (237) | ✋ by hand: the game only gives their number | ✅ the one you have just scanned |
+| Yellow boxes (106) | ✋ by hand: the game only gives their number | ✅ the one you have just opened; by hand for the phone boxes and a few imprecise markers |
 | Ordinary ATMs, contacts | ✋ by hand | ✋ by hand |
 | Standout vehicles, the rest | ✋ by hand | ✋ by hand |
 

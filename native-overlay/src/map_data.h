@@ -248,6 +248,8 @@ public:
     // What is ticked at one place is at the others: the groups of same_objects.txt and, in Chinese
     // (foldGamersky == false), the linked "gs:" <-> "mg:" pairs.
     int syncTwins(bool saveToDisk = true);
+    // MapGenie's marker of that category nearest to a place, ticked or not; empty: none within MAXDIST metres
+    std::string nearestKeyOfCategory(int catId, double wx, double wy, double maxDist) const;
     bool toggleCollected(const MarkerRef& ref);
     // Something to tell the player about progress.json, once
     enum class ProgressNotice { None, Recovered, Restored, Lost, NotSaved };

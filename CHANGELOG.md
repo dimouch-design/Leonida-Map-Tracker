@@ -2,6 +2,10 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## À venir
+
+- **Un coffre jaune se coche tout seul quand vous l'ouvrez.** Le jeu compte les coffres ouverts sans dire lesquels : le mod coche celui devant lequel vous êtes quand le compteur monte. Restent à cocher à la main : ceux ouverts avant cette version, les boîtes jaunes de téléphone, et treize marqueurs trop loin de leur coffre. Deux marqueurs (Port Gellhorn et Shoeless Keys) sont recalés de 4 m sur le leur. Idée de phlosber (issue 11).
+
 ## 1.52 — 31 décembre 2026
 
 - **Marqueurs dessinés par le jeu sous VODKA Native** (VISE) : le choix « Jeu » du réglage « Marqueurs en pause » y manquait, la carte restait en calque. Par [BJ-Hawk](https://github.com/BJ-Hawk) (pull request 44).

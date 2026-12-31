@@ -1,6 +1,7 @@
 #include "overlay_window.h"
 #include "blip_tracker.h"
 #include "blip_text.h"
+#include "box_watch.h"
 #include "gamersky_fold.h"
 #include "reshade.h"
 #include "game_build.h"
@@ -839,9 +840,15 @@ void OverlayWindow::threadMain() {
             m_bridge->takeFound(foundHashes);
             foundAt.clear();
             m_bridge->takeFoundAt(foundAt);
-            if ((!foundHashes.empty() || !foundAt.empty()) && hasGameItems && m_state.cfg.gameSync) {
+            const auto boxesOpened = m_bridge->takeBoxesOpened();
+            if ((!foundHashes.empty() || !foundAt.empty() || !boxesOpened.empty()) && hasGameItems && m_state.cfg.gameSync) {
                 foundKeys.clear();
                 gameSyncResolver.resolve(gameItems, foundHashes, foundKeys, &learnedItems);
+                for (const auto& [wx, wy] : boxesOpened) {
+                    const std::string key = m_state.data.nearestKeyOfCategory(kYellowBoxCategory, wx, wy, kBoxMarkerM);
+                    vh::log("Game sync: yellow box opened at (%.1f, %.1f): %s", wx, wy, key.empty() ? "not one of the map's" : key.c_str());
+                    if (!key.empty()) positionMarked += m_state.data.markCollectedKeys({key});
+                }
                 // Items with no name on the map: their learnt marker, else the nearest uncollected
                 // marker of their pool, learnt when it is close enough to be trusted
                 for (const auto& at : foundAt) {

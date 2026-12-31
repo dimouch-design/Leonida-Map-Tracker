@@ -15,6 +15,7 @@
 #include <unordered_set>
 #include <vector>
 #include "blip_tracker.h"
+#include "box_watch.h"
 #include "world_blips.h"
 #include "vise_icons.h"
 #include "family_cooldowns.h"
@@ -762,6 +763,11 @@ void scriptLoop() {
     std::vector<uint32_t> pickupCategories;
     uint32_t pickupSerial = 0;
     size_t pickupCursor = 0;
+    // Yellow boxes: which one was opened (box_watch.h)
+    lmap::BoxWatch boxWatch;
+    const bool hasBoxWatch = g_bridge.gameVersion == kSyncBuild && g_bridge.gameBase && vh::nativeAvailable(ID_STAT_ID_IS_VALID) &&
+                             vh::nativeAvailable(ID_STAT_ID_GET_INT);
+    vh::log("Yellow boxes: %s", hasBoxWatch ? "ticked as they are opened" : "not available on this build");
     // An object the game now says is found: ticked as before, and the id of the pickup seen in its category
     auto reportFound = [&](size_t i, const lmap::PlayerTelemetry& now) {
         scanReported[i] = true;
@@ -914,6 +920,7 @@ void scriptLoop() {
             settleFinds(statFinds, whereKnown);
             g_bridge.cancelPickups(!whereKnown);
             pickupWatch.reset();
+            boxWatch.reset();
             openPickups.clear();
             if (scanBaselineDone) vh::log("Game sync: a save is loading, the finds are read again");
             syncFlags.reset(scanReported, opReported, opAnswered, kitReported, &discReported, &discAnswered, &famReported);
@@ -985,6 +992,23 @@ void scriptLoop() {
 
         // 4. Ask the game which collectibles are found (once a save is running)
         pedValidTicks = tel.valid ? pedValidTicks + 1 : 0;
+        if (hasBoxWatch && tel.valid && boxWatch.due(nowMs)) {
+            lmap::StatProbeEntry entry;
+            entry.base = lmap::kLockboxesRobbedStat;
+            int valid = 0, ok = 0;
+            const int count = readProbeStat(entry, joaat("story000"), valid, ok);
+            const bool playing = pedValidTicks > 120 && !tel.screenFadedOut && g_bridge.gameSyncEnabled.load(std::memory_order_relaxed);
+            if (boxWatch.opened(valid && ok ? count : -1, playing)) {
+                lmap::ObjectPoolMatch box{};
+                if (lmap::findNearestObjectInPoolByModel64(g_bridge.gameBase, g_bridge.gameVersion, static_cast<float>(tel.wx),
+                                                           static_cast<float>(tel.wy), static_cast<float>(tel.wz), lmap::kBoxReachM,
+                                                           lmap::kYellowBoxModel64, box)) {
+                    g_bridge.pushBoxOpened(box.wx, box.wy);
+                } else {  // a phone box, or a bank's deposit box
+                    vh::log("Yellow boxes: the game counts one more (%d), no box known here (%.1f, %.1f, %.1f)", count, tel.wx, tel.wy, tel.wz);
+                }
+            }
+        }
         if (!g_bridge.surveysOn.load(std::memory_order_relaxed) || !scanBaselineDone || counters.empty()) {
             pickupWatch.reset();
             openPickups.clear();
