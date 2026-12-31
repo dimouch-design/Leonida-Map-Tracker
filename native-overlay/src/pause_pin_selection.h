@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -20,6 +21,7 @@ public:
         uint64_t id;
         float nx = 0, ny = 0;
         bool collected, projected = false, inside = false, winner = false, waiting = false;
+        float z = std::numeric_limits<float>::quiet_NaN();
     };
 
 private:
@@ -51,12 +53,18 @@ private:
         if (!z[0] && !z[1] && !z[3]) return false;
         for (const float height : {-30.f,150.f}) {
             float u,v;
-            if (!cam.projectWorldToNorm(p.x+dx,p.y+dy,cam.zPlane+height,u,v)) return true;
+            if (!cam.projectWorldToNorm(p.x+dx,p.y+dy,heightOf(p,cam)+height,u,v)) return true;
             outside &= outsideEdges(u, v, x, y);
         }
         return !outside;
     }
     double dx = 0, dy = 0;
+    std::optional<float> plane;  // MapPinView::mapZ
+
+    // Where the game's pin is put (BlipTracker::presentPin)
+    float heightOf(const Point& p, const NativeMapSnapshot& cam) const {
+        return plane ? *plane : std::isfinite(p.z) ? p.z : cam.zPlane;
+    }
 
 public:
     size_t requested = 0, inView = 0;
@@ -105,6 +113,7 @@ public:
     bool matches(const NativeMapSnapshot& cam, double offsetX, double offsetY) const {
         return dx == offsetX && dy == offsetY && last.active == cam.active &&
                last.vpW == cam.vpW && last.vpH == cam.vpH && last.zPlane == cam.zPlane &&
+               last.inInterior == cam.inInterior && last.hasFlatZ == cam.hasFlatZ && last.flatZ == cam.flatZ &&
                last.fullComposite.equals(cam.fullComposite);
     }
     bool needsUpdate(const NativeMapSnapshot& cam, const MapPinView& view, size_t capacity,
@@ -124,6 +133,7 @@ public:
         last = cam;
         dx = view.dx;
         dy = view.dy;
+        plane = view.mapZ;
         slots = capacity;
         available = std::max(capacity, allowance);
         requested = pins.size();
@@ -160,6 +170,7 @@ private:
         for (const auto& pin : pins) {
             byId.emplace(pin.marker, static_cast<uint32_t>(points.size()));
             points.push_back({pin.x, pin.y, pin.marker, 0, 0, pin.collected});
+            points.back().z = pin.z;
         }
     }
 
@@ -176,7 +187,7 @@ private:
 
     Rank rankPoint(uint32_t i, const NativeMapSnapshot& cam) {
         auto& p = points[i];
-        p.projected = cam.projectWorldToNorm(p.x + dx, p.y + dy, cam.zPlane, p.nx, p.ny);
+        p.projected = cam.projectWorldToNorm(p.x + dx, p.y + dy, heightOf(p, cam), p.nx, p.ny);
         const float y = p.ny - MapPinView::anchorLift;
         p.inside = p.projected && p.nx >= 0 && p.nx < 1 && y >= 0 && y < 1;
         inView += p.inside;

@@ -5901,6 +5901,42 @@ int main(int argc, char** argv) {
         tiltInput.onMouseMove(tiltSt, 1060.0f, 495.0f);  // true 3D projected spot: hovered!
         CHECK(tiltSt.hoveredMarker == (lmap::MarkerRef{lmap::MapSource::MapGenie, 0}));
 
+        // The game draws the icons: at the same height, whatever the ground under the map's centre. They all
+        // rose and sank with it (seen in game around Wild Hog Point's airport).
+        {
+            const uint64_t roofId = std::hash<std::string>{}(ds.markers[0].progressKey);
+            tiltSt.liveWorld = tiltSt.cfg.nativeMapPins = true;
+            const float lift = tiltSt.pausePinLift();
+            tiltSt.setGamePins({{roofId, 100.0f, 0.0f}});
+            tiltSt.resolvePauseHeights();
+            CHECK(tiltSt.pauseHeights.at(roofId) == 90.0f && tiltSt.gameBlipSpotZ(0) == 90.0);
+            float px = 0.0f, py = 0.0f;
+            for (float centre : {10.0f, 200.0f, -5.0f}) {
+                tiltSt.nativeMap.zPlane = centre;
+                CHECK(tiltSt.projectPausePin(ds.markers[0], px, py) && std::fabs(py - (495.0f - lift)) < 1e-3f);
+                lmap::RaisedSpotCache raised;
+                float up = 0.0f;
+                CHECK(raised.pick(tiltSt, 1060.0f, 475.0f - lift, up) == 0 && std::fabs(up - 40.0f) < 1.0f);
+            }
+            // Its ground is not known: the sea's height, not the centre's
+            ds.markers[0].hasWz = false;
+            tiltSt.nativeMap.zPlane = 200.0f;
+            CHECK(tiltSt.projectPausePin(ds.markers[0], px, py) && std::fabs(py - (540.0f - lift)) < 1e-3f);
+            ds.markers[0].hasWz = true;
+            // An interior is a floor plan: all on its plane, and the heights outside are not lost
+            tiltSt.nativeMap.inInterior = true;
+            tiltSt.resolvePauseHeights();
+            CHECK(tiltSt.pausePlane() == 200.0f && tiltSt.gameBlipSpotZ(0) == 200.0 && tiltSt.pauseHeights.at(roofId) == 90.0f);
+            CHECK(tiltSt.projectPausePin(ds.markers[0], px, py) && std::fabs(py - (440.0f - lift)) < 1e-3f);
+            tiltSt.nativeMap.inInterior = false;
+            CHECK(!tiltSt.pausePlane() && tiltSt.gameBlipSpotZ(0) == 90.0);
+            tiltSt.nativeMap.zPlane = 10.0f;
+            tiltSt.liveWorld = tiltSt.cfg.nativeMapPins = false;
+            tiltSt.pauseHeights.clear();
+            tiltSt.setGamePins({});
+            std::puts("[PASS] Game icons keep their own height while the map's centre goes up and down");
+        }
+
         // At the bottom of the sea: drawn at the surface, which is what the map shows, as the game does with
         // its own blips (seen in game on Burg Facility 3, 30 m deep). Below the ground: on the ground.
         lmap::Marker sunk = pin;

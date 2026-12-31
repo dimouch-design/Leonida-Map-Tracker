@@ -6,6 +6,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 
 - **Marqueurs dessinés par le jeu sous VODKA Native** (VISE) : le choix « Jeu » du réglage « Marqueurs en pause » y manquait, la carte restait en calque. Par [BJ-Hawk](https://github.com/BJ-Hawk) (pull request 44).
 - **En mode Jeu, le nom des marqueurs suit la langue du menu** dès qu'on la change, même carte en pause ; il restait dans l'ancienne langue jusqu'au redémarrage du jeu. Par BJ-Hawk (pull request 43).
+- **En mode Jeu, les icônes de la carte en pause ne se décalent plus sur les collines** : elles étaient toutes posées à la hauteur du centre de la carte, et montaient ou descendaient ensemble quand on la déplaçait. Chacune est maintenant à la hauteur de son terrain, comme en mode Calque.
 
 ## 1.51 — 30 décembre 2026
 

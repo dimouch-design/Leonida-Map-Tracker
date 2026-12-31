@@ -61,6 +61,7 @@ class BlipTracker {
     std::vector<SharedBridge::PinEdit> edits;
     ViseMapIcons* icons = nullptr; // protected by liveMapMtx
     std::vector<uint8_t> retained;
+    std::unordered_map<uint64_t, float> heights;  // marker -> its height on the 3D pause map, under liveMapMtx
     unsigned deferredLogs = 0, clearedLogs = 0, reusedLogs = 0;
 
 #ifdef _WIN32
@@ -233,6 +234,12 @@ public:
     BlipTracker& operator=(const BlipTracker&) = delete;
 
     void setIcons(ViseMapIcons& bank) { invalidatePan(); icons = &bank; }
+
+    // For every marker, lent slots included. A present() must follow.
+    void setHeights(const std::unordered_map<uint64_t, float>& byMarker) {
+        invalidatePan();
+        heights = byMarker;
+    }
 
     void track(uint64_t marker, uint64_t appearance, const vh::Vector3& pos, int pin, int area = 0,
                uint32_t ownStyle = 0, LiveMapPin live = {}, uint32_t labelKey = 0,
@@ -768,6 +775,9 @@ private:
         if (hidePin(e, view, filtered, shown)) selected.visible = false;
         const bool nearby = !e.leaving && !e.spare && !view.visible && nearest.contains(e.marker);
         const auto id = shown ? shown->marker : e.marker;
+        if (selected.pauseMap && !selected.mapZ) {
+            if (const auto h = heights.find(id); h != heights.end()) selected.mapZ = h->second;
+        }
         if (!e.live.update(pool, e.pin.id, e.displayX, e.displayY, selected, done, nearby, shown, replacement))
             return false;
         const auto& name = shown ? shown->name : e.label;

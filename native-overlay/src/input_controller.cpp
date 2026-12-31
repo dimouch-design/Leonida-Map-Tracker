@@ -121,7 +121,7 @@ int RaisedSpotCache::pick(const OverlayAppState& st, float sx, float sy, float& 
         m_viewH = st.viewH;
         m_sideDip = sideDip;
         m_height = 0;
-        const std::vector<float>* baseZs = st.nativePauseMap() ? nullptr : &st.gameBlipSpotZs;
+        const std::vector<float>* baseZs = st.nativePauseMap() && st.pausePlane() ? nullptr : &st.gameBlipSpotZs;
         m_spot = pickRaisedSpot(m_map, m_viewW, m_viewH, m_sx, m_sy, st.gameBlipSpots,
                                 14.0f, 320.0f, sideDip, &m_height, baseZs);
     }
@@ -1581,9 +1581,7 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         const float centerX = st.viewW * 0.5f, centerY = st.viewH * 0.5f;
         bool hasTargetDip = false;
         if (pointer == MapPointer::PadSelector) {
-            const double targetZ = st.nativePauseMap()
-                ? static_cast<double>(st.nativeMap.zPlane)
-                : static_cast<double>(st.nativeMap.terrainOrPlaneZ(st.nativeMap.targetX, st.nativeMap.targetY));
+            const double targetZ = st.nativeMap.terrainOrPlaneZ(st.nativeMap.targetX, st.nativeMap.targetY);
             hasTargetDip = st.nativeMap.projectWorldToDip(st.nativeMap.targetX, st.nativeMap.targetY, targetZ, st.viewW, st.viewH, sx, sy);
             if (!hasTargetDip && st.viewW <= 1.0f) pointer = steered ? MapPointer::GameCursor : MapPointer::Windows;
         }

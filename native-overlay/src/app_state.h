@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <limits>
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
 #include <string>
@@ -329,6 +331,8 @@ struct OverlayAppState {
     // game lifts a blip to the height of what stands there, off the mod's pin (pickRaisedSpot).
     std::vector<std::pair<double, double>> gameBlipSpots;
     std::vector<float> gameBlipSpotZs;
+    std::vector<uint64_t> gameBlipSpotIds;
+    std::unordered_map<uint64_t, float> pauseHeights;  // Game mode: markerId -> its height on the 3D pause map
     std::unordered_map<uint64_t, float> gameBlipTargetZs;  // markerId -> resolved 3D blip Z from last publication
     uint64_t gameBlipRevision = 0;
     std::unordered_set<uint64_t> gamePinIds;
@@ -405,29 +409,57 @@ struct OverlayAppState {
     bool projectPausePin(double wx, double wy, float& sx, float& sy) const {
         return projectPausePin(wx, wy, static_cast<double>(nativeMap.zPlane), sx, sy);
     }
+    // Interior floor plans and the flat map: every pin at one height. None: each marker at its own.
+    std::optional<float> pausePlane() const {
+        if (nativeMap.inInterior) return nativeMap.zPlane;
+        if (nativeMap.hasFlatZ && std::isfinite(nativeMap.flatZ)) return nativeMap.flatZ;
+        return std::nullopt;
+    }
+    // Game mode: the game keeps the height it is given while the map moves. Of a marker whose ground is not
+    // known, the sea's, never the map's centre: that one changes.
+    float pauseMarkerZ(const Marker& m, double wx, double wy) const {
+        if (!nativePauseMap()) return resolveMarkerMapZ(m, wx, wy);
+        if (const auto plane = pausePlane()) return *plane;
+        return resolveMarkerWorldZ(m, wx, wy, nativeMap.heightGrid.get());
+    }
+    // Once per opening of the map, and when a marker, the offsets or the map's relief change
+    void resolvePauseHeights() {
+        pauseHeights.clear();
+        pauseHeights.reserve(data.gamersky.markers.size() + data.mapgenie.markers.size());
+        for (const Dataset* ds : {&data.gamersky, &data.mapgenie}) {
+            for (const auto& m : ds->markers) {
+                double wx = 0.0, wy = 0.0;
+                markerWorldPos(m, wx, wy);
+                pauseHeights[std::hash<std::string>{}(m.progressKey)] =
+                    resolveMarkerWorldZ(m, wx, wy, nativeMap.heightGrid.get());
+            }
+        }
+        for (size_t i = 0; i < gameBlipSpotIds.size(); ++i) gameBlipSpotZs[i] = gameBlipHeight(gameBlipSpotIds[i]);
+        ++gameBlipRevision;
+    }
+    float gameBlipHeight(uint64_t markerId) const {
+        const auto& from = nativePauseMap() && pauseHeights.contains(markerId) ? pauseHeights : gameBlipTargetZs;
+        const auto z = from.find(markerId);
+        return z != from.end() ? z->second : std::numeric_limits<float>::quiet_NaN();
+    }
     // The height the mod's own pin of a published blip is projected at
     double gameBlipSpotZ(int spot) const {
-        if (nativePauseMap() || nativeMap.inInterior) return nativeMap.zPlane;
-        if (nativeMap.hasFlatZ && std::isfinite(nativeMap.flatZ)) return nativeMap.flatZ;
+        if (const auto plane = pausePlane()) return *plane;
         const auto i = static_cast<size_t>(spot);
         if (i >= gameBlipSpotZs.size() || !std::isfinite(gameBlipSpotZs[i])) return nativeMap.zPlane;
         return aboveMapSurface(gameBlipSpotZs[i], gameBlipSpots[i].first, gameBlipSpots[i].second);
     }
     bool projectPausePin(const Marker& m, float& sx, float& sy) const {
         double wx = 0.0, wy = 0.0;
-        if (nativePauseMap()) {
-            markerWorldPos(m, wx, wy);
-            return projectPausePin(wx, wy, sx, sy);
-        }
-        float wz = 0.0f;
-        markerWorldPos3D(m, wx, wy, wz);
-        return projectPausePin(wx, wy, wz, sx, sy);
+        markerWorldPos(m, wx, wy);
+        return projectPausePin(wx, wy, pauseMarkerZ(m, wx, wy), sx, sy);
     }
     bool liveDrawDistricts = false;
     bool patchGamePins(SharedBridge& bridge, const std::vector<SharedBridge::PinEdit>& updates) {
         const auto count = pauseSelection.capacity();
         if (!usePauseIndex || !ownersMatch || !indexedViewMatches() || updates.empty() ||
             gamePinIds.size() != count || gameBlipSpots.size() != count ||
+            gameBlipSpotIds.size() != count || gameBlipSpotZs.size() != count ||
             updates.size() != pauseSelection.entering.size()) return false;
         for (const auto& edit : updates)
             if (!gamePinIds.contains(edit.previous) || gamePinIds.contains(edit.next.markerId)) return false;
@@ -439,11 +471,8 @@ struct OverlayAppState {
             node.value() = edit.next.markerId;
             gamePinIds.insert(std::move(node));
             gameBlipSpots[edit.ordinal] = {edit.next.x,edit.next.y};
-            if (edit.ordinal < gameBlipSpotZs.size()) {
-                const auto zit = gameBlipTargetZs.find(edit.next.markerId);
-                gameBlipSpotZs[edit.ordinal] = zit != gameBlipTargetZs.end()
-                    ? zit->second : std::numeric_limits<float>::quiet_NaN();
-            }
+            gameBlipSpotIds[edit.ordinal] = edit.next.markerId;
+            gameBlipSpotZs[edit.ordinal] = gameBlipHeight(edit.next.markerId);
         }
         ++gameBlipRevision;
         verifyOwners = false;
@@ -456,6 +485,8 @@ struct OverlayAppState {
         dotPinIds.clear();
         gameBlipSpots.clear();
         gameBlipSpotZs.clear();
+        gameBlipSpotIds.clear();
+        gameBlipSpotIds.reserve(pins.size());
         gamePinIds.reserve(pins.size());
         gameBlipSpots.reserve(pins.size());
         gameBlipSpotZs.reserve(pins.size());
@@ -463,9 +494,8 @@ struct OverlayAppState {
             gamePinIds.insert(pin.markerId);
             if (pin.dot) dotPinIds.insert(pin.markerId);
             gameBlipSpots.emplace_back(pin.x, pin.y);
-            const auto zit = gameBlipTargetZs.find(pin.markerId);
-            gameBlipSpotZs.push_back(zit != gameBlipTargetZs.end()
-                ? zit->second : std::numeric_limits<float>::quiet_NaN());
+            gameBlipSpotIds.push_back(pin.markerId);
+            gameBlipSpotZs.push_back(gameBlipHeight(pin.markerId));
         }
     }
     // Real game ownership wins during a handoff. A pending native pin is

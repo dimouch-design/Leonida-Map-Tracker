@@ -618,6 +618,8 @@ void OverlayWindow::threadMain() {
     bool filtersDirty = false;
     auto labelLanguage = m_state.cfg.uiLanguage;
     std::optional<std::unordered_map<uint64_t, std::string>> pendingLabels;
+    std::shared_ptr<const MapHeightGrid> pinRelief;  // the relief the pins' heights were read on
+    bool haveHeights = false, pendingHeights = false;
     auto& pinSelection = m_state.pauseSelection;
     bool hadOverflow = false;
     int lastCount = -1, lastRange = -1;
@@ -1125,7 +1127,7 @@ void OverlayWindow::threadMain() {
                               fullMap ? PinArt::fadeStep(m_state.pinFade) : 0,
                               cfg.iconAtlas(), customAlpha && !pinSelection.limited(),
                               liveMapOpen};
-        if (liveMapOpen) view.mapZ = m_state.nativeMap.zPlane;
+        if (liveMapOpen) view.mapZ = m_state.pausePlane();
         const bool progressChanged = gameMap &&
             (!hadLiveWorld || lastCollection != m_state.data.collectionRevision);
         if (fullMap) {
@@ -1138,6 +1140,16 @@ void OverlayWindow::threadMain() {
         } else {
             filtersDirty = false;
             m_state.drawMissingPins = false;
+        }
+        if (!gameMap || !liveMapOpen) {
+            pinRelief.reset();
+            haveHeights = false;
+        } else if (!haveHeights || filtersDirty || progressChanged || pinRelief != m_state.nativeMap.heightGrid ||
+                   view.dx != lastView.dx || view.dy != lastView.dy) {
+            m_state.resolvePauseHeights();
+            pinRelief = m_state.nativeMap.heightGrid;
+            haveHeights = pendingHeights = true;
+            filtersDirty = fullMap;  // the ranking projects the same heights
         }
         // The script sleeps in pause, but both settings must stay live. Keep
         // the nearest set separate from the retained world list, including
@@ -1170,7 +1182,7 @@ void OverlayWindow::threadMain() {
         auto previous = lastView;
         if (pausedMap && fullMap && !view.useOverlayAlpha) previous.fade = view.fade;
         const bool changedView = hadLiveWorld != gameMap || progressChanged || nearbyDirty || filtersDirty ||
-                                 pendingLabels || (gameMap && view != previous);
+                                 pendingLabels || pendingHeights || (gameMap && view != previous);
         const bool fadeChanged = !changedView && lastView.fade != previous.fade;
         const bool reselect = canEdit && fullMap &&
             (filtersDirty || pinSelection.needsUpdate(m_state.nativeMap, view, liveCapacity(), allowance));
@@ -1197,6 +1209,8 @@ void OverlayWindow::threadMain() {
                             auto name = cfg.blipNames ? m_state.gameName(n) : std::string{};
                             if (cfg.blipNames && name.empty()) name = "Leonida";
                             choices.push_back({id, n.wx, n.wy, n.category->nativeIcon, std::move(name), n.collected});
+                            if (const auto z = m_state.pauseHeights.find(id); z != m_state.pauseHeights.end())
+                                choices.back().z = z->second;
                         }
                         previousFilters = filterKey;
                         mapSource = cfg.source;
@@ -1221,6 +1235,7 @@ void OverlayWindow::threadMain() {
                     filtersDirty = false;
                 }
                 auto& tracker = *m_bridge->liveTracker;
+                if (std::exchange(pendingHeights, false)) tracker.setHeights(m_state.pauseHeights);
                 if (pendingLabels) {
                     tracker.refreshHomeLabels(*pendingLabels);
                     pendingLabels.reset();

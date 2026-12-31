@@ -3,6 +3,7 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -25,8 +26,9 @@ struct MapPinView {
     int atlas = -1;
     bool useOverlayAlpha = false;
     bool pauseMap = false;  // the map can be open with the full marker layer off
-    // The same world plane used by NativeMapSnapshot::projectWorldToDip.
-    // No plane on the radar, where each handle keeps its original altitude.
+    // One height for every pin: interior floor plans and the flat map only. On the 3D map each pin stands at
+    // its own (BlipTracker::setHeights): on the plane of the map's centre, they all rose and sank with the
+    // ground under it. On the radar each handle keeps its original altitude.
     std::optional<float> mapZ{};
     bool operator==(const MapPinView&) const = default;
 };
@@ -38,6 +40,7 @@ struct PausePin {
     double x, y;
     std::string icon, name;
     bool collected = false;
+    float z = std::numeric_limits<float>::quiet_NaN();  // its height on the 3D map; not a number: the map's plane
 };
 
 #ifdef _WIN32

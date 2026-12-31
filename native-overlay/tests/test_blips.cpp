@@ -465,6 +465,30 @@ void checkViewPriority() {
     m[3][1] += 200;
     CHECK(!selection.needsUpdate(cam, view, 10)); // all filters fit, no work while panning
     std::puts("[PASS] Native screen priority, centre distance, deterministic ties, anchors, offsets and slot changes");
+    {
+        // Two pins at the same place on the ground, one 600 m up: off the top of the tilted map. The height of
+        // the map's centre changes neither, except where every pin is on it.
+        auto tilted = cam;
+        tilted.fullComposite.c[3][0] = tilted.fullComposite.c[3][1] = 0;
+        tilted.fullComposite.c[2][1] = -1;
+        const float nan = std::numeric_limits<float>::quiet_NaN();
+        const std::vector<lmap::PausePin> two{{1, 1000, 500, {}, {}, false, 600.f}, {2, 1000, 500, {}, {}, false, 0.f},
+                                              {3, 1000, 500, {}, {}, false, nan}};
+        lmap::MapPinView flat{true};
+        std::unordered_set<uint64_t> chosen;
+        lmap::PausePinSelection ranked;
+        for (float centre : {0.f, 90.f}) {
+            tilted.zPlane = centre;
+            ranked.update(tilted, flat, 1, two, chosen, true);
+            CHECK(!ranked.point(0)->inside && ranked.point(1)->inside);
+            CHECK(std::abs(ranked.point(1)->ny * tilted.vpH - 500.f) < .01f);
+            CHECK(std::abs(ranked.point(2)->ny * tilted.vpH - (500.f - centre)) < .01f);
+        }
+        flat.mapZ = 90.f;
+        ranked.update(tilted, flat, 1, two, chosen, true);
+        for (uint32_t i = 0; i < 3; ++i) CHECK(std::abs(ranked.point(i)->ny * tilted.vpH - 410.f) < .01f);
+        std::puts("[PASS] The ranking projects each icon at the height the game is given");
+    }
     // Keep the native winner while a different overflow marker enters the screen.
     pins = {{1, 1000, 500, {}, {}}, {2, 20, 500, {}, {}}, {3, 2020, 500, {}, {}}};
     m[3][0] = m[3][1] = 0;
@@ -628,6 +652,32 @@ void checkFilterSwap() {
         std::puts("[PASS] Paused language switch updates home and borrowed labels, retries failed writes and keeps handles");
     }
     for (const auto& loc : locations) CHECK(loc.z == *view.mapZ);
+    {
+        // The 3D map: each marker at its own height, one lent another's slot included
+        const auto plane = std::exchange(view.mapZ, std::nullopt);
+        std::unordered_map<uint64_t, float> heights;
+        for (unsigned i = 0; i < first; ++i) heights[i] = 100.f + i;
+        for (unsigned i = 0; i < second; ++i) heights[choices[i].marker] = 5000.f + i;
+        tracker.setHeights(heights);
+        select(home, first);
+        for (unsigned i = 0; i < first; ++i) CHECK(locations[i].z == 100.f + i);
+        select(other, second);
+        for (unsigned i = 0; i < second; ++i) CHECK(locations[i].z == 5000.f + i);
+        // An interior or the flat map: one height again
+        view.mapZ = plane;
+        select(other, second);
+        for (const auto& loc : locations) CHECK(loc.z == *view.mapZ);
+        // The map closed: the altitude each was added with, for the radar
+        auto closed = view;
+        closed.visible = closed.pauseMap = false;
+        closed.mapZ.reset();
+        size_t skipped = 0;
+        CHECK(tracker.present(pool, closed, skipped, done, {}, nullptr, &other, &choices) == count && !skipped);
+        for (const auto& loc : locations) CHECK(loc.z == 42.f);
+        tracker.setHeights({});
+        select(other, second);
+        std::puts("[PASS] Game icons stand at their own ground's height on the 3D map, lent slots included");
+    }
     view.fade = 3;
     view.showCollected = false;
     select(other, 1700);
