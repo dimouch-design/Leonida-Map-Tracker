@@ -266,7 +266,7 @@ Il y a des exceptions, données dans le tableau.
 | Labos (20), véhicules de Moses (7) et de Randy (9) | ✅ au chargement de la partie | ✅ tout seul |
 | En partie : missions secondaires, rencontres de rue, abonnements des salles de sport, mini-golf, billard, bornes d'arcade, épaves de Wyman | ✅ au chargement, pour ceux que le jeu déclare faits | ✅ tout seul |
 | Véhicules remarquables (237) | ✋ à la main : le jeu ne donne que leur nombre | ✅ celui que vous venez de scanner |
-| Coffres jaunes (106) | ✋ à la main : le jeu ne donne que leur nombre | ✅ celui que vous venez d'ouvrir ; à la main pour les boîtes de téléphone et quelques marqueurs imprécis |
+| Coffres jaunes (100) | ✋ à la main : le jeu ne donne que leur nombre | ✅ celui que vous venez d'ouvrir ; à la main pour les boîtes de téléphone et deux marqueurs imprécis |
 | Distributeurs ordinaires, contacts | ✋ à la main | ✋ à la main |
 | Véhicules remarquables, le reste | ✋ à la main | ✋ à la main |
 
@@ -531,7 +531,7 @@ There are exceptions, given in the table.
 | Labs (20), Moses' (7) and Randy's (9) vehicles | ✅ when the save loads | ✅ automatically |
 | In part: side missions, street encounters, gym memberships, mini-golf, pool, arcade machines, Wyman's Untowables | ✅ when the save loads, for those the game reports as done | ✅ automatically |
 | Standout vehicles (237) | ✋ by hand: the game only gives their number | ✅ the one you have just scanned |
-| Yellow boxes (106) | ✋ by hand: the game only gives their number | ✅ the one you have just opened; by hand for the phone boxes and a few imprecise markers |
+| Yellow boxes (100) | ✋ by hand: the game only gives their number | ✅ the one you have just opened; by hand for the phone boxes and two imprecise markers |
 | Ordinary ATMs, contacts | ✋ by hand | ✋ by hand |
 | Standout vehicles, the rest | ✋ by hand | ✋ by hand |
 
@@ -613,7 +613,7 @@ Leonida-Map-Tracker is an **unofficial derivative** of **LeonidaInteractiveMap 1
 - **Controller menu, search circle, routes and tours**: ideas and methods of [CompletionistVI](https://github.com/bigFloofster/completionistVI) by bigFloofster, rewritten in C++; the names of the game's controls read and switched off by the controller menu are theirs. MIT, see [licenses/CompletionistVI-MIT.txt](licenses/CompletionistVI-MIT.txt).
 - **Item names on the game's card**: the text object `MAP::_BLIP_SET_TEXT` reads was worked out by [MP Framework](https://github.com/MP-Framework/Multiplayer-Framework) for its player blips; the mod's own route beside the player's destination uses `VISE::_START_GPS_ROUTE_TO_BLIP` of [VISE](https://github.com/letilav0/VISE) (0.9.8).
 - **List of the 100% checklist** (lines, goals, weights and codes): [SumoNoir Achievements](https://github.com/Sumo1433/SumoNoir-Achievements), © 2026 SumoNoir, MIT, see [licenses/SumoNoir-Achievements-MIT.txt](licenses/SumoNoir-Achievements-MIT.txt). The mod asks the game itself for the figures.
-- **Positions of doubloons and basketball hoops**: map data from [jeanropke's interactive map](https://jeanropke.github.io/GTAVIMap/).
+- **Positions of doubloons, basketball hoops and yellow boxes**: map data from [jeanropke's interactive map](https://jeanropke.github.io/GTAVIMap/).
 - **Map icons and the four themes**: drawn for Leonida-Map-Tracker, MIT like the code. The flat packs ("As the game", "Dots", "Dark") use glyphs from [Material Design Icons](https://pictogrammers.com/library/mdi/), © Pictogrammers, Apache-2.0, see [licenses/Material-Design-Icons-Apache-2.0.txt](licenses/Material-Design-Icons-Apache-2.0.txt).
 - **Map data and the original icons**: [MapGenie](https://mapgenie.io/grand-theft-auto-6/maps/leonida) and [Gamersky](https://www.gamersky.com/tools/map/gta6/), as shipped by the original project. French texts are translations of MapGenie's and Gamersky's descriptions.
 - **Idea of syncing with the game's own collectible ids, and the list of still-unnamed collectible ids**: [LootGoblinTracker](https://github.com/Matotoru/LootGoblinTracker) by Matotoru. None of its code is included.

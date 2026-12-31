@@ -2,6 +2,8 @@
 # added to the MapGenie source, which has none. Own translation of the Gamersky notes.
 # Read by scripts/add_yellow_boxes.py. One line per box: <gamersky id> | <English note> | <French note>
 # An empty note keeps only the place name.
+# Not boxes, taken out of both sources: each is a collectible card the map has already (its id at MapGenie),
+# 918671 (1097998), 919019 (1097807), 919199 (1097928), 919202 (1097971), 919208 (1091927), 919337 (1098067).
 917808 | Open the safe here. The box is in the building below; the marker was moved up a little so that it does not hide other markers. | Ouvrez le coffre-fort ici. La boîte est dans le bâtiment en dessous ; le repère a été un peu remonté pour ne pas cacher d'autres repères.
 917823 | In the electrical box behind the house, at the same place as a car theft job. | Dans le boîtier électrique derrière la maison, au même endroit qu'une mission de vol de voiture.
 917840 | Climb to the roof, in a box on the stairs. | Montez sur le toit, dans une boîte sur l'escalier.
@@ -58,7 +60,6 @@
 918616 | Climb the ladder; on the roof. | Montez à l'échelle ; sur le toit.
 918618 | Under the bridge. | Sous le pont.
 918620 | Climb the tower; with a parachute and a collectible. | Grimpez à la tour ; avec un parachute et un objet à collectionner.
-918671 | Up the stairs to the first floor; on the office desk. | Par l'escalier jusqu'au premier étage ; sur le bureau.
 918698 | Take the ladder upstairs. | Prenez l'échelle pour monter.
 918723 | At the top of the tower; it held a card. | En haut de la tour ; elle contenait une carte.
 918726 | In a box on the west wall outside the coffee shop. | Dans une boîte sur le mur ouest, à l'extérieur du café.
@@ -68,7 +69,6 @@
 918775 | Small yellow box on the wall; be careful on the way in. | Petite boîte jaune au mur ; prudence en entrant.
 918776 | Climb to the yellow box on the roof; scan the seagull on the eaves with the binoculars. | Montez à la boîte jaune sur le toit ; scannez la mouette sur l'avant-toit avec les jumelles.
 918926 | At the top of the tower. | En haut de la tour.
-919019 | Next to the beach chairs. | À côté des chaises de plage.
 919021 | Climb the billboard; yellow box on top. | Grimpez sur le panneau publicitaire ; boîte jaune en haut.
 919055 | Yellow box at the top of the radar tower. | Boîte jaune en haut de la tour radar.
 919056 | On a green crate inside the repair shop by the road. | Sur une caisse verte dans l'atelier de réparation au bord de la route.
@@ -83,10 +83,7 @@
 919171 | On the dock. | Sur le quai.
 919192 | Climb the billboard. | Grimpez sur le panneau publicitaire.
 919194 | In the box under the boardwalk. | Dans la boîte sous la promenade en bois.
-919199 | Behind the roller shutter of the sneaker warehouse. | Derrière le rideau métallique de l'entrepôt de baskets.
-919202 | Force the garage door open; the card is on the cabinet behind the supercar. | Forcez la porte du garage ; la carte est sur le meuble derrière la supercar.
 919203 | First floor. | Premier étage.
-919208 |  |
 919213 | Under the pile of rocks. | Sous le tas de rochers.
 919214 | Hanging on the gate; shoot the rope to make it fall. | Accrochée au portail ; tirez sur la corde pour la faire tomber.
 919224 | In the hut of the lookout tower. | Dans la cabane de la tour de guet.
@@ -98,7 +95,6 @@
 919311 | Near Brian's yard there is a place to climb; a small box at the top. | Près du chantier de Brian, un endroit permet de grimper ; une petite boîte en haut.
 919313 | On the oil drum next to the hut. | Sur le bidon à côté de la cabane.
 919333 | Small yellow box. | Petite boîte jaune.
-919337 | On the cabinet next to the TV. | Sur le meuble à côté de la télé.
 919341 | After robbing the store, leave by the roller shutter: a ladder on the right leads up to a yellow toolbox. | Après le braquage du magasin, sortez par le rideau métallique : une échelle à droite mène à une caisse à outils jaune.
 920286 |  |
 920306 | On the roof terrace. | Sur la terrasse du toit.

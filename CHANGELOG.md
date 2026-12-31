@@ -4,7 +4,8 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 
 ## À venir
 
-- **Un coffre jaune se coche tout seul quand vous l'ouvrez.** Le jeu compte les coffres ouverts sans dire lesquels : le mod coche celui devant lequel vous êtes quand le compteur monte. Restent à cocher à la main : ceux ouverts avant cette version, les boîtes jaunes de téléphone, et treize marqueurs trop loin de leur coffre. Deux marqueurs (Port Gellhorn et Shoeless Keys) sont recalés de 4 m sur le leur. Idée de phlosber (issue 11).
+- **Un coffre jaune se coche tout seul quand vous l'ouvrez.** Le jeu compte les coffres ouverts sans dire lesquels : le mod coche celui devant lequel vous êtes quand le compteur monte. Restent à cocher à la main : ceux ouverts avant cette version, les boîtes jaunes de téléphone, et deux marqueurs dont le coffre reste à trouver (South Vice Dale County et Southwind). Idée de phlosber (issue 11).
+- **Des coffres jaunes au bon endroit** : sept marqueurs sont déplacés sur leur coffre, de 4 à 54 m. Six autres sont retirés, ce n'étaient pas des coffres mais des cartes à collectionner déjà sur la carte : il y a maintenant 100 coffres jaunes au lieu de 106. Positions d'après les données de GTAVIMap, de jeanropke.
 
 ## 1.52 — 31 décembre 2026
 
