@@ -549,8 +549,8 @@ void OverlayWindow::threadMain() {
     m_state.data.applyCalibration(m_state.cfg.cal);
     m_state.loadMarkerLanguage();
     foldGamersky(m_state.data, m_state.cfg, m_state.iniPath, ProgressStore::now());
-    if (const int mirrored = m_state.data.syncGamerskyTwins(); mirrored > 0) {
-        vh::log("Gamersky: %d linked marker(s) mirrored between Gamersky and MapGenie", mirrored);
+    if (const int mirrored = m_state.data.syncTwins(); mirrored > 0) {
+        vh::log("Progress: %d marker(s) ticked, the same object being found at another of its places", mirrored);
     }
     GameItemMap gameItems;
     const bool hasGameItems = gameItems.load(m_state.baseDir / "data" / "game_items.txt");

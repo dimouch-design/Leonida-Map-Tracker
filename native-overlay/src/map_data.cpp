@@ -410,6 +410,7 @@ bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
     bool ok2 = mapgenie.loadFromJson(baseDir / "data" / "mapgenie.json", MapSource::MapGenie, progress);
     vh::log("Own icons: %d categories", loadOwnIcons(baseDir / "data" / "arcade_icons.txt"));
     vh::log("Gamersky: %d markers with MapGenie's texts", loadGamerskyLinks(baseDir / "data" / "gamersky_links.txt"));
+    vh::log("Same objects: %d with several places", loadSameObjects(baseDir / "data" / "same_objects.txt"));
     if (!loadDistricts(baseDir / "data" / "districts.txt")) vh::log("Districts: none, no progress by district");
     filtersPath = baseDir / "filters.txt";
     if (loadFilters(filtersPath)) vh::log("Filters restored from filters.txt");
@@ -832,6 +833,23 @@ static bool readMarkerTexts(const std::filesystem::path& dataDir, const std::str
     return false;
 }
 
+int MapDataStore::loadSameObjects(const std::filesystem::path& path) {
+    sameObjects.clear();
+    m_twinIndexBuilt = false;
+    std::ifstream in(path, std::ios::binary);
+    std::string line;
+    while (std::getline(in, line)) {
+        std::istringstream fields(line.substr(0, line.find('#')));
+        std::vector<std::string> keys;
+        for (int64_t id = 0; fields >> id;) {
+            std::string key = "mg:" + std::to_string(id);
+            if (refOf(key).valid() && std::find(keys.begin(), keys.end(), key) == keys.end()) keys.push_back(std::move(key));
+        }
+        if (keys.size() > 1) sameObjects.push_back(std::move(keys));
+    }
+    return static_cast<int>(sameObjects.size());
+}
+
 int MapDataStore::loadGamerskyLinks(const std::filesystem::path& path) {
     gamerskyLinks.clear();
     m_twinKeys.clear();
@@ -888,6 +906,7 @@ bool MapDataStore::applyMarkerLanguage(const std::filesystem::path& dataDir, con
     const bool isZh = !code.empty() && code.rfind("zh", 0) == 0;
     foldGamersky = !code.empty() && !isZh;
     m_twinSyncActive = isZh;
+    m_twinIndexBuilt = false;  // Gamersky's pairs are in it in Chinese only
     if (code.empty()) return false;
 
     Json root;
@@ -917,7 +936,13 @@ bool MapDataStore::applyMarkerLanguage(const std::filesystem::path& dataDir, con
 void MapDataStore::ensureTwinIndex() const {
     if (m_twinIndexBuilt) return;
     m_twinKeys.clear();
-    for (const auto& [gsIdx, mgIdx] : gamerskyLinks) {
+    for (const auto& places : sameObjects) {
+        for (const auto& key : places) {
+            for (const auto& other : places) if (other != key) m_twinKeys[key].push_back(other);
+        }
+    }
+    static const std::vector<std::pair<int, int>> kNoLinks;
+    for (const auto& [gsIdx, mgIdx] : gamerskyMirrored() ? gamerskyLinks : kNoLinks) {
         if (gsIdx < 0 || gsIdx >= static_cast<int>(gamersky.markers.size()) ||
             mgIdx < 0 || mgIdx >= static_cast<int>(mapgenie.markers.size())) continue;
         const std::string& gsKey = gamersky.markers[static_cast<size_t>(gsIdx)].progressKey;
@@ -965,7 +990,7 @@ bool MapDataStore::setKeyCollected(const std::string& key, bool wantCollected) {
     return true;
 }
 
-int MapDataStore::syncGamerskyTwins(bool saveToDisk) {
+int MapDataStore::syncTwins(bool saveToDisk) {
     if (!mirrorTwinsEnabled()) return 0;
     int mirrored = 0;
     ensureTwinIndex();

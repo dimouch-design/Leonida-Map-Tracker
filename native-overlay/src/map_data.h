@@ -242,8 +242,12 @@ public:
     // data/gamersky_links.txt, "<Gamersky id> <MapGenie id>" per line: the same object in both sources. How many were read.
     int loadGamerskyLinks(const std::filesystem::path& path);
     std::vector<std::pair<int, int>> gamerskyLinks;  // index in gamersky.markers -> index in mapgenie.markers
-    // In Chinese (foldGamersky == false), mirrors any collected linked "gs:" <-> "mg:" pair across both sources.
-    int syncGamerskyTwins(bool saveToDisk = true);
+    // data/same_objects.txt, MapGenie ids: the places of one and the same object, a group per line. How many groups.
+    int loadSameObjects(const std::filesystem::path& path);
+    std::vector<std::vector<std::string>> sameObjects;  // their progress keys
+    // What is ticked at one place is at the others: the groups of same_objects.txt and, in Chinese
+    // (foldGamersky == false), the linked "gs:" <-> "mg:" pairs.
+    int syncTwins(bool saveToDisk = true);
     bool toggleCollected(const MarkerRef& ref);
     // Something to tell the player about progress.json, once
     enum class ProgressNotice { None, Recovered, Restored, Lost, NotSaved };
@@ -370,7 +374,8 @@ private:
     mutable std::unordered_map<std::string, std::vector<std::string>> m_twinKeys;
     mutable bool m_twinIndexBuilt = false;
     bool m_twinSyncActive = false;
-    bool mirrorTwinsEnabled() const { return m_twinSyncActive && !foldGamersky && !gamerskyLinks.empty(); }
+    bool gamerskyMirrored() const { return m_twinSyncActive && !foldGamersky && !gamerskyLinks.empty(); }
+    bool mirrorTwinsEnabled() const { return gamerskyMirrored() || !sameObjects.empty(); }
     void ensureKeyIndex() const;
     void ensureTwinIndex() const;
     bool setKeyCollected(const std::string& key, bool wantCollected);

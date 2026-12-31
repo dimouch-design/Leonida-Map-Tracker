@@ -1058,7 +1058,7 @@ int testSaveSyncRegressions(const std::filesystem::path& assets) {
     resolver.resolve(items, {joaat("arcadegamesurvivor")}, resolved);
     CHECK(resolved.size() == 16);
 
-    // 3. Chinese (foldGamersky == false): syncGamerskyTwins, markCollectedKeys, toggleCollected, and resyncProgress mirror gs <-> mg
+    // 3. Chinese (foldGamersky == false): syncTwins, markCollectedKeys, toggleCollected, and resyncProgress mirror gs <-> mg
     const auto base = freshFolder("zh_twin_sync");
     std::filesystem::create_directories(base / "data");
     for (const char* name : {"gamersky.json", "mapgenie.json", "gamersky_links.txt"}) {
@@ -1075,7 +1075,7 @@ int testSaveSyncRegressions(const std::filesystem::path& assets) {
     CHECK(data.loadAll(base));
     data.applyMarkerLanguage(base / "data", "zh");
     CHECK(!data.foldGamersky && !data.gamerskyLinks.empty());
-    CHECK(data.syncGamerskyTwins(true) == 1);
+    CHECK(data.syncTwins(true) == 1);
     CHECK(data.progress.isCollected("gs:918204") && data.progress.isCollected("mg:918204"));
     CHECK(data.isCollected(data.refOf("gs:918204")) && data.isCollected(data.refOf("mg:918204")));
 
@@ -1103,7 +1103,42 @@ int testSaveSyncRegressions(const std::filesystem::path& assets) {
         CHECK(data.progress.isCollected(a) && data.progress.isCollected(b) && data.progress.isCollected(mg));
         CHECK(!data.toggleCollected(data.refOf(a)));
         CHECK(!data.progress.isCollected(a) && !data.progress.isCollected(b) && !data.progress.isCollected(mg));
-        CHECK(data.syncGamerskyTwins(false) == 0 && !data.progress.isCollected(a));
+        CHECK(data.syncTwins(false) == 0 && !data.progress.isCollected(a));
+    }
+
+    // 3b. A standout vehicle with two places, in any language: the game counts it once (seen in game on the Blue
+    // Drake Penumbra, scanned at Gellhorn Raceway after its other place: not ticked)
+    {
+        const auto folder = freshFolder("same_objects");
+        std::filesystem::create_directories(folder / "data");
+        for (const char* name : {"gamersky.json", "mapgenie.json", "gamersky_links.txt", "same_objects.txt"}) {
+            std::filesystem::copy_file(assets / "data" / name, folder / "data" / name, std::filesystem::copy_options::overwrite_existing);
+        }
+        const std::string one = "mg:1111277", two = "mg:1115603";
+        for (const char* language : {"fr", "zh"}) {
+            { std::ofstream(folder / "progress.json", std::ios::binary) << "{\"collected\":[\"" << one << "\"]}"; }
+            MapDataStore cars;
+            CHECK(cars.loadAll(folder) && cars.sameObjects.size() == 7);
+            cars.applyMarkerLanguage(folder / "data", language);
+            const int category = cars.getMarker(cars.refOf(one))->catIndex;
+            CHECK(cars.mapgenie.categories[category].collectedCount == 1);
+            CHECK(cars.syncTwins(true) >= 1 && cars.isCollected(cars.refOf(two)));  // ticked before this version
+            CHECK(cars.mapgenie.categories[category].collectedCount == 2 && cars.syncTwins(true) == 0);
+            ProgressStore saved;
+            CHECK(saved.load(folder / "progress.json") == ProgressLoad::Read && saved.isCollected(two));
+            CHECK(!cars.toggleCollected(cars.refOf(two)) && !cars.isCollected(cars.refOf(one)));
+            CHECK(cars.syncTwins(true) == 0);  // unticked at one, it does not come back
+            CHECK(cars.markCollectedKeys({two}) == 1 && cars.isCollected(cars.refOf(one)));  // by the game's counter
+        }
+        // Outside Chinese, Gamersky's markers are left alone, after a change of language as well
+        MapDataStore cars;
+        CHECK(cars.loadAll(folder));
+        cars.applyMarkerLanguage(folder / "data", "zh");
+        CHECK(cars.markCollectedKeys({mgFirst}) == 1 && cars.isCollected(cars.refOf(gsFirst)));
+        CHECK(!cars.toggleCollected(cars.refOf(mgFirst)));
+        cars.applyMarkerLanguage(folder / "data", "fr");
+        CHECK(cars.markCollectedKeys({mgFirst}) == 1 && !cars.isCollected(cars.refOf(gsFirst)));
+        std::printf("[PASS] A standout vehicle with two places is ticked and unticked at both\n");
     }
 
     // 4. Both protagonists' persistent inventories (Lucia 0xC0000002 + Jason 0xC0000003) are always included

@@ -1,0 +1,10 @@
+# The same thing at several places of the map: MapGenie ids, one group per line. Found at one, found at all.
+# Standout vehicles: the game counts each one once, whichever of its places it was found at. Their cards give
+# the same collection number (checked by scripts/tests/test_same_objects.py).
+1109685 1111087  # Blinged Up #09, Pegassi Gold Rush Tempesta
+1091134 1091158  # Fine Art #15, Bravado Third Eye Youga
+1109656 1109657  # Lowriders #03, Albany Sunrise Emperor
+1109698 1111288  # Mudder #05, Vapid Venomous Marshall
+1111277 1115603  # Stock Car #03, Maibatsu Blue Drake Penumbra
+1091111 1111083  # Throwback #01, Declasse Bugstars Burrito
+1111075 1111085  # Ultra-Luxe #07, Buckingham Diamond Jubilee
