@@ -156,6 +156,7 @@ private:
     void routeTo(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, const MarkerRef& target,
                  const char* toastKey);
     // Each frame: the route's marker found, or the destination changed by the player.
+    void clearRoute(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel);
     void followRoute(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel);
     // A tour of one category (onlyCat >= 0) or of the filters, from (sx, sy) in the markers' coordinates.
     void startTour(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, double sx, double sy,

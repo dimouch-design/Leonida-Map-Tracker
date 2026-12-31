@@ -578,6 +578,13 @@ struct OverlayAppState {
     // The marker the mod put the game's destination on (key Route, the card's button), to follow it: when it is
     // found, on to the nearest one left of its category (cfg.routeNext). Not valid: no route of the mod's.
     MarkerRef routeMarker{};
+    bool routeWaiting = false;    // asked on the map: put in the game as it closes (SharedBridge::routePending)
+    bool routeReplaces = false;   // meanwhile the game still shows the mod's route before that one
+    double routeAppliedAt = 0.0;  // the last time it was still waiting
+    // The mod has a route: in the game, or on its way there. Its buttons then take it off.
+    bool routeOn(const PlayerTelemetry& tel) const {
+        return routeMarker.valid() && (tel.waypointActive || routeWaiting);
+    }
     double routeWx = 0.0, routeWy = 0.0;
     double routeSetAt = -1.0;  // animTime of the request: the game's destination is read back a little later
     // A tour (Shift + Route key): its stops in order, the one routed to now, and whether the player reached it

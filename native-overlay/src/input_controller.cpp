@@ -365,16 +365,28 @@ void InputController::routeTo(OverlayAppState& st, SharedBridge& bridge, const P
     if (!m) return;
     double wx = 0.0, wy = 0.0;
     st.markerWorldPos(*m, wx, wy);
+    if (!bridge.routePending()) st.routeReplaces = st.routeMarker.valid() && tel.waypointActive;
     bridge.requestRoute(wx, wy);
+    st.routeWaiting = true;
     st.routeMarker = target;
     st.routeWx = wx;
     st.routeWy = wy;
-    st.routeSetAt = st.animTime;
+    st.routeSetAt = st.routeAppliedAt = st.animTime;
     if (!toastKey) return;
     wchar_t buf[256];
     const double dist = tel.valid ? std::hypot(wx - tel.wx, wy - tel.wy) : 0.0;
     std::swprintf(buf, 256, tr(st, toastKey), m->displayTitle().c_str(), dist);
     st.showToast(buf, 3.0);
+}
+
+// Takes off the mod's route, in the game or on its way there, never the player's own destination
+void InputController::clearRoute(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel) {
+    const bool waiting = bridge.routePending();
+    if (st.routeMarker.valid() && (tel.waypointActive || waiting)) {
+        bridge.requestRouteClear(tel.waypointOwn || (waiting && !st.routeReplaces));
+    }
+    st.routeMarker = {};
+    st.routeWaiting = false;
 }
 
 void InputController::startTour(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, double sx,
@@ -443,12 +455,10 @@ void InputController::goToTourStop(OverlayAppState& st, SharedBridge& bridge, co
 }
 
 void InputController::endTour(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, const char* toastKey) {
-    const bool wasOurs = st.routeMarker.valid();
     st.tourStops.clear();
     st.tourIndex = 0;
     st.tourReached = false;
-    st.routeMarker = {};
-    if (wasOurs && tel.waypointActive) bridge.requestRouteClear();
+    clearRoute(st, bridge, tel);
     if (toastKey) st.showToast(tr(st, toastKey), 3.0);
 }
 
@@ -481,13 +491,13 @@ void InputController::performRoute(OverlayAppState& st, SharedBridge& bridge, co
     if (st.nativeMap.active || st.menuOpen) {
         const MarkerRef target = st.activeDetailMarker();
         if (!target.valid()) return;
-        if (target == st.routeMarker && tel.waypointActive) {  // the same marker again: the route is taken off
+        st.routeWaiting = bridge.routePending();
+        if (target == st.routeMarker && st.routeOn(tel)) {  // the same marker again: the route is taken off
             if (st.tourActive()) {
                 endTour(st, bridge, tel, "input.tour_stopped");
                 return;
             }
-            bridge.requestRouteClear();
-            st.routeMarker = {};
+            clearRoute(st, bridge, tel);
             st.showToast(tr(st, "input.route_cleared"), 2.2);
             return;
         }
@@ -529,7 +539,8 @@ void InputController::setSearchCircle(OverlayAppState& st, SharedBridge& bridge,
     st.data.searchCircleM = metres;
     st.saveConfig();
     // The game's destination follows: on the new circle, or on the exact spot
-    if (st.routeMarker.valid() && tel.waypointActive) routeTo(st, bridge, tel, st.routeMarker, nullptr);
+    st.routeWaiting = bridge.routePending();
+    if (st.routeOn(tel)) routeTo(st, bridge, tel, st.routeMarker, nullptr);
 }
 
 void InputController::revealMarker(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel,
@@ -538,7 +549,8 @@ void InputController::revealMarker(OverlayAppState& st, SharedBridge& bridge, co
     const Marker* m = st.data.getMarker(target);
     st.showToast(std::wstring(tr(st, "input.revealed")) + (m ? m->displayTitle() : L""), 2.6);
     // The game's destination on it goes to the exact spot too
-    if (target == st.routeMarker && tel.waypointActive) routeTo(st, bridge, tel, target, nullptr);
+    st.routeWaiting = bridge.routePending();
+    if (target == st.routeMarker && st.routeOn(tel)) routeTo(st, bridge, tel, target, nullptr);
 }
 
 void InputController::onPadCommand(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel,
@@ -553,13 +565,13 @@ void InputController::onPadCommand(OverlayAppState& st, SharedBridge& bridge, co
                 return;
             }
             // A route of the mod's already: this line takes it off (the menu shows it so)
-            if (command == PadCommand::Route && st.routeMarker.valid() && tel.waypointActive) {
+            st.routeWaiting = bridge.routePending();
+            if (command == PadCommand::Route && st.routeOn(tel)) {
                 if (st.tourActive()) {
                     endTour(st, bridge, tel, "input.tour_stopped");
                     return;
                 }
-                bridge.requestRouteClear();
-                st.routeMarker = {};
+                clearRoute(st, bridge, tel);
                 st.showToast(tr(st, "input.route_cleared"), 2.2);
                 return;
             }
@@ -679,9 +691,12 @@ void InputController::onPadCommand(OverlayAppState& st, SharedBridge& bridge, co
 }
 
 void InputController::followRoute(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel) {
+    st.routeWaiting = bridge.routePending();
+    if (st.routeWaiting) st.routeAppliedAt = st.animTime;
     if (!st.routeMarker.valid() || st.animTime - st.routeSetAt < 2.0) return;
-    // Another destination on the map: the player's own, the route is no longer the mod's
-    if (tel.waypointActive && std::hypot(tel.waypointWx - st.routeWx, tel.waypointWy - st.routeWy) > 15.0) {
+    // Another destination on the map: the player's own, the route is no longer the mod's. Not while the route waits
+    // for the map to close: the one read is from before it, and the route came up later with nothing to take it off (#46)
+    if (tel.waypointActive && st.animTime - st.routeAppliedAt >= 2.0 && std::hypot(tel.waypointWx - st.routeWx, tel.waypointWy - st.routeWy) > 15.0) {
         st.routeMarker = {};
         if (st.tourActive()) endTour(st, bridge, tel, "input.tour_stopped");
         return;
@@ -692,15 +707,15 @@ void InputController::followRoute(OverlayAppState& st, SharedBridge& bridge, con
     }
     const Marker* m = st.data.getMarker(st.routeMarker);
     if (!m || !m->collectedCached) return;
+    if (!st.cfg.routeNext) return clearRoute(st, bridge, tel);  // forgotten without this, it stayed on the map (#46)
+    if (!tel.valid) return;  // the player is missing for a moment: looked at again
     const MarkerRef done = st.routeMarker;
-    st.routeMarker = {};
-    if (!st.cfg.routeNext || !tel.valid) return;
     const MarkerRef next = st.data.nearestUncollectedRef(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy,
                                                         done.source, m->catIndex, done);
     if (next.valid()) {
         routeTo(st, bridge, tel, next, "input.route_next");
     } else {
-        if (tel.waypointActive) bridge.requestRouteClear();
+        clearRoute(st, bridge, tel);
         const Category* cat = st.data.getCategory(done);
         wchar_t buf[256];
         std::swprintf(buf, 256, tr(st, "input.route_category_done"), cat ? cat->displayName().c_str() : L"");
@@ -1507,7 +1522,8 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
     st.padMenuAvailable = bridge.padMenuAvailable.load(std::memory_order_acquire);
     st.padMenuOpen = bridge.padMenuOpen.load(std::memory_order_acquire);
     st.padMenuRow = std::clamp(bridge.padMenuRow.load(std::memory_order_acquire), 0, kPadRows - 1);
-    bridge.padHiddenRows.store(st.padHiddenRows(tel.waypointActive), std::memory_order_release);
+    st.routeWaiting = bridge.routePending();
+    bridge.padHiddenRows.store(st.padHiddenRows(st.routeOn(tel)), std::memory_order_release);
     m_padCommands.clear();
     bridge.takePadCommands(m_padCommands);
     for (int c : m_padCommands) {

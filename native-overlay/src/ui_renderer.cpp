@@ -2375,10 +2375,10 @@ void UiRenderer::renderNearbyHud(ID2D1DeviceContext* dc, OverlayAppState& st, Ic
 void UiRenderer::renderPadMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                                const PlayerTelemetry& tel) {
     constexpr float kW = 380.0f, kLineH = 32.0f, kGap = 5.0f, kPad = 14.0f;
-    const bool routing = st.routeMarker.valid() && tel.waypointActive;
+    const bool routing = st.routeOn(tel);
     const Marker* target = routing ? st.data.getMarker(st.routeMarker) : nullptr;
     const Category* cat = st.padCategory();
-    const uint32_t hidden = st.padHiddenRows(tel.waypointActive);
+    const uint32_t hidden = st.padHiddenRows(routing);
     int shown = 0;
     for (int i = 0; i < kPadRows; ++i) shown += (hidden & (1u << i)) ? 0 : 1;
 

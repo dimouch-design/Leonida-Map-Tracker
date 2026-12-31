@@ -1826,6 +1826,78 @@ int main(int argc, char** argv) {
         ri.updateFrame(st, rb, pt, nullptr, 96.0f, 2.5);
         CHECK(!st.routeMarker.valid() && !rb.takeRoute(req));
         ds.markers[routed.index].collectedCached = false;
+        {
+            // #46. Asked on the map, where the script sleeps, while the game has another destination: the route is
+            // still the mod's when the map closes, however long it stayed open
+            auto wait = [&](double seconds) { ri.updateFrame(st, rb, pt, nullptr, 96.0f, seconds); };
+            auto shown = [&](bool own) {  // the script did what was asked, and read it back
+                CHECK(rb.takeRoute(req) && !req.clear);
+                pt.waypointActive = true;
+                pt.waypointOwn = own;
+                pt.waypointWx = req.wx;
+                pt.waypointWy = req.wy;
+                return 0;
+            };
+            const lmap::PlayerTelemetry players = pt;  // the player's own destination, 500 m away
+            ri.performRoute(st, rb, pt);
+            const lmap::MarkerRef target = st.routeMarker;
+            CHECK(target.valid() && rb.routePending() && st.routeOn(pt) && !st.routeReplaces);
+            for (int i = 0; i < 4; ++i) wait(2.5);
+            CHECK(st.routeMarker == target && st.routeWaiting);
+            CHECK(rb.takeRoute(req) && !req.clear);
+            wait(0.016);  // done, not read back yet
+            CHECK(st.routeMarker == target && !st.routeWaiting);
+            pt.waypointOwn = true;
+            pt.waypointWx = req.wx;
+            pt.waypointWy = req.wy;
+            wait(2.5);
+            CHECK(st.routeMarker == target && !rb.routePending());
+            // route_next=0, the marker found: the route goes, the mod's own only
+            st.cfg.routeNext = false;
+            ds.markers[target.index].collectedCached = true;
+            wait(0.016);
+            CHECK(!st.routeMarker.valid() && rb.takeRoute(req) && req.clear && req.ownOnly);
+            ds.markers[target.index].collectedCached = false;
+            // In the player's destination (no GPS route of the mod's own): that one is taken off
+            pt = players;
+            ri.performRoute(st, rb, pt);
+            CHECK(shown(false) == 0);
+            wait(2.5);
+            ds.markers[st.routeMarker.index].collectedCached = true;
+            const lmap::MarkerRef second = st.routeMarker;
+            wait(0.016);
+            CHECK(!st.routeMarker.valid() && rb.takeRoute(req) && req.clear && !req.ownOnly);
+            ds.markers[second.index].collectedCached = false;
+            // The player missing for a moment: the next one is looked for once they are back, nothing forgotten
+            st.cfg.routeNext = true;
+            pt = players;
+            ri.performRoute(st, rb, pt);
+            CHECK(shown(true) == 0);
+            const lmap::MarkerRef third = st.routeMarker;
+            ds.markers[third.index].collectedCached = true;
+            pt.valid = false;
+            wait(2.5);
+            CHECK(st.routeMarker == third && !rb.routePending());
+            pt.valid = true;
+            wait(0.016);
+            CHECK(st.routeMarker.valid() && st.routeMarker != third && rb.takeRoute(req) && !req.clear);
+            ds.markers[third.index].collectedCached = false;
+            // Taken off before the map closes: the player's destination stays
+            st.routeMarker = {};
+            pt = players;
+            ri.performRoute(st, rb, pt);
+            ri.onPadCommand(st, rb, pt, lmap::PadCommand::Route);
+            CHECK(!st.routeMarker.valid() && rb.takeRoute(req) && req.clear && req.ownOnly);
+            // The same over a route the mod had put in the player's destination: that one goes
+            ri.performRoute(st, rb, pt);
+            CHECK(shown(false) == 0);
+            ri.performRoute(st, rb, pt);
+            CHECK(st.routeReplaces);
+            ri.onPadCommand(st, rb, pt, lmap::PadCommand::Route);
+            CHECK(!st.routeMarker.valid() && rb.takeRoute(req) && req.clear && !req.ownOnly);
+            pt = players;
+            std::puts("[PASS] A route asked on the map, or whose marker is found, is never left without its button");
+        }
         st.nativeMap.active = savedMap;
         st.menuOpen = savedMenu;
         // route_key and route_next are kept
@@ -2323,7 +2395,7 @@ int main(int argc, char** argv) {
         CHECK(st.tourIndex == 0);
         pt.wx = cx + 110.0;
         ci.updateFrame(st, cb, pt, nullptr, 96.0f, 2.5);
-        CHECK(st.tourIndex == 1);
+        CHECK(st.tourIndex == 1 && cb.takeRoute(req));  // the game goes to the next stop, then:
         pt.waypointWx = cx + 2000.0;  // the player's own destination ends it
         ci.updateFrame(st, cb, pt, nullptr, 96.0f, 2.5);
         CHECK(!st.tourActive());

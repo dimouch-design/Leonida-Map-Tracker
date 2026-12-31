@@ -37,6 +37,7 @@ struct PlayerTelemetry {
     bool waypointActive = false;
     double waypointWx = 0.0;
     double waypointWy = 0.0;
+    bool waypointOwn = false;  // it is the mod's own GPS route
     uint64_t tickCount = 0;
 };
 
@@ -55,6 +56,7 @@ struct RouteRequest {
     bool clear = false;
     double wx = 0.0;
     double wy = 0.0;
+    bool ownOnly = false;  // clear: the mod's own GPS route and nothing else, the destination left is the player's
 };
 
 struct TeleportRequest {
@@ -372,9 +374,14 @@ struct SharedBridge {
         std::lock_guard<std::mutex> lk(routeMtx);
         routeReq = {true, false, wx, wy};
     }
-    void requestRouteClear() {
+    void requestRouteClear(bool ownOnly = false) {
         std::lock_guard<std::mutex> lk(routeMtx);
-        routeReq = {true, true, 0.0, 0.0};
+        routeReq = {true, true, 0.0, 0.0, ownOnly};
+    }
+    // Asked, not done yet: the game stops the mod's script while its map is open
+    bool routePending() {
+        std::lock_guard<std::mutex> lk(routeMtx);
+        return routeReq.pending;
     }
     bool takeRoute(RouteRequest& out) {
         std::lock_guard<std::mutex> lk(routeMtx);

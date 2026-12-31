@@ -838,13 +838,16 @@ void scriptLoop() {
         if (hasRoute) {
             lmap::RouteRequest route;
             const int routeSlot = g_bridge.routeSlot.load(std::memory_order_relaxed);
-            if (g_bridge.takeRoute(route)) {
+            const bool routeTaken = g_bridge.takeRoute(route);
+            if (routeTaken) {
                 const double routeZ = tel.valid ? tel.wz : 0.0;
                 if (g_gpsRoute.active() && (route.clear || !lmap::gpsRouteSlotValid(routeSlot))) {
                     g_gpsRoute.clear(routeOps);
                     vh::log("Route: the mod's own route cleared");
                     if (!route.clear) setNewWaypointAtCoord(static_cast<float>(route.wx), static_cast<float>(route.wy),
                                                             static_cast<float>(routeZ));
+                } else if (route.clear && route.ownOnly) {
+                    vh::log("Route: the mod's own route was gone already, the player's destination is left alone");
                 } else if (route.clear) {
                     setWaypointOff();
                     vh::log("Route: cleared");
@@ -862,7 +865,7 @@ void scriptLoop() {
                             isWaypointActive() != FALSE ? 1 : 0);
                 }
             }
-            if (ticks % 10 == 0) {
+            if (routeTaken || ticks % 10 == 0) {  // at once after a request: the map may open again right behind it
                 g_gpsRoute.poll(routeOps);
                 if (g_gpsRoute.active()) {  // the mod's own route: the player's destination is not the mod's business
                     waypointActive = true;
@@ -878,6 +881,7 @@ void scriptLoop() {
                 }
             }
             tel.waypointActive = waypointActive;
+            tel.waypointOwn = g_gpsRoute.active();
             tel.waypointWx = waypointWx;
             tel.waypointWy = waypointWy;
         }
