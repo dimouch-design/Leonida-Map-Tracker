@@ -10,6 +10,7 @@
 #include <thread>
 #include "app_state.h"
 #include "input_controller.h"
+#include "menu_mouse.h"
 #include "minimap_cam.h"
 #include "native_map_cam.h"
 #include "redraw_gate.h"
@@ -103,6 +104,7 @@ private:
     IconAtlasManager m_icons;
     UiRenderer m_ui;
     InputController m_input;
+    MenuMouse m_menuMouse;
     RedrawGate m_redraw;
     SingleInstance m_instance;
     SurveyDesk m_surveys;

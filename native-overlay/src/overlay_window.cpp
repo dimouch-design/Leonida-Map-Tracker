@@ -458,7 +458,9 @@ void OverlayWindow::setMenuMode(bool open, bool refocusGame) {
         SetForegroundWindow(m_hwnd);
         SetFocus(m_hwnd);
         m_visible = true;
+        m_menuMouse.start(m_hwnd);
     } else {
+        m_menuMouse.stop();
         SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         if (refocusGame && m_gameHwnd && IsWindow(m_gameHwnd)) {
@@ -1643,6 +1645,16 @@ LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
                 SetForegroundWindow(m_gameHwnd);
             }
             return 0;
+#ifdef _WIN32
+        case kMsgMenuMouse: {  // a click or a turn of the wheel kept from the game: the menu's, as if from Windows
+            POINT pt{};
+            if (!GetCursorPos(&pt)) return 0;
+            // Kept from Windows too, which would have given the menu the focus
+            if (m_state.menuOpen && GetForegroundWindow() != hwnd) SetForegroundWindow(hwnd);
+            if (lParam != WM_MOUSEWHEEL) ScreenToClient(hwnd, &pt);  // the wheel's place is on the screen
+            return SendMessageW(hwnd, static_cast<UINT>(lParam), wParam, MAKELPARAM(pt.x, pt.y));
+        }
+#endif
         case WM_SETCURSOR:
             if (m_state.menuOpen) {
                 SetCursor(LoadCursorW(nullptr, IDC_ARROW));

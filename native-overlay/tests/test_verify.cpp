@@ -20,6 +20,7 @@
 #include <memory>
 #include <atomic>
 #include <thread>
+#include "../src/menu_mouse.h"
 #include "../src/game_sync.h"
 #include "../src/ui_strings.h"
 #include "../src/json_mini.h"
@@ -504,6 +505,25 @@ int main(int argc, char** argv) {
             CHECK(view->projectPausePin(480, 270, sx, sy) && sy == 1234.f / 4);
             view->liveWorld = view->cfg.nativeMapPins = true;
             std::puts("[PASS] Overlay keeps the original position and Game follows native icons at 175% DPI");
+            {
+                // The menu's clicks (#42): press and release go to the same side, menu or game
+                lmap::MenuClicks clicks;
+                CHECK(clicks.take(WM_LBUTTONDOWN, true) && clicks.take(WM_LBUTTONUP, true));
+                CHECK(!clicks.take(WM_LBUTTONDOWN, false) && !clicks.take(WM_LBUTTONUP, true));  // pressed off the menu
+                CHECK(clicks.take(WM_LBUTTONDOWN, true) && clicks.take(WM_LBUTTONUP, false));    // dragged off it
+                CHECK(!clicks.take(WM_LBUTTONUP, true));  // pressed before the menu opened: the game's
+                CHECK(clicks.take(WM_RBUTTONDOWN, true) && !clicks.take(WM_MBUTTONUP, true) && clicks.take(WM_RBUTTONUP, false));
+                CHECK(clicks.take(WM_MOUSEWHEEL, true) && !clicks.take(WM_MOUSEWHEEL, false));
+                CHECK(!clicks.take(WM_MOUSEMOVE, true));  // the pointer is never held
+                // The hook itself comes and goes with the menu, twice in a row as well
+                lmap::MenuMouse mouse;
+                mouse.stop();
+                mouse.start(nullptr);
+                mouse.start(nullptr);
+                mouse.stop();
+                mouse.stop();
+                std::puts("[PASS] The menu keeps its clicks and wheel from the game, and only those");
+            }
             // A survey can move a marker while the pause camera stays still.
             lmap::MarkerEdits edits;
             auto& moved = edits.edit(pin.progressKey);

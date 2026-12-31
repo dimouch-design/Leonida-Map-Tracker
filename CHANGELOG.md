@@ -8,6 +8,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 - **En mode Jeu, le nom des marqueurs suit la langue du menu** dès qu'on la change, même carte en pause ; il restait dans l'ancienne langue jusqu'au redémarrage du jeu. Par BJ-Hawk (pull request 43).
 - **En mode Jeu, les icônes de la carte en pause ne se décalent plus sur les collines** : elles étaient toutes posées à la hauteur du centre de la carte, et montaient ou descendaient ensemble quand on la déplaçait. Chacune est maintenant à la hauteur de son terrain, comme en mode Calque.
 - **Un véhicule remarquable qui a deux emplacements se coche aux deux.** Le jeu ne compte le véhicule qu'une fois : scanné au second endroit, il restait « à collecter ». Sept véhicules sont concernés ; ceux déjà cochés à un endroit le sont à l'autre au premier lancement.
+- **Un clic dans le menu du mod ne touche plus le jeu derrière** : il pouvait aussi poser une destination sur la carte. La molette non plus. Merci à hbrar0066 (issue 42).
 
 ## 1.51 — 30 décembre 2026
 
