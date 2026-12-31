@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <optional>
 #include <unordered_map>
 
 namespace lmap {
@@ -546,7 +547,7 @@ void OverlayWindow::threadMain() {
 
     m_state.data.loadAll(m_state.baseDir);
     m_state.data.applyCalibration(m_state.cfg.cal);
-    m_state.data.applyMarkerLanguage(m_state.baseDir / "data", m_state.cfg.uiLanguage);
+    m_state.loadMarkerLanguage();
     foldGamersky(m_state.data, m_state.cfg, m_state.iniPath, ProgressStore::now());
     if (const int mirrored = m_state.data.syncGamerskyTwins(); mirrored > 0) {
         vh::log("Gamersky: %d linked marker(s) mirrored between Gamersky and MapGenie", mirrored);
@@ -615,6 +616,8 @@ void OverlayWindow::threadMain() {
     int lastDistrict = -2;
     MapSource mapSource{};
     bool filtersDirty = false;
+    auto labelLanguage = m_state.cfg.uiLanguage;
+    std::optional<std::unordered_map<uint64_t, std::string>> pendingLabels;
     auto& pinSelection = m_state.pauseSelection;
     bool hadOverflow = false;
     int lastCount = -1, lastRange = -1;
@@ -1102,6 +1105,14 @@ void OverlayWindow::threadMain() {
             return appliedPool == PinPool::World ? m_bridge->liveSlots.load() : 0;
         };
         const auto& cfg = m_state.cfg;
+        if (labelLanguage != cfg.uiLanguage) {
+            labelLanguage = cfg.uiLanguage;
+            // Resolve translations outside the live lock. Keep them through a failed try_lock.
+            if (canEdit && cfg.blipNames) pendingLabels = m_state.homeLabels();
+            // Replace any queued ADD names for the first script tick after pause.
+            minimapNextSec = nextRadarSec = 0;
+            if (gameMap) minimapPublished = false;
+        }
         // Only research probes 3 and 4 deliberately compare both layers.
         const bool gameBlips = renderer == MinimapRenderer::Game || (cfg.cursorProbe >= 3 && cfg.minimapBlips > 0);
         const bool customAlpha = fullMap && (m_state.nativeMap.inInterior || cfg.overlayOpacity != initialOpacity);
@@ -1121,8 +1132,9 @@ void OverlayWindow::threadMain() {
             filterKey.clear();
             for (const auto* ds : {&m_state.data.gamersky, &m_state.data.mapgenie})
                 for (const auto& c : ds->categories) filterKey.push_back(c.enabled);
-            filtersDirty |= !lastView.visible || mapSource != cfg.source || lastDistrict != m_state.data.districtFilter ||
-                            previousFilters != filterKey || progressChanged || view.showCollected != lastView.showCollected;
+            filtersDirty |= pendingLabels || !lastView.visible || mapSource != cfg.source ||
+                            lastDistrict != m_state.data.districtFilter || previousFilters != filterKey ||
+                            progressChanged || view.showCollected != lastView.showCollected;
         } else {
             filtersDirty = false;
             m_state.drawMissingPins = false;
@@ -1158,7 +1170,7 @@ void OverlayWindow::threadMain() {
         auto previous = lastView;
         if (pausedMap && fullMap && !view.useOverlayAlpha) previous.fade = view.fade;
         const bool changedView = hadLiveWorld != gameMap || progressChanged || nearbyDirty || filtersDirty ||
-                                 (gameMap && view != previous);
+                                 pendingLabels || (gameMap && view != previous);
         const bool fadeChanged = !changedView && lastView.fade != previous.fade;
         const bool reselect = canEdit && fullMap &&
             (filtersDirty || pinSelection.needsUpdate(m_state.nativeMap, view, liveCapacity(), allowance));
@@ -1209,6 +1221,10 @@ void OverlayWindow::threadMain() {
                     filtersDirty = false;
                 }
                 auto& tracker = *m_bridge->liveTracker;
+                if (pendingLabels) {
+                    tracker.refreshHomeLabels(*pendingLabels);
+                    pendingLabels.reset();
+                }
                 if (fadeChanged && !m_bridge->livePending.load()) {
                     tracker.requestFade(lastView, view);
                     m_bridge->liveView.fade = view.fade;

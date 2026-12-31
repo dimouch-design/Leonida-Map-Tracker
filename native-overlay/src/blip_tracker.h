@@ -15,7 +15,7 @@
 
 namespace lmap {
 
-// Only present() may run on the overlay thread, serialized with the script's
+// Live presentation and label staging run under liveMapMtx, serialized with the script's
 // blip section. VISE can dispatch successive ticks under different game scripts.
 // As in VISE's game_ui.luau, GET_BLIP_COORDS works across scripts but both
 // DOES_BLIP_EXIST and REMOVE_BLIP are scoped to the script that created the blip.
@@ -38,9 +38,16 @@ class BlipTracker {
         uint64_t displayed = 0; // the selector follows the marker currently shown
         size_t loan = SIZE_MAX; // index in filterPins, verified against displayed before reuse
         uint32_t labelKey = 0;
-        std::string label;
+        std::string label;           // home title, also kept current while this slot is on loan
+        std::string publishedLabel;  // last successful write to the VISE key
         bool spare = false;
         bool dot = false;  // SharedBridge::GamePin
+
+        void initLabel(uint32_t key, const std::string& name) {
+            labelKey = key;
+            label = name;
+            if (key) publishedLabel = name;
+        }
     };
     // Keep references stable across additions and removals. The two indexes
     // avoid a scan per ADD, even when replacing a full map's worth of pins.
@@ -249,8 +256,7 @@ public:
         const auto it = std::prev(entries.end());
         it->style = ownStyle;
         it->displayed = marker;
-        it->labelKey = labelKey;
-        it->label = label;
+        it->initLabel(labelKey, label);
         it->spare = spare;
         it->dot = dot;
         if (pin && !area) it->live = live;
@@ -258,6 +264,17 @@ public:
         if (pin) handles.emplace(pin, it);
         if (area) handles.emplace(area, it);
         if (!pin) retire(it);
+    }
+
+    // The script sleeps in pause. Stage the new home names even for filtered
+    // markers. Only presentPin may publish after validating the live slot.
+    void refreshHomeLabels(const std::unordered_map<uint64_t, std::string>& names) {
+        invalidatePan();
+        for (auto& e : entries) {
+            if (!e.labelKey || e.leaving || e.spare) continue;
+            const auto it = names.find(e.marker);
+            if (it != names.end()) e.label = it->second;
+        }
     }
 
     // A pin can be moved or hidden at ADD, before the first present().
@@ -382,14 +399,6 @@ private:
         return true;
     }
 
-    static bool samePanLabel(const Entry& e, const PanMove& move, const PausePinSelection& selection,
-                             const std::vector<PausePin>& choices) {
-        if (size_t(move.source) >= selection.leaving.size()) return false;
-        const auto& choice = choices[move.choice];
-        const auto& oldLabel = e.displayed == e.marker ? e.label : choices[selection.leaving[move.source]].name;
-        return oldLabel == (choice.marker == e.marker ? e.label : choice.name);
-    }
-
     bool applyPan(const LiveMapPool& pool, const MapPinView& view, const PausePinSelection& selection,
                   const std::vector<PausePin>& choices, const std::unordered_set<uint64_t>& nearest,
                   const std::unordered_set<uint64_t>& filtered) {
@@ -405,9 +414,8 @@ private:
             const auto& choice = choices[move.choice];
             const bool home = choice.marker == e.marker;
             const auto previousId = e.displayed;
-            const bool sameLabel = samePanLabel(e, move, selection, choices);
             if (!presentPin(e, pool, view, choice.collected, nearest, &filtered,
-                            home ? nullptr : &choice, home ? nullptr : move.art, sameLabel) || !e.live.current) return false;
+                            home ? nullptr : &choice, home ? nullptr : move.art) || !e.live.current) return false;
             if (fixedOrder) edits.push_back({slot.ordinal, previousId, {e.displayed, e.displayX, e.displayY}});
             e.loan = home ? SIZE_MAX : move.choice;
             pan.assigned[move.choice] = slot;
@@ -607,21 +615,46 @@ public:
         for (auto it = entries.begin(); it != entries.end(); ++it) retire(it);
     }
 
+private:
+    using Rename = void (*)(int, const std::string&);
+
+    // Keyless pins use a copied native string. Only the script may replace
+    // it, after checking ownership or completing a guarded coordinate move.
+    bool refreshLabel(Entry& e, const std::string& name, Rename rename, bool moved = false) {
+        if (name.empty() || e.label == name) return false;
+        if (!e.labelKey) {
+            if (!rename || (!moved && !locate(e.pin, e))) return false;
+            rename(e.pin.id, name);
+        }
+        e.label = name;
+        return e.labelKey != 0;
+    }
+
+public:
     // Once per publication, including the empty list sent when switched off.
+    // True requests a validated live pass to publish changed VISE labels.
     // When `moveCoords` is provided (MAP::SET_BLIP_COORDS), a non-live minimap pin whose appearance
     // changed only because its coordinates moved is updated in place on the same tick.
     template <class MoveFn>
-    void refresh(const std::vector<SharedBridge::MinimapTarget>& targets, size_t maxChecks, MoveFn&& moveCoords) {
+    bool refresh(const std::vector<SharedBridge::MinimapTarget>& targets, size_t maxChecks, MoveFn&& moveCoords,
+                 Rename rename = nullptr) {
         invalidatePan();
-        if (targets.empty()) return retireAll();
+        if (targets.empty()) {
+            retireAll();
+            return false;
+        }
+        bool labelsChanged = false;
         std::unordered_multimap<uint64_t, const SharedBridge::MinimapTarget*> wanted;
         wanted.reserve(targets.size());
         for (const auto& t : targets) wanted.emplace(t.markerId, &t);
         for (auto it = entries.begin(); it != entries.end(); ++it) {
             if (it->leaving) continue;
             const auto [first, last] = wanted.equal_range(it->marker);
-            const bool exact = std::any_of(first, last, [&](const auto& kv) { return kv.second->id == it->appearance; });
-            if (exact) continue;
+            const auto exact = std::find_if(first, last, [&](const auto& kv) { return kv.second->id == it->appearance; });
+            if (exact != last) {
+                labelsChanged |= refreshLabel(*it, exact->second->name, rename);
+                continue;
+            }
             if (!it->live.style && !it->area.id && it->pin.id && first != last) {
                 const auto& cand = *first->second;
                 if (cand.radius <= 0.0f && !cand.live && locate(it->pin, *it) &&
@@ -629,12 +662,14 @@ public:
                     it->displayX = static_cast<float>(cand.wx);
                     it->displayY = static_cast<float>(cand.wy);
                     it->appearance = cand.id;
+                    labelsChanged |= refreshLabel(*it, cand.name, rename, true);
                     continue;
                 }
             }
             retire(it);
         }
         validateSome(maxChecks);
+        return labelsChanged;
     }
 
     void refresh(const std::vector<SharedBridge::MinimapTarget>& targets, size_t maxChecks = SIZE_MAX) {
@@ -728,23 +763,22 @@ private:
 
     bool presentPin(Entry& e, const LiveMapPool& pool, const MapPinView& view, bool done,
                     const std::unordered_set<uint64_t>& nearest,
-                    const std::unordered_set<uint64_t>* filtered, const PausePin* shown, const PinArt* replacement,
-                    bool sameLabel = false) {
+                    const std::unordered_set<uint64_t>* filtered, const PausePin* shown, const PinArt* replacement) {
         auto selected = view;
         if (hidePin(e, view, filtered, shown)) selected.visible = false;
         const bool nearby = !e.leaving && !e.spare && !view.visible && nearest.contains(e.marker);
         const auto id = shown ? shown->marker : e.marker;
         if (!e.live.update(pool, e.pin.id, e.displayX, e.displayY, selected, done, nearby, shown, replacement))
             return false;
-        bool labelOk = true;
-        if (!sameLabel && e.displayed != id && e.labelKey) {
-            labelOk = icons && icons->setLabel(e.labelKey, shown ? shown->name : e.label);
-        }
-        if (!labelOk) {
-            // Never leave the previous marker's title on a new position.
-            selected.visible = false;
-            e.live.update(pool, e.pin.id, e.displayX, e.displayY, selected, false, false);
-            return false;
+        const auto& name = shown ? shown->name : e.label;
+        if (e.labelKey && e.publishedLabel != name) {
+            if (!icons || !icons->setLabel(e.labelKey, name)) {
+                // Hide until the next validated retry. Keep the last published text.
+                selected.visible = false;
+                e.live.update(pool, e.pin.id, e.displayX, e.displayY, selected, false, false);
+                return false;
+            }
+            e.publishedLabel = name;
         }
         e.displayed = id;
         return true;

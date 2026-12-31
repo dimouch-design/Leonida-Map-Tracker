@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <unordered_map>
 #include <unordered_set>
 #include <string>
 #include <vector>
@@ -700,13 +701,46 @@ struct OverlayAppState {
         wy += cfg.offsetWy;
     }
 
-    // The name of a marker for the game, which writes it with its own fonts: they have no Arabic, every letter
-    // was a square (seen in game). The English title then.
-    std::string gameName(const MapDataStore::NearbyMarker& n) const {
-        if (rightToLeft(texts.locale())) {
-            if (const Marker* m = data.getMarker(data.refOf(n.progressKey))) return blipTextFor(m->title);
+    // The game font lacks Arabic. MapGenie's base names are English, but
+    // Gamersky needs the same English links and overrides as the regular UI.
+    std::unordered_map<std::string, std::string> englishGamerskyNames;
+
+    void loadMarkerLanguage() {
+        englishGamerskyNames.clear();
+        if (rightToLeft(texts.locale()) && cfg.blipNames) {
+            data.applyMarkerLanguage(baseDir / "data", "en");
+            for (const auto& m : data.gamersky.markers)
+                englishGamerskyNames.emplace(m.progressKey, blipTextFor(MapDataStore::wideToUtf8(m.displayTitle())));
         }
-        return blipTextFor(n.title);
+        data.applyMarkerLanguage(baseDir / "data", cfg.uiLanguage);
+    }
+
+    std::string gameName(const std::string& key, const std::string& title) const {
+        if (rightToLeft(texts.locale())) {
+            const auto en = englishGamerskyNames.find(key);
+            if (en != englishGamerskyNames.end()) return en->second;
+            if (const Marker* m = data.getMarker(data.refOf(key))) return blipTextFor(m->title);
+        }
+        return blipTextFor(title);
+    }
+
+    std::string gameName(const MapDataStore::NearbyMarker& n) const {
+        return gameName(n.progressKey, n.title);
+    }
+
+    // Called only on a language switch. A marker lending its handle may
+    // belong to a hidden category or even to the other data source.
+    std::unordered_map<uint64_t, std::string> homeLabels() const {
+        std::unordered_map<uint64_t, std::string> names;
+        names.reserve(data.gamersky.markers.size() + data.mapgenie.markers.size());
+        for (const auto* ds : {&data.gamersky, &data.mapgenie}) {
+            for (const auto& m : ds->markers) {
+                auto name = gameName(m.progressKey, MapDataStore::wideToUtf8(m.displayTitle()));
+                if (name.empty()) name = "Leonida";
+                names.emplace(std::hash<std::string>{}(m.progressKey), std::move(name));
+            }
+        }
+        return names;
     }
 
     // The map shows the sea's surface and the ground, not what is below: a pin projected at the bottom
@@ -943,7 +977,7 @@ struct OverlayAppState {
     void setLanguage(const std::string& code) {
         cfg.uiLanguage = code;
         texts.load(langDir(), code);
-        data.applyMarkerLanguage(baseDir / "data", code);
+        loadMarkerLanguage();
         searchDirty = true;
         saveConfig();
     }

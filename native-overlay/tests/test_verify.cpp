@@ -4851,8 +4851,13 @@ int main(int argc, char** argv) {
             const auto savedPin = st.pinnedMarker;
             const auto savedSource = st.cfg.source;
             st.cfg.source = lmap::MapSource::MapGenie;
+            st.setLanguage("en");
+            const auto englishLabels = st.homeLabels();
+            CHECK(englishLabels.size() == st.data.mapgenie.markers.size() + st.data.gamersky.markers.size());
             st.setLanguage("ar");
             CHECK(lmap::rightToLeft(st.texts.locale()));
+            CHECK(st.homeLabels() == englishLabels);
+            std::puts("[PASS] Arabic native pin titles use English for both MapGenie and Gamersky");
             CHECK(lmap::leftToRightRun(L"3.06 km") == L"\x202A" L"3.06 km\x202C" && lmap::leftToRightRun(L"").empty());
             // The game's own fonts have no Arabic: it is given the English name
             lmap::MapDataStore::NearbyMarker near39;

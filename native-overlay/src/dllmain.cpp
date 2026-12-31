@@ -281,6 +281,11 @@ void watchLanding(ActiveTeleport& tp) {
     vh::log("Teleport: ground %.1f found above the player (%.1f), lifted onto it", floor.groundZ, at.z);
 }
 
+void setNativeBlipText(int handle, const std::string& name) {
+    lmap::BlipText text(name);
+    vh::invoke<void>(lmap::ID_BLIP_SET_TEXT, static_cast<uint64_t>(static_cast<uint32_t>(handle)), text.object());
+}
+
 uint32_t joaat(const std::string& text) {
     uint32_t h = 0;
     for (unsigned char c : text) {
@@ -1556,7 +1561,7 @@ void scriptLoop() {
                 blipTargets.resize(pool.fit(blipTargets, g_blips.handleCount(), hasBlipRadius));
             }
             const float moveFallbackZ = static_cast<float>(tel.wz);
-            g_blips.refresh(blipTargets, liveTargets ? 0 : SIZE_MAX,
+            const bool labelsChanged = g_blips.refresh(blipTargets, liveTargets ? 0 : SIZE_MAX,
                             [&](int pinHandle, const lmap::SharedBridge::MinimapTarget& t, uint32_t curOwnStyle) {
                 if (!hasSetBlipCoords || (t.icon != nullptr) != (curOwnStyle != 0u)) return false;
                 if (t.icon && curOwnStyle != 0u) {
@@ -1568,7 +1573,11 @@ void scriptLoop() {
                                            t.hasWz ? t.wz : moveFallbackZ, 0.0f};
                 vh::invoke<void>(ID_SET_BLIP_COORDS, static_cast<uint64_t>(static_cast<uint32_t>(pinHandle)), movedPos);
                 return true;
-            });
+            }, hasBlipText ? setNativeBlipText : nullptr);
+            if (labelsChanged) {
+                g_bridge.liveRetryMs = 0;
+                g_bridge.livePending.store(true);
+            }
         }
         bool pinsChanged = canPublish && liveTargets && g_blips.validateSome(Pool::batch);
         if (canUpdate && g_blips.retryRemovals(Pool::batch)) {
@@ -1703,8 +1712,7 @@ void scriptLoop() {
                                      static_cast<uint64_t>(liveLabel ? liveLabel : target.label));
                 }
                 if (exists && !liveLabel && hasBlipText && !target.name.empty()) {
-                    lmap::BlipText text(target.name);
-                    vh::invoke<void>(lmap::ID_BLIP_SET_TEXT, static_cast<uint64_t>(static_cast<uint32_t>(handle)), text.object());
+                    setNativeBlipText(handle, target.name);
                     if (!blipTextLogged) {
                         blipTextLogged = true;
                         vh::log("Minimap blips: the game's card shows the markers' names (\"%s\")", target.name.c_str());

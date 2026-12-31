@@ -71,6 +71,7 @@ struct ArtApi {
     std::map<std::string, uint32_t> names;
     std::map<uint32_t, std::string> labels;
     size_t labelChanges = 0;
+    uint32_t rejectLabelOnce = 0;
     uint32_t revision = 0;
     uint32_t parent = ~0u;  // of the last style
     int sprites = 0, styles = 0;
@@ -80,6 +81,11 @@ struct ArtApi {
         api.size = size;
         api.ctx = instance;
         api.text_set = [](void* ctx, uint32_t key, const char* text) {
+            auto& rejected = static_cast<ArtApi*>(ctx)->rejectLabelOnce;
+            if (key && key == rejected) {
+                rejected = 0;
+                return VISE_ERR_UNAVAILABLE;
+            }
             ++static_cast<ArtApi*>(ctx)->labelChanges;
             static_cast<ArtApi*>(ctx)->labels[key] = text;
             return VISE_OK;
@@ -595,6 +601,32 @@ void checkFilterSwap() {
     };
     select(home, first);
     select(other, second);
+    {
+        // While paused the script cannot refresh targets. Slot 1 is on loan
+        // and its original marker is absent from the current filter.
+        const auto initial = api.labelChanges;
+        const auto oldName = choices[0].name;
+        tracker.refreshHomeLabels({{0, "Brücke"}});
+        choices[0].name = "Pont";
+        api.rejectLabelOnce = 1;
+        size_t skipped = 0;
+        CHECK(tracker.present(pool, view, skipped, done, {}, nullptr, &other, &choices) == count - 1);
+        CHECK(skipped == 1 && api.labels.at(1) == oldName && tracker.gamePins().size() == second - 1);
+        select(other, second);
+        select(other, second);
+        CHECK(api.labelChanges == initial + 1 && api.labels.at(1) == "Pont");
+        CHECK(tracker.present(pool, view, skipped, done, {}, nullptr, &home, &choices) == count && !skipped);
+        CHECK(api.labels.at(1) == "Brücke");
+        tracker.refreshHomeLabels({{0, "Мост"}});
+        const auto beforeSwitch = api.labelChanges;
+        CHECK(tracker.present(pool, view, skipped, done, {}, nullptr, &home, &choices) == count && !skipped);
+        CHECK(api.labels.at(1) == "Мост" && api.labelChanges == beforeSwitch + 1);
+        tracker.refreshHomeLabels({{0, "Original"}});
+        choices[0].name = oldName;
+        select(home, first);
+        select(other, second);
+        std::puts("[PASS] Paused language switch updates home and borrowed labels, retries failed writes and keeps handles");
+    }
     for (const auto& loc : locations) CHECK(loc.z == *view.mapZ);
     view.fade = 3;
     view.showCollected = false;
@@ -1651,6 +1683,23 @@ int main() {
     map.refresh({snapped}, 0);
     map.retryRemovals();
     CHECK(map.liveCount() == 1 && std::abs(world[60].pos.x - (-6450.25f)) < 1e-3f);
+    {
+        static int renamed = 0;
+        const auto rename = [](int id, const std::string& name) {
+            CHECK(id == 60 && name == "Puente");
+            ++renamed;
+        };
+        const auto noMove = [](int, const Target&, uint32_t) { return false; };
+        snapped.name = "Puente";
+        failCoords = true;
+        map.refresh({snapped}, 0, noMove, rename);
+        CHECK(!renamed);
+        failCoords = false;
+        map.refresh({snapped}, 0, noMove, rename);
+        map.refresh({snapped}, 0, noMove, rename);
+        CHECK(renamed == 1 && map.liveCount() == 1 && removes == removesBeforeMove);
+        std::puts("[PASS] Keyless label refresh checks ownership and writes once on the script thread");
+    }
     script = 2;
     map.retireAll();
     map.retryRemovals();
