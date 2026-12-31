@@ -67,8 +67,11 @@ struct LiveMapPool {
             const auto* dos = static_cast<const IMAGE_DOS_HEADER*>(image);
             if (dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew < 0x40 || dos->e_lfanew > 0x1000) return false;
             const auto* pe = reinterpret_cast<const IMAGE_NT_HEADERS64*>(static_cast<const uint8_t*>(image) + dos->e_lfanew);
+            // Vodka Native adds 24 KiB to the 1.0.2.1 image. Both renderers use the same fixed locations.
+            constexpr DWORD legacySize = 0x0B06D000, nativeSize = 0x0B073000;
+            const auto size = pe->OptionalHeader.SizeOfImage;
             return pe->Signature == IMAGE_NT_SIGNATURE && pe->FileHeader.Machine == IMAGE_FILE_MACHINE_AMD64 &&
-                   pe->FileHeader.TimeDateStamp == 0x6AF783D4 && pe->OptionalHeader.SizeOfImage == 184995840 &&
+                   pe->FileHeader.TimeDateStamp == 0x6AF783D4 && (size == legacySize || size == nativeSize) &&
                    fixedLayout(reinterpret_cast<uintptr_t>(image));
         } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }

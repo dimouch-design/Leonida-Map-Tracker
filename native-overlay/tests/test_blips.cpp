@@ -346,6 +346,48 @@ void checkPinPixels() {
     std::puts("[PASS] Normal and checked art preserve RGB and transparency through all four fade levels");
 }
 
+#ifdef _WIN32
+void checkMapImageLayouts() {
+    using Pool = lmap::LiveMapPool;
+    constexpr DWORD legacy = 0x0B06D000, nativeSize = 0x0B073000;
+    // Reserve the image, committing only the header and fixed-location table pages.
+    auto* image = static_cast<uint8_t*>(VirtualAlloc(nullptr, nativeSize, MEM_RESERVE, PAGE_NOACCESS));
+    CHECK(image && VirtualAlloc(image, 0x1000, MEM_COMMIT, PAGE_READWRITE));
+    CHECK(VirtualAlloc(image + Pool::fixedTableRva, 0x68, MEM_COMMIT, PAGE_READWRITE));
+    auto* dos = reinterpret_cast<IMAGE_DOS_HEADER*>(image);
+    dos->e_magic = IMAGE_DOS_SIGNATURE;
+    dos->e_lfanew = 0x80;
+    auto* nt = reinterpret_cast<IMAGE_NT_HEADERS64*>(image + dos->e_lfanew);
+    nt->Signature = IMAGE_NT_SIGNATURE;
+    nt->FileHeader.Machine = IMAGE_FILE_MACHINE_AMD64;
+    nt->FileHeader.TimeDateStamp = 0x6AF783D4;
+    auto* table = image + Pool::fixedTableRva;
+    auto& get = *reinterpret_cast<uintptr_t*>(table + 0x28);
+    auto& set = *reinterpret_cast<uintptr_t*>(table + 0x60);
+    get = reinterpret_cast<uintptr_t>(image) + 0x427C50;
+    set = reinterpret_cast<uintptr_t>(image) + 0x584A5A0;
+    const auto supported = [&] { return Pool::supported(image, lmap::kKnownGameBuild); };
+    for (DWORD size : {legacy, nativeSize}) {
+        nt->OptionalHeader.SizeOfImage = size;
+        CHECK(supported());
+        CHECK(!Pool::supported(image, 0));
+        ++nt->FileHeader.TimeDateStamp;
+        CHECK(!supported());
+        --nt->FileHeader.TimeDateStamp;
+        ++get;
+        CHECK(!supported());
+        --get;
+        ++set;
+        CHECK(!supported());
+        --set;
+    }
+    nt->OptionalHeader.SizeOfImage = nativeSize + 0x1000;
+    CHECK(!supported());
+    CHECK(VirtualFree(image, 0, MEM_RELEASE));
+    std::puts("[PASS] Legacy and Vodka Native map images require the verified build and both location methods");
+}
+#endif
+
 // A coordinate blip has a separate world position. The game refreshes the
 // displayed XY from this object even when no script tick or view edit runs.
 struct alignas(16) TestLocation {
@@ -1042,6 +1084,9 @@ void checkCollectedPin(const lmap::LiveMapPool& pool, uint32_t style) {
 }
 
 int main() {
+#ifdef _WIN32
+    checkMapImageLayouts();
+#endif
     checkPinPixels();
     checkNativeArtQueue();
     checkRendererArtwork();
