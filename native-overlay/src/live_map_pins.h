@@ -303,9 +303,9 @@ struct LiveMapPin {
     }
 
     // A single handle can belong to both layers. The radar always shows
-    // the uncollected selection, even when the pause overlay is disabled.
-    static bool visibleOnEitherMap(const MapPinView& view, bool done, bool nearest) {
-        return done ? (view.visible && view.showCollected) : (view.visible || nearest);
+    // the uncollected selection (or a waypoint-targeted pin), even when the pause overlay is disabled.
+    static bool visibleOnEitherMap(const MapPinView& view, bool done, bool nearest, bool targeted = false) {
+        return targeted || (done ? (view.visible && view.showCollected) : (view.visible || nearest));
     }
 
     bool hasValidArt() const {
@@ -314,11 +314,11 @@ struct LiveMapPin {
     }
 
     bool prepareDisplay(MapPinView view, bool done, bool nearest, Display& next,
-                        const PinArt* replacement = nullptr) const {
+                        const PinArt* replacement = nullptr, bool targeted = false) const {
         const auto size = std::bit_cast<Pair>(original);
         const bool full = view.visible;
         if (!full) view.fade = 0;
-        view.visible = visibleOnEitherMap(view, done, nearest);
+        view.visible = visibleOnEitherMap(view, done, nearest, targeted);
         next.picture = originalSprite;
         next.key = originalKey;
         bool checked = false;
@@ -444,14 +444,15 @@ struct LiveMapPin {
 
     bool update(const LiveMapPool& pool, int handle, float& x, float& y, MapPinView view,
                 bool done = false, bool nearest = false,
-                const PausePin* shown = nullptr, const PinArt* replacement = nullptr) {
+                const PausePin* shown = nullptr, const PinArt* replacement = nullptr,
+                bool targeted = false) {
         if (!validView(view)) return false;
         if (shown && !validReplacement(*shown, replacement, view)) return false;
         // ADD can return before the entry is published. Only retry the exact
         // original registration, never rebind a previously accepted pin.
         if (!slot && !bind(pool, handle, style, x, y, baseX, baseY, requested, registeredZ)) return false;
         Display next;
-        if (!prepareDisplay(view, done, nearest, next, replacement)) return false;
+        if (!prepareDisplay(view, done, nearest, next, replacement, targeted)) return false;
         const Pair xy = next.park ? hiddenPosition(handle)
                                   : Pair{static_cast<float>((shown ? shown->x : baseX) + view.dx),
                                          static_cast<float>((shown ? shown->y : baseY) + view.dy)};

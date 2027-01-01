@@ -240,7 +240,10 @@ bool onMouse(uint8_t buttons, int32_t, int32_t, int32_t wheel) {
     POINT pt{};
     pointer(pt);
     const MenuInputState st = readMenuInput();
-    if (st.passthroughMap) return handlePassthroughMouse(overlay, st, pt, buttons, before, wheel);
+    if (st.passthroughMap && !st.textInputActive) {
+        return handlePassthroughMouse(overlay, st, pt, buttons, before, wheel);
+    }
+    g_ownedButtons.store(buttons);
     if ((buttons ^ before) & 1) post(overlay, (buttons & 1) ? WM_LBUTTONDOWN : WM_LBUTTONUP, buttons & 1, pointLParam(pt));
     if (wheel != 0) postWheel(overlay, wheel, pt);
     return true;
@@ -251,12 +254,8 @@ void onTick() {
     // PengVIn's blocks last one frame: renewed while the menu holds the focus
     if (h && h->input.block_title && g_foreground.load()) {
         const MenuInputState st = readMenuInput();
-        if (!st.passthroughMap) {
+        if (!st.passthroughMap || st.textInputActive) {
             h->input.block_title(h->input.ctx, PENGVIN_BLOCK_KEYBOARD | PENGVIN_BLOCK_MOUSE | PENGVIN_BLOCK_PAD_NAV);
-        } else if (st.textInputActive) {
-            // While typing, rebinding, or editing notes on the pause map, block keyboard and pad
-            // navigation so input does not trigger map shortcuts.
-            h->input.block_title(h->input.ctx, PENGVIN_BLOCK_KEYBOARD | PENGVIN_BLOCK_PAD_NAV);
         }
     }
 }

@@ -492,11 +492,22 @@ void addPauseMenuModKeys(lmap_pv::MenuInputState& st, const Config& cfg) {
 }
 }  // namespace
 
+void OverlayWindow::drainPengvinNotifications() {
+    std::string pvNotify;
+    while (lmap_pv::takeOverlayNotification(pvNotify)) {
+        const std::wstring text = MapDataStore::utf8ToWide(pvNotify);
+        // Deduplicate against the overlay toast just shown by the mod, while rendering script notices with full Unicode fonts.
+        if (!text.empty() && !(m_state.toastTimer > 0.0 && m_state.toastText == text)) {
+            m_state.showToast(text, 3.0);
+        }
+    }
+}
+
 void OverlayWindow::syncPengvinMenuInput() {
     lmap_pv::MenuInputState st{};
     const bool onPauseMap = m_state.nativeMap.active && !m_state.setupOpen;
-    st.passthroughMap = m_state.menuOpen && onPauseMap;
     st.textInputActive = m_state.setupOpen || m_state.keyCapture >= 0 || m_state.typingText();
+    st.passthroughMap = m_state.menuOpen && onPauseMap && !st.textInputActive;
     st.draggingPanel = m_input.draggingPanel();
     addPauseMenuModKeys(st, m_state.cfg);
     const float s = uiDpi() / 96.0f;
@@ -1349,9 +1360,7 @@ void OverlayWindow::threadMain() {
                         lastCollection = m_state.data.collectionRevision;
                         m_state.searchDirty = true;
                     }
-                    m_bridge->liveView = view;
-                    m_bridge->liveRetryMs = 0;
-                    m_bridge->livePending.store(true);
+                    m_bridge->setLiveView(view);
                 }
                 bool partial = false;
                 const bool applied = pausedMap && tracker.flushView(
@@ -1625,14 +1634,7 @@ void OverlayWindow::threadMain() {
             m_input.updateFrame(m_state, *m_bridge, tel, m_gameHwnd, uiDpi(), dt);
         }
 #ifndef _WIN32
-        std::string pvNotify;
-        while (lmap_pv::takeOverlayNotification(pvNotify)) {
-            const std::wstring text = MapDataStore::utf8ToWide(pvNotify);
-            // Deduplicate against the overlay toast just shown by the mod, while rendering script notices with full Unicode fonts.
-            if (!text.empty() && !(m_state.toastTimer > 0.0 && m_state.toastText == text)) {
-                m_state.showToast(text, 3.0);
-            }
-        }
+        drainPengvinNotifications();
         syncPengvinMenuInput();
 #endif
 

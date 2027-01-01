@@ -2,6 +2,7 @@
 // Cross-platform guarded memory access helper:
 // uses native SEH (__try / __except) on Windows and forwards to PengVIn's
 // memory_ext.run_guarded via lmap_seh::runGuarded on Linux.
+#include <memory>
 #include <type_traits>
 
 #ifdef _WIN32
@@ -24,9 +25,9 @@ inline auto runGuardedSeh(F&& fn) -> decltype(fn()) {
     }
 #else
     struct Env {
-        F* fn;
+        std::remove_reference_t<F>* fn;
         R out;
-    } env{&fn, R{}};
+    } env{std::addressof(fn), R{}};
     const bool ok = lmap_seh::runGuarded(
         [](void* p) {
             auto* e = static_cast<Env*>(p);

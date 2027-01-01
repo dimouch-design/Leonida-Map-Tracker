@@ -358,6 +358,32 @@ void leaveGame() {
     else vh::log("Minimap blips: owner unavailable at unload, retaining styles for remaining blips");
 }
 
+// Poll waypoint immediately after a route change, every 10 ticks, or while a live map update is pending.
+bool shouldPollWaypoint(bool routeTaken, uint64_t ticks) {
+    return routeTaken || (ticks % 10) == 0 || g_bridge.livePending.load(std::memory_order_relaxed);
+}
+
+// Apply the initial live display state for a newly created native blip (keeping nearby and waypoint pins on radar).
+bool updateInitialLivePin(lmap::LiveMapPin& live, const lmap::LiveMapPool& pool, int handle,
+                          float& x, float& y, const lmap::MapPinView& view, uint64_t markerId, bool done) {
+    auto initial = view;
+    if (!g_bridge.liveFiltered.contains(markerId)) initial.visible = false;
+    const bool keepOnRadar = !view.visible && g_bridge.liveNearest.contains(markerId);
+    const bool isWaypoint = !view.visible && g_bridge.liveWaypoint != 0 && markerId == g_bridge.liveWaypoint;
+    return live.update(pool, handle, x, y, initial, done, keepOnRadar, nullptr, nullptr, isWaypoint);
+}
+
+// Keep the player's waypoint-targeted native blip visible on the minimap edge while the mod's own GPS route is off.
+void syncWaypointPin(bool waypointActive, double waypointWx, double waypointWy) {
+    const uint64_t waypointPin = (waypointActive && !g_gpsRoute.active())
+        ? g_blips.markerNear(waypointWx, waypointWy, 5.0, g_bridge.liveOffsetWx, g_bridge.liveOffsetWy)
+        : 0ull;
+    if (waypointPin != g_bridge.liveWaypoint) {
+        g_bridge.liveWaypoint = waypointPin;
+        g_bridge.livePending.store(true);
+    }
+}
+
 void scriptLoop() {
     using namespace vh::natives;
     uint64_t ticks = 0;
@@ -877,7 +903,7 @@ void scriptLoop() {
                             isWaypointActive() != FALSE ? 1 : 0);
                 }
             }
-            if (routeTaken || ticks % 10 == 0 || g_bridge.livePending.load(std::memory_order_relaxed)) {  // at once after a request or map close: keep waypoint pin visibility in sync
+            if (shouldPollWaypoint(routeTaken, ticks)) {  // at once after a request or map close: keep waypoint pin visibility in sync
                 g_gpsRoute.poll(routeOps);
                 if (g_gpsRoute.active()) {  // the mod's own route: the player's destination is not the mod's business
                     waypointActive = true;
@@ -1738,11 +1764,7 @@ void scriptLoop() {
                         const auto key = joaat("leonida_map_pin_" + std::to_string(uint32_t(handle) >> 8));
                         if (g_viseIcons.claimLabel(key, target.name)) liveLabel = key;
                     }
-                    auto initial = view;
-                    if (!g_bridge.liveFiltered.contains(target.markerId)) initial.visible = false;
-                    const bool keepOnRadar = !view.visible &&
-                        (g_bridge.liveNearest.contains(target.markerId) || target.markerId == g_bridge.liveWaypoint);
-                    if (!live.update(livePool, handle, pos.x, pos.y, initial, done, keepOnRadar) ||
+                    if (!updateInitialLivePin(live, livePool, handle, pos.x, pos.y, view, target.markerId, done) ||
                         view.visible) g_bridge.livePending.store(true);
                 }
                 const bool setSprite = handle && !ownStyle && target.sprite != 0 && hasBlipSprite;
@@ -1792,13 +1814,7 @@ void scriptLoop() {
             g_bridge.appliedPool.load(std::memory_order_relaxed) != pinPool) {
             g_bridge.appliedPool.store(pinPool, std::memory_order_release);
         }
-        const uint64_t waypointPin = (waypointActive && !g_gpsRoute.active())
-            ? g_blips.markerNear(waypointWx, waypointWy, 5.0)
-            : 0ull;
-        if (waypointPin != g_bridge.liveWaypoint) {
-            g_bridge.liveWaypoint = waypointPin;
-            g_bridge.livePending.store(true);
-        }
+        syncWaypointPin(waypointActive, waypointWx, waypointWy);
         if (canPublish && g_blips.flushView(g_bridge, nowMs)) pinsChanged = true;
         if (newTargets || pinsChanged) g_bridge.setGamePins(g_blips.gamePins());
         liveGuard.unlock();

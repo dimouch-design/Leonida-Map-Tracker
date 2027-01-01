@@ -556,14 +556,15 @@ private:
 
 public:
     // Finds the live pin closest to (wx, wy) within maxDist metres (e.g. a map blip targeted as a waypoint).
-    uint64_t markerNear(double wx, double wy, double maxDist) const {
+    // Checks both uncalibrated base coordinates and the pause-map calibrated offset without relying on borrowed displayXY.
+    uint64_t markerNear(double wx, double wy, double maxDist, double offsetWx = 0.0, double offsetWy = 0.0) const {
         uint64_t best = 0;
         double bestD2 = maxDist * maxDist;
         for (const auto& e : entries) {
             if (e.leaving || e.spare || !e.pin.id || !e.live.style) continue;
             const double bdx = e.live.baseX - wx, bdy = e.live.baseY - wy;
-            const double ddx = static_cast<double>(e.displayX) - wx, ddy = static_cast<double>(e.displayY) - wy;
-            const double d2 = std::min(bdx * bdx + bdy * bdy, ddx * ddx + ddy * ddy);
+            const double odx = e.live.baseX + offsetWx - wx, ody = e.live.baseY + offsetWy - wy;
+            const double d2 = std::min(bdx * bdx + bdy * bdy, odx * odx + ody * ody);
             if (d2 <= bestD2) {
                 bestD2 = d2;
                 best = e.marker;
@@ -766,19 +767,27 @@ private:
         return e.leaving || (!shown && (e.spare || (view.visible && filtered && !filtered->contains(e.marker))));
     }
 
+    static bool keepOnRadar(const Entry& e, const MapPinView& view, const std::unordered_set<uint64_t>& nearest) {
+        return !e.leaving && !e.spare && !view.visible && nearest.contains(e.marker);
+    }
+
+    static bool isWaypointPin(const Entry& e, const MapPinView& view, uint64_t waypoint) {
+        return !e.leaving && !e.spare && !view.visible && waypoint != 0 && e.marker == waypoint;
+    }
+
     bool presentPin(Entry& e, const LiveMapPool& pool, const MapPinView& view, bool done,
                     const std::unordered_set<uint64_t>& nearest,
                     const std::unordered_set<uint64_t>* filtered, const PausePin* shown, const PinArt* replacement,
                     uint64_t waypoint = 0) {
         auto selected = view;
         if (hidePin(e, view, filtered, shown)) selected.visible = false;
-        const bool nearby = !e.leaving && !e.spare && !view.visible &&
-                            (nearest.contains(e.marker) || (waypoint != 0 && e.marker == waypoint));
+        const bool nearby = keepOnRadar(e, view, nearest);
+        const bool targeted = isWaypointPin(e, view, waypoint);
         const auto id = shown ? shown->marker : e.marker;
         if (selected.pauseMap && !selected.mapZ) {
             if (const auto h = heights.find(id); h != heights.end()) selected.mapZ = h->second;
         }
-        if (!e.live.update(pool, e.pin.id, e.displayX, e.displayY, selected, done, nearby, shown, replacement))
+        if (!e.live.update(pool, e.pin.id, e.displayX, e.displayY, selected, done, nearby, shown, replacement, targeted))
             return false;
         const auto& name = shown ? shown->name : e.label;
         if (e.labelKey && e.publishedLabel != name) {
