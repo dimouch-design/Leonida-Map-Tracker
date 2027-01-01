@@ -47,6 +47,10 @@ void viceHookKey(uint8_t vk, bool down, uint16_t repeats, uint8_t modifiers);
 // The registered script, run as a fiber on the script thread from the first tick on; the unload handler
 void startScript();
 void runUnloadHandler();
+// 覆盖层通知转发：PengVIn 宿主 toast 仅含拉丁字形，图形就绪时改由模组自带中文字体 Toast 显示。
+void setOverlayGraphicsReady(bool ready);
+bool overlayGraphicsReady();
+bool takeOverlayNotification(std::string& out);
 
 // VISE as the mod sees it (vise.cpp): GetModuleHandleW(L"vise_core.dll"), null until VISE has answered, and
 // GetProcAddress on it. Listens from the start, asks once at the first tick, when every mod is loaded; a VISE
@@ -58,10 +62,28 @@ HMODULE viseModule();
 bool isViseModule(HMODULE module);
 FARPROC viseProc(const char* name);
 
+// 暂停地图中打开模组菜单时的输入透传状态（单位均为输出像素）
+struct MenuInputRect {
+    float left = 0.0f, top = 0.0f, right = 0.0f, bottom = 0.0f;
+    bool valid() const { return right > left && bottom > top; }
+    bool contains(float x, float y) const { return valid() && x >= left && x < right && y >= top && y < bottom; }
+};
+
+struct MenuInputState {
+    bool passthroughMap = false;   // 暂停地图激活且无需独占键盘/鼠标时，将非菜单区域输入透传给游戏
+    bool textInputActive = false;  // 搜索/备注/预设命名/改键/向导期间独占键盘输入
+    bool draggingPanel = false;    // 正在拖拽模组面板时持续接管鼠标
+    uint8_t menuKey = 'N';
+    uint8_t overlayToggleKey = 'O';
+    MenuInputRect panels[4]{};     // 菜单栏、详情卡片、进度面板等可交互区域
+};
+
 // Window side (window.cpp): what PengVIn's input callbacks give, turned into the messages of the overlay window
 bool onKey(uint8_t vk, bool down, uint16_t repeats, uint8_t modifiers);
 bool onMouse(uint8_t buttons, int32_t dx, int32_t dy, int32_t wheel);
 void onTick();  // script thread, every frame
+void setMenuInputState(const MenuInputState& state);
+bool shouldBlockTitleInput();
 bool overlayShown();
 void setOutputSize(int w, int h);
 void releaseWindowFocus();

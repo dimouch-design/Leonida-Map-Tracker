@@ -1,5 +1,8 @@
 #include "overlay_window.h"
 #include "blip_tracker.h"
+#ifndef _WIN32
+#include "pengvin.h"
+#endif
 #include "blip_text.h"
 #include "box_watch.h"
 #include "gamersky_fold.h"
@@ -183,11 +186,21 @@ bool OverlayWindow::copyAsked() {
 
 bool OverlayWindow::initGraphics(int width, int height) {
     if (!m_copyMode && copyAsked() && !switchToCopyMode()) return false;  // ReShade came after the start
-    if (createGraphics(width, height)) return m_graphicsSeen = true;
+    if (createGraphics(width, height)) {
+#ifndef _WIN32
+        lmap_pv::setOverlayGraphicsReady(true);
+#endif
+        return m_graphicsSeen = true;
+    }
     releaseGraphics();  // nothing half made is ever drawn with
     if (!m_copyMode && m_compositionMissing) {
         vh::log("Overlay: no DirectComposition here (Wine or Proton?), the picture is copied to the window instead");
-        if (switchToCopyMode() && createGraphics(width, height)) return m_graphicsSeen = true;
+        if (switchToCopyMode() && createGraphics(width, height)) {
+#ifndef _WIN32
+            lmap_pv::setOverlayGraphicsReady(true);
+#endif
+            return m_graphicsSeen = true;
+        }
         releaseGraphics();
     }
     return false;
@@ -433,7 +446,33 @@ void OverlayWindow::releaseGraphics() {
     m_dxgiDevice.Reset();
     m_d3dCtx.Reset();
     m_d3dDevice.Reset();
+#ifndef _WIN32
+    lmap_pv::setOverlayGraphicsReady(false);
+#endif
 }
+
+#ifndef _WIN32
+void OverlayWindow::syncPengvinMenuInput() {
+    lmap_pv::MenuInputState st{};
+    const bool onPauseMap = m_state.nativeMap.active && !m_state.setupOpen;
+    st.passthroughMap = m_state.menuOpen && onPauseMap;
+    st.textInputActive = m_state.setupOpen || m_state.keyCapture >= 0 || m_state.typingText();
+    st.draggingPanel = m_input.draggingPanel();
+    st.menuKey = static_cast<uint8_t>(m_state.cfg.menuKey);
+    st.overlayToggleKey = static_cast<uint8_t>(m_state.cfg.overlayToggleKey);
+    const float s = uiDpi() / 96.0f;
+    const auto toPxRect = [s](const D2D1_RECT_F& r) -> lmap_pv::MenuInputRect {
+        return {r.left * s, r.top * s, r.right * s, r.bottom * s};
+    };
+    if (m_state.menuOpen) {
+        st.panels[0] = toPxRect(m_state.menuRect);
+        if (m_state.activeDetailMarker().valid()) st.panels[1] = toPxRect(m_state.detailRect);
+        if (m_state.cfg.showTracker && m_state.cfg.overlayEnabled) st.panels[2] = toPxRect(m_state.trackerRect);
+        if (!m_state.nativeMap.active && m_state.cfg.showNearbyHud) st.panels[3] = toPxRect(m_state.nearbyRect);
+    }
+    lmap_pv::setMenuInputState(st);
+}
+#endif
 
 void OverlayWindow::setMenuMode(bool open, bool refocusGame) {
     if (m_state.menuOpen == open) return;
@@ -450,6 +489,10 @@ void OverlayWindow::setMenuMode(bool open, bool refocusGame) {
     if (m_bridge) {
         m_bridge->menuOpen.store(open, std::memory_order_release);
     }
+#ifndef _WIN32
+    // 在 SetForegroundWindow 拿到焦点之前先同步透传状态，防止暂停期间误触发一次 block_title 并锁死。
+    syncPengvinMenuInput();
+#endif
 
     if (!m_hwnd) return;
     applyOverlayStyle(m_hwnd, open, m_copyMode);
@@ -1542,6 +1585,17 @@ void OverlayWindow::threadMain() {
             m_bridge->typingText.store(m_state.menuOpen && m_state.typingText(), std::memory_order_release);
             m_input.updateFrame(m_state, *m_bridge, tel, m_gameHwnd, uiDpi(), dt);
         }
+#ifndef _WIN32
+        std::string pvNotify;
+        while (lmap_pv::takeOverlayNotification(pvNotify)) {
+            const std::wstring text = MapDataStore::utf8ToWide(pvNotify);
+            // 与模组刚弹出的同内容中文 Toast 去重，同时让传送等脚本通知也改用中文字体显示。
+            if (!text.empty() && !(m_state.toastTimer > 0.0 && m_state.toastText == text)) {
+                m_state.showToast(text, 3.0);
+            }
+        }
+        syncPengvinMenuInput();
+#endif
 
         if (!m_visible) m_redraw.reset();
         if (!m_state.nativeMap.active && drawn + leftAsIs > 0) {
@@ -1574,6 +1628,9 @@ void OverlayWindow::threadMain() {
             // A copied window lets the mouse through where it is see-through: the open menu takes it everywhere
             m_ui.setBackdrop(m_copyMode && m_state.menuOpen ? 1.0f / 255.0f : 0.0f);
             m_ui.render(m_d2dCtx.Get(), m_state, m_icons, tel, viewW, viewH);
+#ifndef _WIN32
+            syncPengvinMenuInput();
+#endif
             if (m_input.syncHoverToVisiblePins(m_state)) {
                 m_redraw.reset();
             }

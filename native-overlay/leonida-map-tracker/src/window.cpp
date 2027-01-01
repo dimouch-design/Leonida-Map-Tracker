@@ -35,6 +35,10 @@ std::atomic<bool> g_foreground{false};  // the overlay window holds PengVIn's in
 std::atomic<bool> g_shown{false};
 std::atomic<int> g_outW{0}, g_outH{0};
 std::atomic<uint8_t> g_buttons{0};
+std::atomic<uint8_t> g_ownedButtons{0};
+std::atomic<bool> g_ownedKeys[256]{};
+std::mutex g_inputStateMtx;
+lmap_pv::MenuInputState g_menuInput{};
 POINT g_lastPointer{-1, -1};
 
 // The game's window, as the mod looks for it: class sgaWindowClass, the size of the picture
@@ -76,16 +80,47 @@ LRESULT send(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     return proc ? proc(hwnd, msg, wParam, lParam) : 0;
 }
 
+lmap_pv::MenuInputState readMenuInput() {
+    std::lock_guard<std::mutex> lk(g_inputStateMtx);
+    return g_menuInput;
+}
+
+void syncWantText(const lmap_pv::MenuInputState& st, bool fg) {
+    const auto* h = lmap_pv::host();
+    if (h && h->size >= offsetof(pengvin_host_api_t, natives_ext) && h->input_ext.set_want_text) {
+        // 仅在非透传或明确处于文本输入状态时收集字符，避免地图 WASD 操作堆积到搜索框。
+        const bool want = fg && (!st.passthroughMap || st.textInputActive);
+        h->input_ext.set_want_text(h->input_ext.ctx, want);
+    }
+}
+
 void setFocus(bool on) {
     if (g_foreground.exchange(on) == on) return;
     const auto* h = lmap_pv::host();
     if (!h) return;
     if (h->input.focus) h->input.focus(h->input.ctx, on);
     if (h->input.set_cursor_visible) h->input.set_cursor_visible(h->input.ctx, on);
-    if (h->size >= offsetof(pengvin_host_api_t, natives_ext) && h->input_ext.set_want_text) {
-        h->input_ext.set_want_text(h->input_ext.ctx, on);
+    syncWantText(readMenuInput(), on);
+    if (!on) {
+        g_buttons.store(0);
+        g_ownedButtons.store(0);
+        for (auto& k : g_ownedKeys) k.store(false);
     }
-    if (!on) g_buttons.store(0);
+}
+
+bool pointOverPanels(const lmap_pv::MenuInputState& st, POINT pt) {
+    if (st.draggingPanel) return true;
+    const float x = static_cast<float>(pt.x);
+    const float y = static_cast<float>(pt.y);
+    for (const auto& r : st.panels) {
+        if (r.contains(x, y)) return true;
+    }
+    return false;
+}
+
+bool isMapMenuModKey(const lmap_pv::MenuInputState& st, uint8_t vk) {
+    return vk == VK_ESCAPE || (st.menuKey != 0 && vk == st.menuKey) ||
+           (st.overlayToggleKey != 0 && vk == st.overlayToggleKey);
 }
 
 // What the window gets while it has the focus, besides what the callbacks post: typed text, mouse moves
@@ -115,9 +150,40 @@ void pump() {
 
 namespace lmap_pv {
 
+void setMenuInputState(const MenuInputState& state) {
+    {
+        std::lock_guard<std::mutex> lk(g_inputStateMtx);
+        g_menuInput = state;
+    }
+    if (g_foreground.load()) syncWantText(state, true);
+}
+
+bool shouldBlockTitleInput() {
+    if (!g_foreground.load()) return true;
+    const MenuInputState st = readMenuInput();
+    return !st.passthroughMap || st.textInputActive;
+}
+
 bool onKey(uint8_t vk, bool down, uint16_t repeats, uint8_t modifiers) {
     const HWND overlay = g_overlay;
     if (overlay && g_foreground.load()) {
+        const MenuInputState st = readMenuInput();
+        if (st.passthroughMap && !st.textInputActive) {
+            // 暂停地图打开菜单且未输入文本时：只拦截模组自身热键（菜单/Esc/图标开关），其余按键透传给游戏地图。
+            if (!down) {
+                if (!g_ownedKeys[vk].exchange(false)) return false;
+                const LPARAM lParam = 1 | (LPARAM{1} << 30) | (LPARAM{1} << 31);
+                post(overlay, WM_KEYUP, vk, lParam);
+                return true;
+            }
+            if (!isMapMenuModKey(st, vk)) return false;
+            g_ownedKeys[vk].store(true);
+            LPARAM lParam = 1;
+            if (repeats > 0) lParam |= LPARAM{1} << 30;
+            post(overlay, WM_KEYDOWN, vk, lParam);
+            return true;
+        }
+        g_ownedKeys[vk].store(down);
         LPARAM lParam = 1;
         if (down && repeats > 0) lParam |= LPARAM{1} << 30;
         if (!down) lParam |= (LPARAM{1} << 30) | (LPARAM{1} << 31);
@@ -134,6 +200,39 @@ bool onMouse(uint8_t buttons, int32_t, int32_t, int32_t wheel) {
     if (!overlay || !g_foreground.load()) return false;
     POINT pt{};
     pointer(pt);
+    const MenuInputState st = readMenuInput();
+    if (st.passthroughMap) {
+        // 暂停地图中打开菜单：仅接管落在模组面板内的点击、拖拽与滚轮，地图区域鼠标操作完全透传给游戏。
+        const bool over = pointOverPanels(st, pt);
+        const uint8_t pressed = static_cast<uint8_t>(buttons & ~before);
+        const uint8_t released = static_cast<uint8_t>(before & ~buttons);
+        uint8_t owned = g_ownedButtons.load();
+        bool consume = false;
+
+        if (pressed) {
+            if (over) {
+                owned |= pressed;
+                consume = true;
+                if (pressed & 1) post(overlay, WM_LBUTTONDOWN, buttons & 1, pointLParam(pt));
+            }
+        }
+        if (released) {
+            const uint8_t ownedReleased = static_cast<uint8_t>(released & owned);
+            if (ownedReleased) {
+                owned &= static_cast<uint8_t>(~ownedReleased);
+                consume = true;
+                if (ownedReleased & 1) post(overlay, WM_LBUTTONUP, buttons & 1, pointLParam(pt));
+            }
+        }
+        g_ownedButtons.store(owned);
+        if ((buttons & owned) != 0) consume = true;
+        if (wheel != 0 && over) {
+            const WPARAM delta = static_cast<uint16_t>(static_cast<int16_t>(std::clamp(wheel * WHEEL_DELTA, -32768, 32767)));
+            post(overlay, WM_MOUSEWHEEL, delta << 16, pointLParam(pt));
+            consume = true;
+        }
+        return consume;
+    }
     if ((buttons ^ before) & 1) post(overlay, (buttons & 1) ? WM_LBUTTONDOWN : WM_LBUTTONUP, buttons & 1, pointLParam(pt));
     if (wheel != 0) {
         const WPARAM delta = static_cast<uint16_t>(static_cast<int16_t>(std::clamp(wheel * WHEEL_DELTA, -32768, 32767)));
@@ -146,7 +245,13 @@ void onTick() {
     const auto* h = lmap_pv::host();
     // PengVIn's blocks last one frame: renewed while the menu holds the focus
     if (h && h->input.block_title && g_foreground.load()) {
-        h->input.block_title(h->input.ctx, PENGVIN_BLOCK_KEYBOARD | PENGVIN_BLOCK_MOUSE | PENGVIN_BLOCK_PAD_NAV);
+        const MenuInputState st = readMenuInput();
+        if (!st.passthroughMap) {
+            h->input.block_title(h->input.ctx, PENGVIN_BLOCK_KEYBOARD | PENGVIN_BLOCK_MOUSE | PENGVIN_BLOCK_PAD_NAV);
+        } else if (st.textInputActive) {
+            // 暂停地图中正在搜索/改键/填备注时，只屏蔽键盘与手柄导航，避免输入字符误触地图快捷键。
+            h->input.block_title(h->input.ctx, PENGVIN_BLOCK_KEYBOARD | PENGVIN_BLOCK_PAD_NAV);
+        }
     }
 }
 

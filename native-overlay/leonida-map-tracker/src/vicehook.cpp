@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstring>
+#include <deque>
 #include <mutex>
 #include <string>
 #include <utility>
@@ -33,6 +34,16 @@ std::atomic<bool> g_noNatives{false};
 
 std::mutex g_keyMtx;
 std::vector<KeyboardHandler> g_keyHandlers;
+std::atomic<bool> g_overlayGraphicsReady{false};
+std::mutex g_notifyMtx;
+std::deque<std::string> g_notifyQueue;
+
+bool isAsciiText(const char* utf8) {
+    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(utf8); *p; ++p) {
+        if (*p >= 0x80 || (*p < 0x20 && *p != '\n' && *p != '\r' && *p != '\t')) return false;
+    }
+    return true;
+}
 
 // Native call being built: script thread only
 uint64_t g_nativeHash = 0;
@@ -100,6 +111,8 @@ void keyboardHandlerUnregister(KeyboardHandler fn) {
 void blockGameInput(uint32_t what) {
     const auto* h = lmap_pv::host();
     if (!h || !h->input.block_title) return;
+    // 暂停地图打开菜单且未输入文本时，不屏蔽游戏键盘输入。
+    if (!lmap_pv::shouldBlockTitleInput()) return;
     uint32_t mask = 0;
     if (what & vh::BLOCK_KEYBOARD) mask |= PENGVIN_BLOCK_KEYBOARD;
     if (what & vh::BLOCK_PAD_NAV) mask |= PENGVIN_BLOCK_PAD_NAV;
@@ -142,7 +155,16 @@ BOOL gameInView() {
 }
 
 void showNotification(const char* utf8) {
-    if (utf8) lmap_pv::toast(utf8, 4000);
+    if (!utf8 || !*utf8) return;
+    lmap_pv::log(PENGVIN_LOG_INFO, std::string("Notice: ") + utf8);
+    // 模组覆盖层已就绪时交由 FreeType 中文字体 Toast 渲染，避免 PengVIn 宿主拉丁字体将非 ASCII 渲染为问号。
+    if (g_overlayGraphicsReady.load(std::memory_order_acquire)) {
+        std::lock_guard<std::mutex> lk(g_notifyMtx);
+        if (g_notifyQueue.size() >= 8) g_notifyQueue.pop_front();
+        g_notifyQueue.emplace_back(utf8);
+        return;
+    }
+    if (isAsciiText(utf8)) lmap_pv::toast(utf8, 4000);
 }
 
 void logLine(const char* utf8) {
@@ -229,6 +251,26 @@ void startScript() {
 void runUnloadHandler() {
     g_noNatives.store(true);
     if (auto fn = std::exchange(g_unload, nullptr)) fn();
+}
+
+void setOverlayGraphicsReady(bool ready) {
+    g_overlayGraphicsReady.store(ready, std::memory_order_release);
+    if (!ready) {
+        std::lock_guard<std::mutex> lk(g_notifyMtx);
+        g_notifyQueue.clear();
+    }
+}
+
+bool overlayGraphicsReady() {
+    return g_overlayGraphicsReady.load(std::memory_order_acquire);
+}
+
+bool takeOverlayNotification(std::string& out) {
+    std::lock_guard<std::mutex> lk(g_notifyMtx);
+    if (g_notifyQueue.empty()) return false;
+    out = std::move(g_notifyQueue.front());
+    g_notifyQueue.pop_front();
+    return true;
 }
 
 }  // namespace lmap_pv
