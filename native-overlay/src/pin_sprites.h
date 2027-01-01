@@ -231,6 +231,17 @@ public:
         dc->DrawLine(D2D1::Point2F(bx - 0.3f, by + 1.7f), D2D1::Point2F(bx + 2.3f, by - 1.7f), brush, 1.4f);
     }
 
+    // Closed now: a "no entry" sign, across from the tick
+    static void drawClosedBadge(ID2D1DeviceContext* dc, ID2D1SolidColorBrush* brush,
+                                float x, float y, float radius, float alpha) {
+        const float bx = x + radius * 0.72f;
+        const float by = y + radius * 0.72f;
+        brush->SetColor(rgba(0xE5383B, alpha));
+        dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx, by), 4.8f, 4.8f), brush);
+        brush->SetColor(rgba(0xFFFFFF, alpha));
+        dc->DrawLine(D2D1::Point2F(bx - 2.8f, by), D2D1::Point2F(bx + 2.8f, by), brush, 1.7f);
+    }
+
 private:
     struct Key {
         const Category* cat = nullptr;

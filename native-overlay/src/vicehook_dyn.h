@@ -216,7 +216,13 @@ constexpr uint64_t ID_BLIP_ADD_FOR_RADIUS               = 0x15C345EFBC2ED6F4ull;
 constexpr uint32_t kSearchAreaStyle                     = 0xDE4F6F5Cu;
 // MISC::_IS_STATE_FLAG_OF_CONTENT_LOCATION_SET(uint32_t locationHash, uint32_t bitIndex) -> bool (bit 7 = Done)
 constexpr uint64_t ID_IS_STATE_FLAG_OF_CONTENT_LOCATION_SET = 0x1F246A04BDDA99AEull;
+constexpr uint64_t ID_IS_UNAVAILABLE_CONTENT_LOCATION = 0x29517EB3D1233D86ull;  // research only
 constexpr uint32_t kContentLocationFlagDoneBit          = 7u;
+constexpr uint32_t kContentLocationFlagClosedBit        = 13u;  // closed now, whatever the reason (place_state.h)
+constexpr uint32_t kContentLocationFlagRobbedBit        = 19u;  // robbed at least once
+// The game's clock: hours, minutes
+constexpr uint64_t ID_GET_CLOCK_HOURS                   = 0x3D4E6E6637D30DF7ull;
+constexpr uint64_t ID_GET_CLOCK_MINUTES                 = 0x47DC2440B1E9DDCEull;
 // SET_BLIP_SPRITE(handle, spriteHash, bool): all by value
 constexpr uint64_t ID_SET_BLIP_SPRITE                   = 0xF812ADA38B08B2CDull;
 // _SET_BLIP_LABEL_KEY(handle, text key): by value; the text of the game's card on the blip

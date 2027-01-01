@@ -660,6 +660,11 @@ int testKnownHeight() {
     CHECK(teleportMarkerZUsable({true, 21.7f, false, 0.0f}, 2.0f) && teleportMarkerZUsable({true, 4.0f, true, 0.3f}, -0.1f));
     CHECK(!teleportMarkerZUsable({true, -60.0f, true, 0.3f}, -36.0f));
     CHECK(teleportKnownZ(true, 2.0f, 2.04f, z) && std::fabs(z - 3.2f) < 0.01f);  // the crate of Decor District, its roof at 21.7
+    // No exact height: the map's, here the Ridgway's bunker, its ground at 4.2 and its roof at 12.0
+    float look = 0.0f;
+    CHECK(!teleportMapZ(0.0f, look) && teleportMapZ(4.2f, look) && std::fabs(look - 5.7f) < 0.01f);
+    CHECK(teleportKnownZ(true, 4.2f, look, z) && std::fabs(z - 5.4f) < 0.01f);
+    CHECK(teleportKnownZ(true, 5.5f, look, z) && teleportKnownZ(true, 2.9f, look, z) && !teleportKnownZ(true, 12.0f, look, z));
     CHECK(teleportHoldZ(150.0f, 2.0f, 0) == 150.0f && teleportHoldZ(150.0f, 2.0f, kTeleportCloserMs) == 3.0f);
     // The card "Amber" at 13.1: no floor by it, the street at 4.8 and the roof at 33.5
     CHECK(teleportBelowMarkerZ(true, 4.8f, {true, 33.5f, false, 0.0f}, 13.1f, z) && std::fabs(z - 6.0f) < 0.01f);
@@ -1185,12 +1190,81 @@ int testSaveSyncRegressions(const std::filesystem::path& assets) {
 }
 }  // namespace
 
+// Places closed now: the estimate only for a closing seen together with its robbery, and the markers' state
+int testClosedPlaces(const std::filesystem::path& assets) {
+    using Change = PlaceWatch::Change;
+    const auto at = [](int h, int m) { return h * 60 + m; };
+    {  // the shop timed in the game: 15:36 -> 3:46
+        PlaceWatch w;
+        CHECK(w.look(false, false, 0, at(15, 23)) == Change::None && !w.closed());
+        CHECK(w.look(true, true, 1, at(15, 36)) == Change::Closed && w.closed());
+        CHECK(w.reopenMinute() == at(3, 50));
+        CHECK(w.look(true, true, 1, at(23, 50)) == Change::None && w.reopenMinute() == at(3, 50));
+        CHECK(w.look(true, true, 1, at(3, 40)) == Change::None && w.reopenMinute() == at(3, 50));
+        CHECK(w.look(false, true, 1, at(3, 46)) == Change::Opened && !w.closed() && w.reopenMinute() == -1);
+        // closed for the night later on: the old robbery explains nothing
+        CHECK(w.look(true, true, 1, at(22, 2)) == Change::Closed && w.reopenMinute() == -1);
+    }
+    {  // closed without a robbery, or already closed at the first look
+        PlaceWatch w, first;
+        w.look(false, false, 0, at(22, 0));
+        CHECK(w.look(true, false, 0, at(22, 2)) == Change::Closed && w.reopenMinute() == -1);
+        CHECK(first.look(true, true, 1, at(12, 0)) == Change::None && first.closed() && first.reopenMinute() == -1);
+    }
+    {  // robbed again: the count alone rises, a little before or after the closing
+        PlaceWatch w, later;
+        w.look(false, true, 1, at(10, 0));
+        w.look(false, true, 2, at(10, 2));
+        CHECK(w.look(true, true, 2, at(10, 5)) == Change::Closed && w.reopenMinute() == at(22, 20));
+        later.look(false, true, 1, at(10, 0));
+        later.look(true, true, 1, at(10, 5));
+        CHECK(later.reopenMinute() == -1);
+        later.look(true, true, 2, at(10, 9));
+        CHECK(later.reopenMinute() == at(22, 20));
+    }
+    {  // still closed well after the estimate, and a clock put back a little
+        PlaceWatch w;
+        w.look(false, false, 0, at(8, 0));
+        w.look(true, true, 1, at(8, 0));
+        w.look(true, true, 1, at(7, 58));
+        CHECK(w.reopenMinute() == at(20, 10));
+        w.look(true, true, 1, at(20, 0));
+        CHECK(w.reopenMinute() == at(20, 10));
+        w.look(true, true, 1, at(20, 40));
+        CHECK(w.closed() && w.reopenMinute() == -1);
+    }
+    {
+        SharedBridge bridge;
+        std::vector<ClosedPlace> got;
+        bridge.setClosedPlaces({});
+        CHECK(!bridge.takeClosedPlaces(got));
+        bridge.setClosedPlaces({{0xAEE411C4u, 230}});
+        CHECK(bridge.takeClosedPlaces(got) && got.size() == 1 && got[0].reopenMinute == 230);
+        bridge.setClosedPlaces({{0xAEE411C4u, 230}});
+        CHECK(!bridge.takeClosedPlaces(got));
+        bridge.setClosedPlaces({});
+        CHECK(bridge.takeClosedPlaces(got) && got.empty());
+    }
+    MapDataStore data;
+    ProgressStore none;
+    CHECK(data.mapgenie.loadFromJson(assets / "data" / "mapgenie.json", MapSource::MapGenie, none));
+    const MarkerRef shop = data.refOf("mg:1090247"), bank = data.refOf("mg:1090132");
+    CHECK(shop.valid() && bank.valid());
+    data.setClosed({{"mg:1090247", 230}, {"mg:1090132", -1}, {"mg:0", 5}});
+    CHECK(data.closedMarkers().size() == 2 && data.getMarker(shop)->closedNow && data.getMarker(shop)->reopenMinute == 230);
+    CHECK(data.getMarker(bank)->closedNow && data.getMarker(bank)->reopenMinute == -1);
+    data.setClosed({{"mg:1090132", -1}});
+    CHECK(data.closedMarkers().size() == 1 && !data.getMarker(shop)->closedNow && data.getMarker(shop)->reopenMinute == -1);
+    std::printf("[PASS] Closed places: state, estimate after a robbery, markers\n");
+    return 0;
+}
+
 int main(int argc, char** argv) {
     const std::filesystem::path assets = argc > 1 ? std::filesystem::path(argv[1]) : std::filesystem::path(LEONIDA_ASSETS_DIR);
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (testPickupWatch() || testSurveyStore() || testSurveyRules() || testSurveyRecorder() || testSurveyPending() || testSurveySettings() ||
         testMarkerEdits() || testTextBox() || testCorrections() || testPhotoView() || testKnownHeight() || testMovedMarkers(assets) ||
-        testSurveyDesk(assets) || testGamerskyFold(assets) || testSaveSyncRegressions(assets)) return 1;
+        testSurveyDesk(assets) || testGamerskyFold(assets) || testSaveSyncRegressions(assets) || testClosedPlaces(assets)) return 1;
     std::printf("All survey tests passed\n");
     return 0;
 }

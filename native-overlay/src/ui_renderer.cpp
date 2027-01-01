@@ -661,6 +661,8 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
         });
     }
 
+    st.eachClosedPin([&](float sx, float sy) { PinSprites::drawClosedBadge(dc, m_brush.Get(), sx, sy, baseR, 0.96f * alpha); });
+
     renderDistrictNames(dc, st);
 
     // Draw Hovered marker & tooltip on top
@@ -1969,7 +1971,7 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
     const float room = st.viewH - 58.0f - 12.0f;
     const bool low = room < 444.0f;  // a low screen: without the row that aligns the map, seldom used
     const size_t translated = m->translatedPart();  // two names: the English one under the other, or it would be cut
-    const float header = translated ? 113.0f : 96.0f;
+    const float header = (translated ? 113.0f : 96.0f) + (m->closedNow ? 18.0f : 0.0f);
     const float bottomReserved = !st.menuOpen ? 34.0f : writing ? 76.0f : low ? 112.0f : 144.0f;
     float photoH = hasPhoto ? std::floor((cardW - 28.0f) * 9.0f / 16.0f) : 0.0f;
     float cardH = !st.menuOpen ? (hasPhoto ? 270.0f : 310.0f) : low ? std::min(412.0f, room) : hasPhoto ? 384.0f : 444.0f;
@@ -2064,6 +2066,15 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
     m_brush->SetColor(coll ? rgba(0x38D9A9, 0.96f) : rgba(0x95B2D6, 0.95f));
     dc->DrawText(metaLine.c_str(), static_cast<UINT32>(metaLine.size()), m_fontSmall.Get(),
                  D2D1::RectF(x0, y, x1, y + 18.0f), m_brush.Get());
+    if (m->closedNow) {
+        y += 18.0f;
+        wchar_t closed[160];
+        if (m->reopenMinute >= 0) std::swprintf(closed, 160, tr(st, "ui.closed_until"), m->reopenMinute / 60, m->reopenMinute % 60);
+        else std::swprintf(closed, 160, L"%ls", tr(st, "ui.closed_now"));
+        m_brush->SetColor(rgba(0xFF8A8A, 0.98f));
+        dc->DrawText(closed, static_cast<UINT32>(std::wcslen(closed)), m_fontSmall.Get(),
+                     D2D1::RectF(x0, y, x1, y + 18.0f), m_brush.Get());
+    }
     y += 22.0f;
 
     m_brush->SetColor(rgba(0x24314A, 1.0f));

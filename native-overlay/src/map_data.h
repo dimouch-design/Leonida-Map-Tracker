@@ -87,6 +87,9 @@ struct Marker {
     bool collectedCached = false;
     // The player asked for its exact spot (the card's button): no search circle for it this session
     bool revealed = false;
+    // A robbery place the game keeps closed now (place_state.h), and when it opens again on the game's clock, -1: not known
+    bool closedNow = false;
+    int reopenMinute = -1;
 
     const std::wstring& displayTitle() const { return wtitleLocal.empty() ? wtitle : wtitleLocal; }
     // "<translated> (<English>)", as the Arabic titles: the length of the translated part, 0 for any other title
@@ -166,6 +169,9 @@ public:
     void applyEdits(const MarkerEdits& edits);
     bool applyEdit(const std::string& key, const MarkerEdit* edit);
     MarkerRef refOf(const std::string& key) const;
+    // The places closed now and the minute each opens again, in place of those told before
+    void setClosed(const std::vector<std::pair<std::string, int>>& places);
+    const std::vector<MarkerRef>& closedMarkers() const { return m_closed; }
 
     struct RuntimeRefineResult {
         bool updated = false;
@@ -371,6 +377,7 @@ private:
     static bool setEdit(Marker& m, const MarkerEdit* edit);  // true: its place changed
     void applyDistrictLanguage(const std::string& code);
     std::string m_markerLangCode;
+    std::vector<MarkerRef> m_closed;
     std::unordered_map<std::string, std::wstring> m_districtNames;  // "districts" of markers.<code>.json
     mutable std::unordered_map<std::string, MarkerRef> m_keyIndex;  // built on first use
     mutable std::unordered_map<std::string, std::vector<std::string>> m_twinKeys;

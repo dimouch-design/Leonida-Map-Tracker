@@ -10,6 +10,7 @@
 #include <unordered_set>
 #include <vector>
 #include "opened_list.h"
+#include "place_state.h"
 #include "rare_vehicles.h"
 #include "game_progress.h"
 #include "game_sync.h"
@@ -147,6 +148,23 @@ struct SharedBridge {
     std::vector<OpenedThing> takeOpened() {
         std::lock_guard<std::mutex> lk(foundMtx);
         return std::exchange(thingsOpened, {});
+    }
+
+    // The robbery places closed now, the whole list each time it changes (place_state.h)
+    std::vector<ClosedPlace> closedPlaces;
+    bool closedPlacesChanged = false;
+    void setClosedPlaces(const std::vector<ClosedPlace>& places) {
+        std::lock_guard<std::mutex> lk(foundMtx);
+        if (closedPlaces == places) return;
+        closedPlaces = places;
+        closedPlacesChanged = true;
+    }
+    bool takeClosedPlaces(std::vector<ClosedPlace>& out) {
+        std::lock_guard<std::mutex> lk(foundMtx);
+        if (!closedPlacesChanged) return false;
+        closedPlacesChanged = false;
+        out = closedPlaces;
+        return true;
     }
 
     // A vehicle the player has just got into (rare_vehicles.h)

@@ -1152,6 +1152,24 @@ MarkerRef MapDataStore::refOf(const std::string& key) const {
     return it == m_keyIndex.end() ? MarkerRef{} : it->second;
 }
 
+void MapDataStore::setClosed(const std::vector<std::pair<std::string, int>>& places) {
+    const auto at = [&](const MarkerRef& ref) -> Marker& {
+        return (ref.source == MapSource::MapGenie ? mapgenie : gamersky).markers[ref.index];
+    };
+    for (const auto& ref : m_closed) {
+        at(ref).closedNow = false;
+        at(ref).reopenMinute = -1;
+    }
+    m_closed.clear();
+    for (const auto& [key, minute] : places) {
+        const MarkerRef ref = refOf(key);
+        if (!ref.valid()) continue;
+        at(ref).closedNow = true;
+        at(ref).reopenMinute = minute;
+        m_closed.push_back(ref);
+    }
+}
+
 bool MapDataStore::setEdit(Marker& m, const MarkerEdit* edit) {
     const bool place = edit && edit->hasPlace && !edit->original && std::isfinite(edit->x) && std::isfinite(edit->y) && std::isfinite(edit->z) &&
                        std::hypot(edit->x - m.ox, edit->y - m.oy) <= kMaxMoveM;

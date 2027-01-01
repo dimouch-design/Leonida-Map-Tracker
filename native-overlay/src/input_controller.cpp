@@ -7,6 +7,7 @@
 #include "update_check.h"
 #include <shellapi.h>
 #include "vicehook_dyn.h"
+#include "teleport_plan.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -351,12 +352,13 @@ void InputController::teleportTo(OverlayAppState& st, SharedBridge& bridge, cons
         st.markerWorldPos(*m, wx, wy);
         const auto& title = m->displayTitle();
         const bool there = !st.data.vague(*m) && st.cfg.offsetWx == 0.0 && st.cfg.offsetWy == 0.0;
-        const bool markerZ = there && !m->moved && m->exact3d && m->hasWz;
+        float lookZ = m->wz;
+        const bool markerZ = there && !m->moved && m->hasWz && (m->exact3d || teleportMapZ(m->wz, lookZ));
         bridge.requestTeleport(wx, wy, MapDataStore::wideToUtf8(title),
                                MapDataStore::wideToUtf8(tr(st, "teleport.not_ready")),
                                MapDataStore::wideToUtf8(tr(st, "teleport.failed")),
                                MapDataStore::wideToUtf8(tr(st, "teleport.done")),
-                               (there && m->moved) || markerZ, markerZ ? m->wz : m->oz, markerZ);
+                               (there && m->moved) || markerZ, markerZ ? lookZ : m->oz, markerZ);
         st.showToast(std::wstring(tr(st, "input.teleporting_to")) + title, 2.5);
         if (st.menuOpen && m_onToggleMenu) m_onToggleMenu(false);
     }

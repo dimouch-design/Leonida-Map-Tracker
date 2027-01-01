@@ -98,4 +98,29 @@ bool readExhaustedFamilyCooldowns(const void* gameBase, uint32_t gameVersion,
     return true;
 }
 
+#ifdef LMAP_RESEARCH
+bool readTimedFamilyCooldowns(const void* gameBase, uint32_t gameVersion, std::vector<TimedFamilyCooldown>& out) {
+    out.clear();
+    if (!gameBase || gameVersion != kKnownGameBuild) return false;
+    uint32_t groupCount = 0, entryCount = 0;
+    uint64_t groupsPtr = 0;
+    if (!readFamilyCooldownHeaderSeh(reinterpret_cast<uintptr_t>(gameBase), &groupCount, &entryCount, &groupsPtr)) return false;
+    if (classifyCooldownHeader(groupCount, entryCount, groupsPtr) != CooldownHeaderStatus::NonEmpty) return false;
+    uint8_t ctrl[16];
+    uint8_t rawEntries[16 * 16];
+    for (uint32_t g = 0; g < groupCount; ++g) {
+        if (!readFamilyCooldownGroupSeh(static_cast<uintptr_t>(groupsPtr) + static_cast<size_t>(g) * kFamilyCooldownGroupStride, ctrl, rawEntries)) return false;
+        for (uint32_t s = 0; s < 16u; ++s) {
+            if ((ctrl[s] & 0x80u) != 0u) continue;
+            TimedFamilyCooldown e;
+            std::memcpy(&e.key, rawEntries + s * 0x10u, 8u);
+            std::memcpy(&e.expire, rawEntries + s * 0x10u + 8u, 4u);
+            std::memcpy(&e.rest, rawEntries + s * 0x10u + 12u, 4u);
+            if (e.expire != kFamilyCooldownNever) out.push_back(e);
+        }
+    }
+    return true;
+}
+#endif
+
 }  // namespace lmap

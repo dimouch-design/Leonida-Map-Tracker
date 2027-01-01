@@ -475,6 +475,18 @@ void scriptLoop() {
     std::vector<uint32_t> opHashes, kitHashes;
     std::vector<DiscoverySyncItem> discItems;
     std::vector<FamilySyncItem> famItems;
+    struct RobbedPlace {
+        uint32_t hash = 0;
+        lmap::GameStat stat;
+        lmap::PlaceWatch watch;
+    };
+    std::vector<RobbedPlace> places;  // closed now or not (place_state.h)
+    size_t placeCursor = 0;
+    uint64_t placeResumeMs = 0;
+#ifdef LMAP_RESEARCH
+    struct RobberyPlace { uint32_t hash = 0; char kind = 0; };
+    std::vector<RobberyPlace> robberyPlaces;
+#endif
     std::vector<bool> opReported, kitReported, discReported, famReported;
     std::vector<bool> opAnswered, discAnswered;  // read at least once (resync, #26)
     {
@@ -490,6 +502,14 @@ void scriptLoop() {
                 if (item.kind == 'b' && discoveryOk) {
                     discItems.push_back({item.hash, item.statOwner != 0 ? item.statOwner : item.hash});
                 }
+                if ((item.kind == 'r' || item.kind == 'q') && discoveryOk && statsOk && vh::nativeAvailable(ID_STAT_ID_GET_INT) &&
+                    vh::nativeAvailable(ID_GET_CLOCK_HOURS) && vh::nativeAvailable(ID_GET_CLOCK_MINUTES)) {
+                    RobbedPlace place{item.hash, {}, {}};
+                    if (lmap::gameStatOf(item, place.stat)) places.push_back(place);
+                }
+#ifdef LMAP_RESEARCH
+                if (item.kind == 'r' || item.kind == 'q') robberyPlaces.push_back({item.hash, item.kind});
+#endif
                 if (item.kind == 'F') {
                     famItems.push_back({item.hash, item.statOwner != 0 ? item.statOwner : item.hash,
                                         item.familyVariation, item.familyCategory});
@@ -953,6 +973,10 @@ void scriptLoop() {
                 item.counterLogged = 0xFFFFFFFFu;
             }
             recentPath.clear();
+            for (auto& place : places) place.watch = lmap::PlaceWatch{};
+            placeCursor = 0;
+            placeResumeMs = 0;
+            g_bridge.setClosedPlaces({});
             if (resyncActive) {  // the answers of two saves would be mixed: given up, asked again by the player
                 resyncActive = false;
                 g_bridge.pushResync({});
@@ -1227,6 +1251,45 @@ void scriptLoop() {
                 }
             }
             if (opCursor >= opHashes.size() && kitCursor >= kitHashes.size() && discCursor >= discItems.size()) {
+#ifdef LMAP_RESEARCH
+                {  // does the game keep when a robbed place is back? cooldowns.txt: each entry as it comes or changes
+                    static std::unordered_map<uint64_t, uint32_t> seen;
+                    std::vector<lmap::TimedFamilyCooldown> timed;
+                    if (lmap::readTimedFamilyCooldowns(g_bridge.gameBase, g_bridge.gameVersion, timed)) {
+                        std::ofstream file(dataDir / "cooldowns.txt", std::ios::app);
+                        if (seen.empty()) file << "# start, unix " << std::time(nullptr) << ", entries that expire: " << timed.size() << '\n';
+                        for (const auto& e : timed) {
+                            const auto [it, added] = seen.try_emplace(e.key, e.expire);
+                            if (!added && it->second == e.expire) continue;
+                            it->second = e.expire;
+                            file << std::dec << std::time(nullptr) << " family " << std::hex << std::uppercase << static_cast<uint32_t>(e.key >> 16)
+                                 << " key " << e.key << " rest " << e.rest << std::dec << " expire " << e.expire << '\n';
+                        }
+                    }
+                }
+                // and robberies.txt: the state flags of each robbery location, as they change
+                if (vh::nativeAvailable(ID_IS_STATE_FLAG_OF_CONTENT_LOCATION_SET)) {
+                    static std::unordered_map<uint32_t, uint64_t> flagsSeen;
+                    const bool first = flagsSeen.empty();
+                    const bool unavailableOk = vh::nativeAvailable(ID_IS_UNAVAILABLE_CONTENT_LOCATION);
+                    std::ofstream file(dataDir / "robberies.txt", std::ios::app);
+                    if (first) file << "# start, unix " << std::time(nullptr) << '\n';
+                    for (const auto& item : robberyPlaces) {
+                        uint64_t flags = 0;
+                        for (uint32_t bit = 0; bit < 32; ++bit) {
+                            if (vh::invoke<bool>(ID_IS_STATE_FLAG_OF_CONTENT_LOCATION_SET, static_cast<uint64_t>(item.hash), static_cast<uint64_t>(bit))) flags |= 1ull << bit;
+                        }
+                        if (unavailableOk && vh::invoke<bool>(ID_IS_UNAVAILABLE_CONTENT_LOCATION, static_cast<uint64_t>(item.hash))) flags |= 1ull << 32;
+                        const auto [it, added] = flagsSeen.try_emplace(item.hash, flags);
+                        if (!added && it->second == flags) continue;
+                        file << std::time(nullptr) << ' ' << std::hex << std::uppercase << item.hash << ' ' << item.kind << " flags " << flags;
+                        if (!added) file << " before " << it->second;
+                        file << std::dec << " clock " << vh::invoke<int>(0x3D4E6E6637D30DF7ull) << ':' << vh::invoke<int>(0x47DC2440B1E9DDCEull)
+                             << " timer " << vh::invoke<int>(0x582C0998B0981713ull) << '\n';
+                        it->second = flags;
+                    }
+                }
+#endif
                 if (!famItems.empty()) {
                     const bool famReadable = lmap::readExhaustedFamilyCooldowns(
                         g_bridge.gameBase, g_bridge.gameVersion, exhaustedFamilies);
@@ -1273,6 +1336,39 @@ void scriptLoop() {
                 opCursor = kitCursor = discCursor = 0;
                 extraResumeMs = nowMs + 10000;
                 resyncExtraDone = true;
+            }
+        }
+
+        // 4b'. Robbery places closed now, a few per tick: the whole list is told after each pass
+        if (!g_bridge.gameSyncEnabled.load(std::memory_order_relaxed)) {
+            g_bridge.setClosedPlaces({});
+        } else if (!places.empty() && scanBaselineDone && pedValidTicks > 120 && nowMs >= placeResumeMs) {
+            const int clock = vh::invoke<int>(ID_GET_CLOCK_HOURS) * 60 + vh::invoke<int>(ID_GET_CLOCK_MINUTES);
+            const auto flag = [](uint32_t hash, uint32_t bit) {
+                return vh::invoke<bool>(ID_IS_STATE_FLAG_OF_CONTENT_LOCATION_SET, static_cast<uint64_t>(hash), static_cast<uint64_t>(bit));
+            };
+            for (int n = 0; n < 12 && placeCursor < places.size(); ++n, ++placeCursor) {
+                RobbedPlace& place = places[placeCursor];
+                alignas(16) uint64_t statId[4];
+                alignas(16) uint64_t count = 0;
+                lmap::makeStatId(place.stat.base, place.stat.qualifier, place.stat.owner, statId);
+                if (vh::invoke<int>(ID_STAT_ID_GET_INT, reinterpret_cast<uint64_t>(statId), reinterpret_cast<uint64_t>(&count)) == 0) count = 0;
+                const auto change = place.watch.look(flag(place.hash, kContentLocationFlagClosedBit), flag(place.hash, kContentLocationFlagRobbedBit),
+                                                     static_cast<uint32_t>(count & 0xFFFFFFFFull), clock);
+                if (change != lmap::PlaceWatch::Change::None) {
+                    vh::log("Places: %08X %s at %02d:%02d, robbed %u time(s)", place.hash,
+                            change == lmap::PlaceWatch::Change::Closed ? "closed" : "open again", clock / 60, clock % 60,
+                            static_cast<unsigned>(count & 0xFFFFFFFFull));
+                }
+            }
+            if (placeCursor >= places.size()) {
+                placeCursor = 0;
+                placeResumeMs = nowMs + 3000;
+                std::vector<lmap::ClosedPlace> closed;
+                for (const auto& place : places) {
+                    if (place.watch.closed()) closed.push_back({place.hash, place.watch.reopenMinute()});
+                }
+                g_bridge.setClosedPlaces(closed);
             }
         }
 

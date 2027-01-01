@@ -7,6 +7,9 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 - **Les 11 véhicules rares se cochent tout seuls** quand vous montez dedans, à l'endroit de leur marqueur (Seashark Hydroblast, Hauners Ridgway, Buckingham Volatus…). Le mod vérifie que c'est le bon modèle : votre voiture garée à côté ne coche rien. Ceux pris avant cette version restent à cocher à la main.
 - **Clics du menu qui touchaient encore le jeu derrière, avec un mod de contrôles clavier et souris** : ce genre de mod peut lire la souris en direct, par une voie que le mod ne retenait pas. Tant que le menu est ouvert, les clics et la molette y sont maintenant retenus aussi. Pas encore vérifié chez quelqu'un qui avait le défaut. Merci à hbrar0066 pour son journal (issue 42).
 - **Un journal plus court** : le délai de synchronisation et le pointeur suivi sur la carte n'y sont plus répétés à chaque ouverture de la carte.
+- **Échap ferme le menu du mod sans quitter la carte du jeu** : la même pression fermait les deux.
+- **La téléportation évite aussi les toits là où la hauteur exacte n'est pas connue** (véhicules rares, trésors, vêtements…) : elle vise la hauteur du sol à cet endroit.
+- **Les lieux de braquage fermés se voient sur la carte** : un petit sens interdit sur le marqueur et « Fermé actuellement » sur sa fiche, tant que le jeu garde le lieu fermé (après un braquage, la nuit…). Après un braquage fait devant le mod, la fiche donne aussi une heure de réouverture, à l'heure du jeu : c'est une estimation, d'après un seul commerce chronométré (un peu plus de 12 heures). Si vous masquez les points trouvés, un lieu déjà braqué reste masqué.
 
 ## 1.53 — 1er janvier 2027
 

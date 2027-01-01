@@ -301,6 +301,8 @@ const UiStringDef kUiStrings[] = {
     {"ui.place_here", L"Put the marker here (%.0f m)"},
     {"ui.place_original", L"Original position"},
     {"ui.place_moved", L"refined"},
+    {"ui.closed_now", L"Closed now"},
+    {"ui.closed_until", L"Closed · reopens around %02d:%02d (estimate)"},
     {"ui.note_edit", L"Edit the note"},
     {"ui.note_resume", L"Resume my note"},
     {"ui.note_mine", L"My note"},

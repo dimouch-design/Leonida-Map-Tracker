@@ -455,6 +455,27 @@ struct OverlayAppState {
         markerWorldPos(m, wx, wy);
         return projectPausePin(wx, wy, pauseMarkerZ(m, wx, wy), sx, sy);
     }
+    // The places closed now that the map shows, whoever draws their icon, with where it is on screen
+    template<class Fn>
+    void eachClosedPin(Fn fn) const {
+        if (!nativeMap.active || !cfg.overlayEnabled) return;
+        for (const MarkerRef& ref : data.closedMarkers()) {
+            const Marker* m = data.getMarker(ref);
+            if (!m || (cfg.source != ref.source && cfg.source != MapSource::Both) || data.vague(*m)) continue;
+            const Category* cat = data.getCategory(ref);
+            if ((cat && !cat->enabled) || !data.inDistrict(*m) || (hidingCollected() && m->collectedCached)) continue;
+            const PinLayer layer = pinLayer(*m);
+            float sx = 0.0f, sy = 0.0f;
+            if (layer == PinLayer::Hidden || !projectPausePin(*m, sx, sy)) continue;
+            if (sx < 0.0f || sy < 0.0f || sx > viewW || sy > viewH || mapMask.hidesPin(sx, sy, layer == PinLayer::Game)) continue;
+            fn(sx, sy);
+        }
+    }
+    int closedPinsShown() const {
+        int shown = 0;
+        eachClosedPin([&](float, float) { ++shown; });
+        return shown;
+    }
     bool liveDrawDistricts = false;
     bool patchGamePins(SharedBridge& bridge, const std::vector<SharedBridge::PinEdit>& updates) {
         const auto count = pauseSelection.capacity();

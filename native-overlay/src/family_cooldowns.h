@@ -23,6 +23,16 @@ struct FamilyCooldownEntry {
 bool readExhaustedFamilyCooldowns(const void* gameBase, uint32_t gameVersion,
                                   std::vector<FamilyCooldownEntry>& out);
 
+#ifdef LMAP_RESEARCH
+// Research: the same table with what will expire, and when, as the game keeps it
+struct TimedFamilyCooldown {
+    uint64_t key = 0;
+    uint32_t expire = 0;
+    uint32_t rest = 0;
+};
+bool readTimedFamilyCooldowns(const void* gameBase, uint32_t gameVersion, std::vector<TimedFamilyCooldown>& out);
+#endif
+
 // categoryFilter: 0 = accept any category (0..2); 1 = StoryVariation stage index; 2 = LocationIndex.
 // variationFilter: -1 (kFamilyCooldownAnyVariation) = accept any variation; >= 0 = exact int8 match.
 inline bool matchesFamilyCooldown(const std::vector<FamilyCooldownEntry>& exhausted,

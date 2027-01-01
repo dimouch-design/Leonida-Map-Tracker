@@ -84,6 +84,15 @@ inline bool teleportKnownZ(bool hasFloor, float floorZ, float knownZ, float& out
 // room or under water. Under water the surface is right, as ever.
 inline bool teleportMarkerZUsable(const TeleportFloor& f, float markerZ) { return !(f.hasWater && f.waterZ > markerZ + 1.0f); }
 
+// The height drawn on the map, when the game's data gives none: that of the ground on an 8 m grid, or of the deck or
+// roof the marker is said to be on. Looked for from a little above, as the real floor may be higher on a slope.
+// 0 is the sea, or unknown: the usual way.
+inline bool teleportMapZ(float mapZ, float& outZ) {
+    if (mapZ == 0.0f) return false;
+    outZ = mapZ + 1.5f;
+    return true;
+}
+
 // Looked for in vain from high above: the room may only load once the player is in it
 constexpr uint64_t kTeleportCloserMs = 700;
 inline float teleportHoldZ(float highZ, float markerZ, uint64_t lookedMs) { return lookedMs < kTeleportCloserMs ? highZ : markerZ + 1.0f; }

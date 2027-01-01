@@ -443,6 +443,7 @@ void OverlayWindow::setMenuMode(bool open, bool refocusGame) {
         return;
     }
     m_state.menuOpen = open;
+    m_escapeDown = false;
     m_state.searchFocused = false;
     m_state.leavePresetEditing();
     m_state.leaveNote(true);
@@ -561,6 +562,8 @@ void OverlayWindow::threadMain() {
     const bool hasGameItems = gameItems.load(m_state.baseDir / "data" / "game_items.txt");
     if (m_bridge) m_bridge->gameSyncEnabled.store(m_state.cfg.gameSync, std::memory_order_relaxed);
     LearnedItems learnedItems;
+    std::vector<ClosedPlace> closedPlaces;  // as the game last told them
+    size_t closedLearnt = 0;
     constexpr double kLearnMaxDist = 25.0;  // a farther match ticks the marker but is not remembered
     learnedItems.load(m_state.baseDir / "learned_items.txt");
     vh::log("Game sync: %zu known items, %zu learnt by position, %s", gameItems.items().size(),
@@ -820,6 +823,18 @@ void OverlayWindow::threadMain() {
             if (m_bridge->saveReloaded.exchange(false, std::memory_order_acq_rel)) {
                 gameSyncResolver = GameSyncResolver{};
                 if (!refineCatalog.empty()) m_bridge->setRefineExcluded(buildRefineExcluded());
+            }
+            // The list again when a place's marker has just been learnt: it may be one of them
+            if (hasGameItems && (m_bridge->takeClosedPlaces(closedPlaces) || (!closedPlaces.empty() && closedLearnt != learnedItems.size()))) {
+                closedLearnt = learnedItems.size();
+                std::vector<std::pair<std::string, int>> closed;
+                for (const auto& place : closedPlaces) {
+                    const GameItem* item = gameItems.find(place.hash);
+                    const std::string* key = !item ? nullptr : item->kind == 'q' ? learnedItems.find(place.hash) : &item->progressKey;
+                    if (key) closed.emplace_back(*key, place.reopenMinute);
+                }
+                m_state.data.setClosed(closed);
+                m_redraw.reset();
             }
             refinedCoords.clear();
             m_bridge->takeRefinedCoords(refinedCoords);
@@ -1729,6 +1744,16 @@ LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
             if (m_state.menuOpen && m_bridge) {
                 const bool repeat = (lParam & (1 << 30)) != 0;
                 if (repeat && !(m_state.noteEditing ? wParam != VK_ESCAPE : repeatsWhileHeld(wParam))) return 0;
+                if (wParam == VK_ESCAPE) {  // once released: the game, given the focus back, saw it still held and left its map too
+                    m_escapeDown = true;
+                    return 0;
+                }
+                m_input.onKeyDown(m_state, *m_bridge, m_bridge->readTelemetry(), wParam);
+                return 0;
+            }
+            break;
+        case WM_KEYUP:
+            if (wParam == VK_ESCAPE && std::exchange(m_escapeDown, false) && m_state.menuOpen && m_bridge) {
                 m_input.onKeyDown(m_state, *m_bridge, m_bridge->readTelemetry(), wParam);
                 return 0;
             }

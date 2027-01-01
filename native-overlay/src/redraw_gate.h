@@ -71,6 +71,8 @@ private:
         bool liveMap = false, liveDrawDistricts = false;
         size_t bannerPins = 0, hiddenByLimit = 0;
         int district = -1;
+        int closedPins = 0;
+        size_t closedPlaces = 0;
         bool districtNames = false;
         float gameShare = 0.0f;  // what the game says is done counts in the districts' progress
         double playerZ = 0.0;  // the minimap's icons are projected at the player's height
@@ -93,7 +95,7 @@ private:
                    nearbyHud == o.nearbyHud && minimapDraws == o.minimapDraws && language == o.language &&
                    liveMap == o.liveMap && liveDrawDistricts == o.liveDrawDistricts && bannerPins == o.bannerPins &&
                    hiddenByLimit == o.hiddenByLimit &&
-                   district == o.district && districtNames == o.districtNames && gameShare == o.gameShare;
+                   closedPins == o.closedPins && closedPlaces == o.closedPlaces && district == o.district && districtNames == o.districtNames && gameShare == o.gameShare;
         }
     };
 
@@ -120,7 +122,8 @@ private:
             if (p.liveMap) p.bannerPins = st.visiblePins.size();
             p.hiddenByLimit = st.hiddenByLimit;
         }
-        if (!p.liveMap || p.liveDrawDistricts || st.pinnedMarker.valid() || st.hoveredMarker.valid()) {
+        p.closedPins = st.closedPinsShown();  // their badge follows the map, over the game's own icons too
+        if (!p.liveMap || p.liveDrawDistricts || p.closedPins > 0 || st.pinnedMarker.valid() || st.hoveredMarker.valid()) {
             p.camera = st.nativeMap.fullComposite;
             p.zPlane = st.nativeMap.zPlane;
             p.vpW = st.nativeMap.vpW;
@@ -168,6 +171,7 @@ private:
         p.offsetY = st.cfg.offsetWy;
         p.language = st.cfg.uiLanguage;
         p.district = st.data.districtFilter;
+        p.closedPlaces = st.data.closedMarkers().size();
         p.districtNames = st.cfg.showDistricts;
         for (float share : st.gameProgress.share) p.gameShare += share;
         // The minimap's icons draw nothing without a marker near enough: its camera, read anew at every
