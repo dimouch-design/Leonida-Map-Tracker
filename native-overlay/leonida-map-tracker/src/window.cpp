@@ -123,6 +123,39 @@ bool isMapMenuModKey(const lmap_pv::MenuInputState& st, uint8_t vk) {
            (st.overlayToggleKey != 0 && vk == st.overlayToggleKey);
 }
 
+void postWheel(HWND overlay, int32_t wheel, POINT pt) {
+    const WPARAM delta = static_cast<uint16_t>(static_cast<int16_t>(std::clamp(wheel * WHEEL_DELTA, -32768, 32767)));
+    post(overlay, WM_MOUSEWHEEL, delta << 16, pointLParam(pt));
+}
+
+bool handlePassthroughMouse(HWND overlay, const lmap_pv::MenuInputState& st, POINT pt, uint8_t buttons,
+                            uint8_t before, int32_t wheel) {
+    // 暂停地图中打开菜单：仅接管落在模组面板内的点击、拖拽与滚轮，地图区域鼠标操作完全透传给游戏。
+    const bool over = pointOverPanels(st, pt);
+    const uint8_t pressed = static_cast<uint8_t>(buttons & ~before);
+    uint8_t owned = g_ownedButtons.load();
+    const uint8_t ownedReleased = static_cast<uint8_t>((before & ~buttons) & owned);
+    bool consume = false;
+
+    if (pressed && over) {
+        owned |= pressed;
+        consume = true;
+        if (pressed & 1) post(overlay, WM_LBUTTONDOWN, buttons & 1, pointLParam(pt));
+    }
+    if (ownedReleased) {
+        owned &= static_cast<uint8_t>(~ownedReleased);
+        consume = true;
+        if (ownedReleased & 1) post(overlay, WM_LBUTTONUP, buttons & 1, pointLParam(pt));
+    }
+    g_ownedButtons.store(owned);
+    if ((buttons & owned) != 0) consume = true;
+    if (wheel != 0 && over) {
+        postWheel(overlay, wheel, pt);
+        consume = true;
+    }
+    return consume;
+}
+
 // What the window gets while it has the focus, besides what the callbacks post: typed text, mouse moves
 void pump() {
     const HWND overlay = g_overlay;
@@ -201,43 +234,9 @@ bool onMouse(uint8_t buttons, int32_t, int32_t, int32_t wheel) {
     POINT pt{};
     pointer(pt);
     const MenuInputState st = readMenuInput();
-    if (st.passthroughMap) {
-        // 暂停地图中打开菜单：仅接管落在模组面板内的点击、拖拽与滚轮，地图区域鼠标操作完全透传给游戏。
-        const bool over = pointOverPanels(st, pt);
-        const uint8_t pressed = static_cast<uint8_t>(buttons & ~before);
-        const uint8_t released = static_cast<uint8_t>(before & ~buttons);
-        uint8_t owned = g_ownedButtons.load();
-        bool consume = false;
-
-        if (pressed) {
-            if (over) {
-                owned |= pressed;
-                consume = true;
-                if (pressed & 1) post(overlay, WM_LBUTTONDOWN, buttons & 1, pointLParam(pt));
-            }
-        }
-        if (released) {
-            const uint8_t ownedReleased = static_cast<uint8_t>(released & owned);
-            if (ownedReleased) {
-                owned &= static_cast<uint8_t>(~ownedReleased);
-                consume = true;
-                if (ownedReleased & 1) post(overlay, WM_LBUTTONUP, buttons & 1, pointLParam(pt));
-            }
-        }
-        g_ownedButtons.store(owned);
-        if ((buttons & owned) != 0) consume = true;
-        if (wheel != 0 && over) {
-            const WPARAM delta = static_cast<uint16_t>(static_cast<int16_t>(std::clamp(wheel * WHEEL_DELTA, -32768, 32767)));
-            post(overlay, WM_MOUSEWHEEL, delta << 16, pointLParam(pt));
-            consume = true;
-        }
-        return consume;
-    }
+    if (st.passthroughMap) return handlePassthroughMouse(overlay, st, pt, buttons, before, wheel);
     if ((buttons ^ before) & 1) post(overlay, (buttons & 1) ? WM_LBUTTONDOWN : WM_LBUTTONUP, buttons & 1, pointLParam(pt));
-    if (wheel != 0) {
-        const WPARAM delta = static_cast<uint16_t>(static_cast<int16_t>(std::clamp(wheel * WHEEL_DELTA, -32768, 32767)));
-        post(overlay, WM_MOUSEWHEEL, delta << 16, pointLParam(pt));
-    }
+    if (wheel != 0) postWheel(overlay, wheel, pt);
     return true;
 }
 
