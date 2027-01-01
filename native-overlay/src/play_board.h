@@ -1,5 +1,5 @@
 #pragma once
-#include <ctime>
+#include <windows.h>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -84,10 +84,9 @@ private:
 };
 
 inline int localDay() {
-    const std::time_t now = std::time(nullptr);
-    std::tm t{};
-    localtime_s(&t, &now);
-    return dayNumber(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday);
+    SYSTEMTIME t{};
+    GetLocalTime(&t);
+    return dayNumber(t.wYear, t.wMonth, t.wDay);
 }
 
 }  // namespace lmap

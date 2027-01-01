@@ -160,6 +160,7 @@ void UiRenderer::rebuildFonts(const std::wstring& locale) {
         createFormattedFont(dw, spec, 14.5f, DWRITE_FONT_WEIGHT_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontHead);
         createFormattedFont(dw, spec, 12.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontEnd);
         createFormattedFont(dw, spec, 11.5f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, true, m_fontNote);
+        if (m_fontNote) m_fontNote->SetTextAlignment(sideAlignment(DWRITE_TEXT_ALIGNMENT_LEADING, spec.rtl));  // beside its picture, like the titles
         const auto slots = fontSlots();
         for (int i = 0; i < kFonts; ++i) m_lookFonts[look][i] = *slots[i];
     }

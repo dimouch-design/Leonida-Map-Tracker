@@ -2,6 +2,14 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## À venir
+
+- **Un nouveau menu, centré sur votre partie.** Il s'ouvre sur un accueil : l'avancement du jeu, votre session, ce qui est bientôt fini avec un bouton « Y aller », vos objets des sept derniers jours et votre dernier badge. Cinq pages avec leur icône : Accueil, Carte, Progrès, Succès, Réglages.
+- **Les filtres en familles** : douze grandes tuiles avec leur avancement, à montrer ou cacher d'un clic ; « › » ouvre leurs catégories une par une. La recherche est sur la même page et propose aussi les catégories. Vos filtres et vos préréglages sont gardés tels quels.
+- **Vos statistiques** (Progrès > Ma partie) : 50 chiffres que le jeu tient lui-même, comme le plus long wheelie, les balles tirées, les distances, l'argent ou les étoiles semées. Le mod ne fait que les lire.
+- **Cent étoiles à gagner** : 33 badges de trois étoiles et un badge caché. Ce que vous avez déjà fait compte dès le premier lancement. Les objets ramassés par jour et leur record partent de cette version. Tout est dans `stats.json`, à côté de `progress.json`. Les messages se coupent dans Réglages > Les plus utiles.
+- **Les réglages les plus utiles en premier** ; les autres n'ont pas changé, dans leurs sections.
+
 ## 1.54 — 1er janvier 2027
 
 - **Les 11 véhicules rares se cochent tout seuls** quand vous montez dedans, à l'endroit de leur marqueur (Seashark Hydroblast, Hauners Ridgway, Buckingham Volatus…). Le mod vérifie que c'est le bon modèle : votre voiture garée à côté ne coche rien. Ceux pris avant cette version restent à cocher à la main.

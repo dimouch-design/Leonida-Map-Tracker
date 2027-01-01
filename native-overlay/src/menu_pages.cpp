@@ -295,7 +295,11 @@ void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
     };
     switch (row.kind) {
         case K::Title:
-            drawWords(dc, tr(st, row.textKey), m_fontHead.Get(), D2D1::RectF(r.left + 2.0f, r.top + 4.0f, r.right, r.bottom), kInk);
+            drawWords(dc, tr(st, row.textKey), m_fontHead.Get(), D2D1::RectF(r.left + 2.0f, r.top + 4.0f, r.right - 90.0f, r.bottom), kInk);
+            if (row.progressIdx == 1 && st.board.session.gained(StatId::PlayTime) >= 60000.0) {  // the session: how long it has lasted
+                drawWords(dc, figure(statText(StatKind::Milliseconds, st.board.session.gained(StatId::PlayTime), statFormat(st))), m_fontEnd.Get(),
+                          D2D1::RectF(r.right - 88.0f, r.top + 4.0f, r.right - 4.0f, r.bottom), kSoft);
+            }
             break;
         case K::HomeHero:
             renderHero(dc, st, r);
@@ -344,7 +348,7 @@ void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
             const float left = c.left + 52.0f, right = c.right - 92.0f;
             const int count = progressCount(line, share);
             wchar_t text[96] = L"";
-            if (line.unit == ProgressUnit::Count && count >= 0) std::swprintf(text, 96, tr(st, "progress.left_d"), line.goal - count);
+            if (line.unit == ProgressUnit::Count && count >= 0) std::swprintf(text, 96, tr(st, "progress.left_d"), std::max(1, line.goal - count));
             drawWords(dc, tr(st, line.textKey), m_fontBody.Get(), D2D1::RectF(left, c.top + 6.0f, right - 62.0f, c.top + 29.0f), kInk);
             drawWords(dc, text[0] ? std::wstring(text) : figure(percentText(st, share, 0)), m_fontEnd.Get(), D2D1::RectF(right - 62.0f, c.top + 6.0f, right, c.top + 29.0f), kSoft);
             drawBar(dc, D2D1::RectF(left, c.top + 34.0f, right, c.top + 41.0f), share / 100.0f, kInfo);

@@ -1222,7 +1222,7 @@ struct OverlayAppState {
         using K = MenuListRow::Kind;
         if (activeTab == MenuTab::Home) {
             add(K::HomeHero, 146.0f);
-            add(K::Title, 30.0f, -1, "home.session");
+            add(K::Title, 30.0f, 1, "home.session");
             add(K::HomeSession, 92.0f);
             homeGoals = cfg.source == MapSource::Gamersky ? std::vector<int>{} : almostDone();
             if (!homeGoals.empty()) add(K::Title, 32.0f, -1, "home.almost");

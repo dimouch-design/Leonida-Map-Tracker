@@ -8051,6 +8051,7 @@ int main(int argc, char** argv) {
             stats.set(lmap::StatId::Driven, 837100);
             stats.set(lmap::StatId::Earned, 1505858);
             stats.set(lmap::StatId::StarsLost, 13);
+            stats.set(lmap::StatId::PlayTime, 268936886 + 4320000);
             st.board.gameStats(stats, 0);
             const int today = lmap::localDay();
             for (int i = 0; i < 7; ++i) st.board.store.days.add(lmap::dayBefore(today, i), (i * 17) % 42);
