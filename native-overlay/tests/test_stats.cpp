@@ -6,6 +6,7 @@
 #include <set>
 #include <sstream>
 
+#include "../src/achievements.h"
 #include "../src/badges.h"
 #include "../src/game_stats.h"
 #include "../src/play_stats.h"
@@ -364,9 +365,121 @@ void board() {
     CHECK(told.size() == 1 && !told[0].live);
     std::puts("[PASS] Board: first stars together, one message a star, objects and places apart, finds of a load not counted");
 }
+
+std::vector<std::pair<int, int>> reports(std::string_view body) {
+    std::vector<std::pair<int, int>> out;
+    readAchievementBody(body, [&](AchievementReport r) { out.push_back({r.id, r.percent}); });
+    return out;
+}
+
+void achievementBodies() {
+    using V = std::vector<std::pair<int, int>>;
+    CHECK(reports(R"({"action":"progressUpdate","serviceConfigId":"x","titleId":1,"userId":"2","achievements":[{"id":"34","percentComplete":74}]})") == (V{{34, 74}}));
+    CHECK(reports(R"({"action":"progressUpdate","achievements":[{"id":"1","percentComplete":100},{"percentComplete": 3, "id": 50}]})") == (V{{1, 100}, {50, 3}}));
+    CHECK(reports(R"({"action":"progressUpdate","achievements":[{"id":"2","percentComplete":250}]})") == (V{{2, 100}}));
+    CHECK(reports(R"({"id":"1","percentComplete":100})").empty());
+    CHECK(reports(R"({"action":"other","achievements":[{"id":"1","percentComplete":100}]})").empty());
+    CHECK(reports(R"({"action":"progressUpdate","achievements":[{"id":"0","percentComplete":100},{"id":"55","percentComplete":1},{"id":"x"},{"id":"9"}]})").empty());
+    CHECK(reports(R"({"action":"progressUpdate","achievements":[{"id":"99999999999999","percentComplete":1}]})").empty());
+    CHECK(reports(R"({"action":"progressUpdate","achievements":[{"id":"7","percentComplete":10)").empty());
+    CHECK(reports("").empty() && reports(std::string_view("\0\xFF", 2)).empty());
+
+    AchievementInbox inbox;
+    for (size_t i = 0; i < AchievementInbox::kMost + 5; ++i) inbox.put({1, 2});
+    CHECK(inbox.take().size() == AchievementInbox::kMost && inbox.take().empty());
+    std::puts("[PASS] Achievements: the reports of the game read, any other request ignored");
+}
+
+// An image as the game's is in memory, whose list of imports asks for the two functions
+struct FakeImage {
+    std::vector<uint8_t> bytes = std::vector<uint8_t>(0x1000);
+    void put32(size_t at, uint32_t v) { std::memcpy(&bytes[at], &v, 4); }
+    void put64(size_t at, uint64_t v) { std::memcpy(&bytes[at], &v, 8); }
+    void text(size_t at, const char* s) { std::memcpy(&bytes[at], s, std::strlen(s) + 1); }
+    explicit FakeImage(const char* dll) {
+        bytes[0] = 'M';
+        bytes[1] = 'Z';
+        put32(0x3C, 0x80);
+        put32(0x80, 0x4550);
+        put32(0x80 + 24, 0x20B);
+        put32(0x80 + 24 + 56, 0x1000);
+        put32(0x80 + 24 + 108, 16);
+        put32(0x80 + 24 + 112 + 8, 0x300);
+        put32(0x300, 0x400);  // another library first
+        put32(0x300 + 12, 0x500);
+        put32(0x300 + 16, 0x480);
+        text(0x500, "other.dll");
+        put32(0x314, 0x440);
+        put32(0x314 + 12, 0x520);
+        put32(0x314 + 16, 0x4C0);
+        text(0x520, dll);
+        put64(0x440, 0x8000000000000007ull);  // by number
+        put64(0x448, 0x600);
+        put64(0x450, 0x700);
+        text(0x602, "HCHttpCallRequestSetRequestBodyString");
+        text(0x702, "HCHttpCallRequestSetRequestBodyBytes");
+    }
+};
+
+std::string g_passed;
+HRESULT __stdcall nextBytes(void*, const uint8_t* body, uint32_t size) {
+    g_passed = "bytes:" + std::string(reinterpret_cast<const char*>(body), size);
+    return 11;
+}
+HRESULT __stdcall nextString(void*, const char* body) {
+    g_passed = body ? "string:" + std::string(body) : "string:null";
+    return 22;
+}
+
+void achievementWatch() {
+    FakeImage image("LIBHTTPCLIENT.gdk.dll");
+    const auto find = [](const FakeImage& i, size_t size) {
+        return findImportSlots(i.bytes.data(), size, 0, "libHttpClient.GDK.dll", "HCHttpCallRequestSetRequestBodyBytes", "HCHttpCallRequestSetRequestBodyString");
+    };
+    const uintptr_t base = reinterpret_cast<uintptr_t>(image.bytes.data());
+    CHECK(find(image, 0x1000).first == base + 0x4D0 && find(image, 0x1000).second == base + 0x4C8);
+    for (size_t cut = 0; cut < 0x702 + 37; ++cut) CHECK(!find(image, cut).both());  // never read past the end
+    FakeImage emptied("libHttpClient.GDK.dll");  // as Larp leaves it: an empty list in the header, the real one elsewhere
+    emptied.put32(0x80 + 24 + 112 + 8, 0x900);
+    CHECK(!find(emptied, 0x1000).both());
+    CHECK(findImportSlots(emptied.bytes.data(), 0x1000, 0x300, "libHttpClient.GDK.dll", "HCHttpCallRequestSetRequestBodyBytes",
+                          "HCHttpCallRequestSetRequestBodyString").both());
+    FakeImage other("someother.dll");
+    CHECK(find(other, 0x1000).first == 0 && find(other, 0x1000).second == 0);
+
+    AchievementInbox inbox;
+    const auto callBytes = [&](const std::string& s) {
+        auto fn = *reinterpret_cast<HRESULT(__stdcall**)(void*, const uint8_t*, uint32_t)>(base + 0x4D0);
+        return fn(nullptr, reinterpret_cast<const uint8_t*>(s.data()), static_cast<uint32_t>(s.size()));
+    };
+    const auto callString = [&](const char* s) { return (*reinterpret_cast<HRESULT(__stdcall**)(void*, const char*)>(base + 0x4C8))(nullptr, s); };
+    using S = AchievementWatch::State;
+    CHECK(AchievementWatch::tryStart(image.bytes.data(), inbox) == S::Waiting);  // the addresses are not there yet
+    const uint64_t first = reinterpret_cast<uint64_t>(&nextBytes), second = reinterpret_cast<uint64_t>(&nextString);
+    image.put64(0x4D0, first);
+    image.put64(0x4C8, second);
+    CHECK(AchievementWatch::tryStart(image.bytes.data(), inbox) == S::Listening);
+    const std::string body = R"({"action":"progressUpdate","achievements":[{"id":"7","percentComplete":100}]})";
+    CHECK(callString(body.c_str()) == 22 && g_passed == "string:" + body);
+    CHECK(callBytes(body) == 11 && g_passed == "bytes:" + body);
+    CHECK(callString(nullptr) == 22 && g_passed == "string:null" && callString("other") == 22);
+    const std::string huge(70000, 'x');
+    CHECK(callString(huge.c_str()) == 22 && g_passed.size() == huge.size() + 7);
+    const auto got = inbox.take();
+    CHECK(got.size() == 2 && got[0].id == 7 && got[1].percent == 100);
+    AchievementWatch::stop();
+    uint64_t back[2];
+    std::memcpy(&back[0], &image.bytes[0x4D0], 8);
+    std::memcpy(&back[1], &image.bytes[0x4C8], 8);
+    CHECK(back[0] == first && back[1] == second);
+    CHECK(callString(body.c_str()) == 22 && inbox.take().empty());
+    std::puts("[PASS] Achievements: the game's calls go on unchanged, and its addresses are given back");
+}
 }  // namespace
 
 int main() {
+    achievementBodies();
+    achievementWatch();
     texts();
     table();
     session();

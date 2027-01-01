@@ -11,10 +11,14 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 #include "blip_tracker.h"
+#ifdef LMAP_ACHIEVEMENT_TRIAL
+#include "achievement_trial.h"
+#endif
 #include "box_watch.h"
 #include "opened_list.h"
 #include "world_blips.h"
@@ -348,6 +352,10 @@ lmap::GpsRouteOps gpsRouteOps() {
     return ops;
 }
 
+#ifdef LMAP_ACHIEVEMENT_TRIAL
+lmap::AchievementTrial& g_achievementTrial = *new lmap::AchievementTrial;  // the game's calls may come until the end
+#endif
+
 // On the script thread, waits for nothing: before ViceHook unloads the plugin, or when another copy takes over.
 void leaveGame() {
     g_bridge.shutdownRequested.store(true, std::memory_order_release);  // the overlay thread ends by itself
@@ -356,6 +364,9 @@ void leaveGame() {
         releaseTeleport(g_teleport);
     }
     g_gpsRoute.clear(gpsRouteOps());
+#ifdef LMAP_ACHIEVEMENT_TRIAL
+    g_achievementTrial.stop();
+#endif
     std::lock_guard liveGuard(g_bridge.liveMapMtx);
     g_bridge.liveTracker = nullptr;
     g_bridge.liveSupported.store(false, std::memory_order_release);
@@ -867,6 +878,10 @@ void scriptLoop() {
         // The pauses and the path are counted in time: in frames they shrank as the frame rate rose (a path of
         // "60 seconds" was 15 at 120 frames a second)
         const uint64_t nowMs = GetTickCount64();
+
+#ifdef LMAP_ACHIEVEMENT_TRIAL
+        g_achievementTrial.tick(nowMs, dataDir, pedValidTicks > 240 && !(hasFade && isScreenFadedOut() != FALSE));
+#endif
 
         // 1. While Control Menu is open, block keyboard input to the game (controller untouched)
         if (g_bridge.menuOpen.load(std::memory_order_acquire)) {
@@ -2098,6 +2113,13 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved) {
         vh::api().scriptRegister(hModule, scriptMain);
         if (vh::api().unloadHandlerRegister) vh::api().unloadHandlerRegister(hModule, leaveGame);
         g_registered.store(true, std::memory_order_release);
+#ifdef LMAP_ACHIEVEMENT_TRIAL
+        HMODULE pinned = nullptr;  // its code must stay for the thread and for the game's calls
+        if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                               reinterpret_cast<LPCWSTR>(&scriptMain), &pinned)) {
+            std::thread([] { g_achievementTrial.listen(); }).detach();
+        }
+#endif
     } else if (reason == DLL_PROCESS_DETACH) {
         g_bridge.shutdownRequested.store(true, std::memory_order_release);
         // The game is ending (lpReserved set): the other threads are gone and ViceHook may be too. Nothing
