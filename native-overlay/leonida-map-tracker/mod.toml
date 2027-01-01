@@ -1,5 +1,5 @@
 name = "Leonida Map Tracker"
-version = "1.52"
+version = "1.53"
 author = "Dimouch-Mod"
 description = "Collectible markers on the pause map and the minimap, ticked as you find them in the game. N opens the menu."
 library = "libleonida_map_tracker.so"

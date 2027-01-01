@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <sub>Version 1.52 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook ou/or VISE · par / by <b>Dimouch-Mod</b><br>
+  <sub>Version 1.53 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook ou/or VISE · par / by <b>Dimouch-Mod</b><br>
   Version dérivée, non officielle, de LeonidaInteractiveMap 1.0.0 (<a href="#licences-and-credits">crédits</a>) · <i>Unofficial derivative, not maintained by the original authors</i></sub>
 </p>
 
@@ -39,7 +39,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
   <br><sub>La carte du jeu en 1.33 (thème Stickers, sous VISE) : la recherche du menu, la fiche d'un objet avec ses boutons Itinéraire et Tournée, et le suivi de collecte.</sub>
 </p>
 
-- 🗺️ **Plus de 5 000 marqueurs** sur la carte de pause, avec une fiche expliquée en français, à la souris comme à la manette.
+- 🗺️ **Plus de 7 700 marqueurs** sur la carte de pause, avec une fiche expliquée en français, à la souris comme à la manette.
 - ✅ **Coche automatique** : le mod demande au jeu ce que vous avez trouvé, y compris avant de l'installer pour beaucoup d'objets.
 - 💯 **Onglet 100 %** : ce que le jeu compte, ligne par ligne, et ce qu'il vous reste à faire.
 - 🏙️ **Progression par quartier** : 29 quartiers, leur pourcentage, et une tournée de ce qui manque dans chacun.
@@ -85,7 +85,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 <summary><b>Mise à jour, vérification, désinstallation, VISE</b></summary>
 
 - **Avec VISE** (conseillé) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Le journal est alors `vise.log`, à côté de `vodka.exe`, où les lignes du mod commencent par `[ViceHook] [LeonidaMap]`. Testé avec VISE 0.9.1.
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.52`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.53`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et les dossiers `data` et `icons` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer. Même chose pour une ancienne copie du mod gardée sous un autre nom en `.asi` : elle serait lancée aussi.
 - **Votre progression** est dans `LeonidaMap\progress.json`, avec une copie de secours à côté (`progress.json.bak`). Pour repartir de zéro, supprimer les deux, jeu fermé. Le dossier `LeonidaMap\backups` garde en plus une copie par jour de jeu (les cinq dernières) : pour revenir à l'une d'elles, **Réglages > Synchronisation avec le jeu > Restaurer ma progression** (deux clics sur la copie). La progression remplacée reste dans cette liste. À la main, jeu fermé : copier la copie à la place de `progress.json`.
@@ -115,7 +115,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 #### 🗺️ Sur la grande carte
 - **Des icônes dessinées pour le mod**, une par famille d'objets, en **quatre thèmes** : Néon, Arcade, Stickers et Braise. Le menu, les fiches et le suivi de collecte prennent le même style. Le thème se change d'un clic, en haut des réglages.
 - **Icônes au choix**, séparément du thème : réglage « Icônes » : celles du thème, « Style jeu » (comme les lieux du jeu), « Pastilles » (rondes, en couleur) ou « Sombres ».
-- **Plus de 5 000 marqueurs** : ceux de MapGenie, complétés par ce que seul Gamersky avait (645 marqueurs : événements aléatoires, easter eggs, missions… décochés au départ), et 1 411 coffres jaunes, 133 conteneurs et 277 caisses SCOOP, 321 coffres-forts avec leur code s'il est connu, 519 rencontres de rue et d'autres lieux, éteints au départ. Tous sont posés au bon endroit sur la carte du jeu, y compris sur écran ultralarge, sans clignotement pendant les déplacements.
+- **Plus de 7 700 marqueurs** : ceux de MapGenie, complétés par ce que seul Gamersky avait (645 marqueurs : événements aléatoires, easter eggs, missions… décochés au départ), et 1 411 coffres jaunes, 133 conteneurs et 277 caisses SCOOP, 321 coffres-forts avec leur code s'il est connu, 519 rencontres de rue et d'autres lieux, éteints au départ. Tous sont posés au bon endroit sur la carte du jeu, y compris sur écran ultralarge, sans clignotement pendant les déplacements.
 - **Fiche détaillée** au survol d'une icône : titre, emplacement expliqué en français (3 155 descriptions traduites), distance, et si l'objet est déjà collecté.
 - **À la souris comme à la manette** : la fiche s'ouvre aussi quand le sélecteur de la manette passe sur une icône ; **maintenir Y/△** la marque trouvée, **maintenir X/□** y téléporte (loin des icônes du jeu, X pose aussi un repère du jeu : un appui court sur X le retire).
 - **Guide de configuration** à la première ouverture de la carte : langue, marqueurs, premier filtre, mini-carte, son… Il se rouvre depuis les réglages.
@@ -388,7 +388,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
   <br><sub>The game's map in 1.33 (Stickers theme, under VISE): the menu's search, an item's card with its Route and Tour buttons, and the collection tracker (interface in French here, also in English).</sub>
 </p>
 
-- 🗺️ **5,000+ markers** on the pause map, each with a detailed card, with the mouse or the controller.
+- 🗺️ **7,700+ markers** on the pause map, each with a detailed card, with the mouse or the controller.
 - ✅ **Automatic ticking**: the mod asks the game what you have found, for many items even before you installed it.
 - 💯 **100% tab**: what the game counts, line by line, and what you have left to do.
 - 📍 **Minimap**: the nearest missing items, shown with the game's own blips or the mod's icons (turn it on in the menu).
@@ -426,7 +426,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 <summary><b>Updating, checking, uninstalling, VISE</b></summary>
 
 - **With VISE** (recommended): copy the same items into the `plugins` folder instead of `mods`. The log is then `vise.log`, beside `vodka.exe`, where the mod's lines start with `[ViceHook] [LeonidaMap]`. Tested with VISE 0.9.1.
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.52`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.53`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` and `icons` folders (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present, and any older copy of this mod kept under another `.asi` name: it would be loaded too.
 - **Your progress** is in `LeonidaMap\progress.json`, with a backup beside it (`progress.json.bak`). To start again from zero, delete both with the game closed. The `LeonidaMap\backups` folder also keeps one copy per day played (the last five): to go back to one, **Settings > Game Sync > Restore My Progress** (two clicks on the copy). The progress it replaces stays in that list. By hand, with the game closed: copy it over `progress.json`.
@@ -458,7 +458,7 @@ If the icons lag behind or run ahead while the map moves, try **Automatic Sync D
 - **Icons drawn for the mod**, one per family of items, in **four themes**: Neon, Arcade, Stickers and Ember. The menu, the cards and the collection tracker take the same look. Change the theme with one click, at the top of the settings.
 - **Pick the icons apart from the theme**: the "Icons" setting has the theme's own, "As the game" (like the places of the game), "Dots" (round, in full colour) or "Dark".
 - **Setup guide** the first time you open the map: language, markers, your first filter, minimap, sound… It can be opened again from the settings.
-- **On the pause map**: 5,000+ markers at the right place, ultrawide included, no flicker while panning: MapGenie's, completed with what only Gamersky had (645 markers: random events, easter eggs, missions… hidden at first), and 1,411 yellow boxes, 133 SCOOP containers, 277 SCOOP crates, 321 safes with their code when it is known, 519 street encounters and other places, off at first. A detailed card on hover (title, location, distance, collected or not), **with the mouse or the controller's map selector**. With the controller, **hold Y/△** on the card's item to mark it found, **hold X/□** to teleport there (away from the game's icons, X also adds a game marker: a short press on X removes it). Menu (`N`) with filters (**kept from one session to the next**), **your own filter presets** (up to 8 named selections, one click to switch), search and settings; teleport (`G`) and manual marking (`C`).
+- **On the pause map**: 7,700+ markers at the right place, ultrawide included, no flicker while panning: MapGenie's, completed with what only Gamersky had (645 markers: random events, easter eggs, missions… hidden at first), and 1,411 yellow boxes, 133 SCOOP containers, 277 SCOOP crates, 321 safes with their code when it is known, 519 street encounters and other places, off at first. A detailed card on hover (title, location, distance, collected or not), **with the mouse or the controller's map selector**. With the controller, **hold Y/△** on the card's item to mark it found, **hold X/□** to teleport there (away from the game's icons, X also adds a game marker: a short press on X removes it). Menu (`N`) with filters (**kept from one session to the next**), **your own filter presets** (up to 8 named selections, one click to switch), search and settings; teleport (`G`) and manual marking (`C`).
 <p align="center">
   <img src="docs/images/themes.webp" alt="The mod's menu in its four themes: Neon, Arcade, Stickers and Ember" width="100%">
   <br><sub>The menu in its four themes: Neon, Arcade, Stickers and Ember (drawn by the mod outside the game).</sub>

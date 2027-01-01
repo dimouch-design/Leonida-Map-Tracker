@@ -2,7 +2,7 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
-## À venir
+## 1.53 — 1er janvier 2027
 
 - **Une touche pour masquer ou afficher les points trouvés**, directement sur la carte. Aucune au départ : choisissez-la dans Réglages > Touches (`hide_found_key` dans le `.ini`). Demandé par DecRORO (issue 50).
 - **Clics du menu qui touchaient encore le jeu derrière, avec ViceHook seul** : le mod ne gardait que le premier. Il remet maintenant son interception en place après chaque clic. Pas vérifié chez quelqu'un qui avait le défaut : s'il continue, `ViceHook.log` dit maintenant ce qui s'est passé (lignes « Menu: »). Signalé par hbrar0066 (issue 42).
