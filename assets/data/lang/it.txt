@@ -305,6 +305,7 @@ input.route_to = Percorso: %ls, %.0f m
 input.route_to_on_close = Percorso: %ls, %.0f m (impostato alla chiusura della mappa)
 input.route_next = Trovato! Il prossimo: %ls, %.0f m
 input.route_cleared = Percorso cancellato
+input.route_cleared_on_close = Percorso cancellato (scompare alla chiusura della mappa)
 input.route_none = Non resta nulla da trovare nei tuoi filtri
 input.route_category_done = %ls: non resta nulla da trovare
 ui.tour_here = ⟳ Giro

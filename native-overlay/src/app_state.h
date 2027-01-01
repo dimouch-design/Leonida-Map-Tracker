@@ -760,6 +760,26 @@ struct OverlayAppState {
         wy += cfg.offsetWy;
     }
 
+    // The route's marker, or another one on the same spot: a shop's ATM, a metre away, may be the one picked
+    static constexpr double kRouteSpotM = 5.0;
+    bool onRouteSpot(const MarkerRef& ref) const {
+        if (!routeMarker.valid() || !ref.valid()) return false;
+        if (ref == routeMarker) return true;
+        const Marker* m = data.getMarker(ref);
+        if (!m) return false;
+        double wx = 0.0, wy = 0.0;
+        markerWorldPos(*m, wx, wy);
+        return std::hypot(wx - routeWx, wy - routeWy) <= kRouteSpotM;
+    }
+    // No marker picked, and the pointer on the route's own mark (its marker hidden by a filter, say). The game
+    // draws the mark up to a building's height above its spot.
+    bool pointerOnRoute() const {
+        if (!nativeMap.active || menuOpen || !cfg.overlayEnabled || !routeMarker.valid() || hoveredMarker.valid()) return false;
+        float sx = 0.0f, sy = 0.0f;
+        if (!nativeMap.projectWorldToDip(routeWx, routeWy, nativeMap.terrainOrPlaneZ(routeWx, routeWy), viewW, viewH, sx, sy)) return false;
+        return std::fabs(mouseX - sx) <= 28.0f && mouseY - sy <= 28.0f && sy - mouseY <= 52.0f;
+    }
+
     // The game font lacks Arabic. MapGenie's base names are English, but
     // Gamersky needs the same English links and overrides as the regular UI.
     std::unordered_map<std::string, std::string> englishGamerskyNames;

@@ -304,6 +304,7 @@ input.route_to = المسار: %ls، %.0f م
 input.route_to_on_close = المسار: %ls، %.0f م (يُحدد عند إغلاق الخريطة)
 input.route_next = تم العثور عليه! التالي: %ls، %.0f م
 input.route_cleared = تم إلغاء المسار
+input.route_cleared_on_close = تم إلغاء المسار (يختفي عند إغلاق الخريطة)
 input.route_none = لم يبقَ شيء للعثور عليه ضمن فلاترك الحالية
 input.route_category_done = %ls: لم يبقَ شيء للعثور عليه
 ui.tour_here = ⟳ بدء جولة الجمع

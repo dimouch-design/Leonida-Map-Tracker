@@ -304,6 +304,7 @@ input.route_to = Route: %ls, %.0f m
 input.route_to_on_close = Route: %ls, %.0f m (set as the map closes)
 input.route_next = Found! Next one: %ls, %.0f m
 input.route_cleared = Route cleared
+input.route_cleared_on_close = Route cleared (it goes as the map closes)
 input.route_none = Nothing left to find in your filters
 input.route_category_done = %ls: nothing left to find
 ui.tour_here = ⟳ Tour

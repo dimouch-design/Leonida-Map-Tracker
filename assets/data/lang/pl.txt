@@ -305,6 +305,7 @@ input.route_to = Trasa: %ls, %.0f m
 input.route_to_on_close = Trasa: %ls, %.0f m (ustawiona po zamknięciu mapy)
 input.route_next = Znalezione! Następny: %ls, %.0f m
 input.route_cleared = Trasa usunięta
+input.route_cleared_on_close = Trasa usunięta (zniknie po zamknięciu mapy)
 input.route_none = W twoich filtrach nie zostało nic do znalezienia
 input.route_category_done = %ls: nic więcej do znalezienia
 ui.tour_here = ⟳ Objazd

@@ -304,6 +304,7 @@ input.route_to = Маршрут: %ls, %.0f м
 input.route_to_on_close = Маршрут: %ls, %.0f м (появится после закрытия карты)
 input.route_next = Найдено! Следующий: %ls, %.0f м
 input.route_cleared = Маршрут убран
+input.route_cleared_on_close = Маршрут убран (исчезнет после закрытия карты)
 input.route_none = В ваших фильтрах больше нечего искать
 input.route_category_done = %ls: больше нечего искать
 ui.tour_here = ⟳ Обход

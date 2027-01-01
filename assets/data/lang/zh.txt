@@ -304,6 +304,7 @@ input.route_to = 导航：%ls，%.0f 米
 input.route_to_on_close = 导航：%ls，%.0f 米（关闭地图后设置）
 input.route_next = 已收集！下一个：%ls，%.0f 米
 input.route_cleared = 导航已清除
+input.route_cleared_on_close = 导航已清除（关闭地图后消失）
 input.route_none = 当前筛选下已无未收集点位
 input.route_category_done = %ls：已全部收集
 ui.tour_here = ⟳ 巡游

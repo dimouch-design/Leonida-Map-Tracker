@@ -495,17 +495,20 @@ void InputController::performRoute(OverlayAppState& st, SharedBridge& bridge, co
     }
     if (st.nativeMap.active || st.menuOpen) {
         const MarkerRef target = st.activeDetailMarker();
-        if (!target.valid()) return;
+        const bool onMark = st.pointerOnRoute();
+        if (!target.valid() && !onMark) return;
         st.routeWaiting = bridge.routePending();
-        if (target == st.routeMarker && st.routeOn(tel)) {  // the same marker again: the route is taken off
+        if ((onMark || st.onRouteSpot(target)) && st.routeOn(tel)) {  // the same spot again: the route is taken off
             if (st.tourActive()) {
                 endTour(st, bridge, tel, "input.tour_stopped");
                 return;
             }
             clearRoute(st, bridge, tel);
-            st.showToast(tr(st, "input.route_cleared"), 2.2);
+            // As it was set: the game takes it off once its map closes
+            st.showToast(tr(st, st.nativeMap.active ? "input.route_cleared_on_close" : "input.route_cleared"), 2.6);
             return;
         }
+        if (!target.valid()) return;
         if (tour) {  // the marker's category, from the player (from the marker without a player)
             const Marker* m = st.data.getMarker(target);
             if (!m) return;

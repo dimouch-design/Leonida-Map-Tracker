@@ -113,8 +113,8 @@ public:
     bool draggingPanel() const { return m_drag != Drag::None; }
     void onMouseWheel(OverlayAppState& st, float x, float y, int delta);
     void onKeyDown(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, WPARAM vk);
-    // Route key: on the map, to the marker of the card (again: the route is taken off); while playing, to the
-    // nearest marker left in the filters.
+    // Route key: on the map, to the marker of the card (again, or on the route's mark: the route is taken off);
+    // while playing, to the nearest marker left in the filters.
     void performRoute(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, bool tour = false);
     void onNoteKey(OverlayAppState& st, WPARAM vk);
     void onChar(OverlayAppState& st, wchar_t ch);

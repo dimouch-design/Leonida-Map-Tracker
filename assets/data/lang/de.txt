@@ -304,6 +304,7 @@ input.route_to = Route: %ls, %.0f m
 input.route_to_on_close = Route: %ls, %.0f m (wird beim Schließen der Karte gesetzt)
 input.route_next = Gefunden! Nächstes: %ls, %.0f m
 input.route_cleared = Route gelöscht
+input.route_cleared_on_close = Route gelöscht (verschwindet beim Schließen der Karte)
 input.route_none = In deinen Filtern ist nichts mehr zu finden
 input.route_category_done = %ls: nichts mehr zu finden
 ui.tour_here = ⟳ Tour

@@ -2105,6 +2105,74 @@ int main(int argc, char** argv) {
             pt = players;
             std::puts("[PASS] A route asked on the map, or whose marker is found, is never left without its button");
         }
+        {
+            // The Route key takes the route off from a marker on the same spot, or from the route's mark alone
+            const auto savedCam = st.nativeMap;
+            const auto savedHover = st.hoveredMarker, savedPin = st.pinnedMarker;
+            const float savedX = st.mouseX, savedY = st.mouseY;
+            const bool savedOverlay = st.cfg.overlayEnabled, savedCard = st.cfg.showDetailOnHover;
+            st.cfg.overlayEnabled = st.cfg.showDetailOnHover = true;
+            st.pinnedMarker = {};
+            auto route = [&]() {
+                st.nativeMap.active = false;
+                st.hoveredMarker = {};
+                st.routeMarker = {};
+                ri.performRoute(st, rb, pt);
+                CHECK(rb.takeRoute(req) && !req.clear);
+                pt.waypointActive = pt.waypointOwn = true;
+                pt.waypointWx = req.wx;
+                pt.waypointWy = req.wy;
+                st.nativeMap.active = true;
+                return 0;
+            };
+            CHECK(route() == 0);
+            const lmap::MarkerRef to = st.routeMarker;
+            const lmap::MarkerRef beside{to.source, to.index ? to.index - 1 : to.index + 1};
+            auto& neighbour = ds.markers[beside.index];
+            const auto wasWx = neighbour.wx, wasWy = neighbour.wy;
+            neighbour.wx = st.routeWx - st.cfg.offsetWx + 1.0;
+            neighbour.wy = st.routeWy - st.cfg.offsetWy;
+            st.hoveredMarker = beside;
+            CHECK(st.onRouteSpot(beside));
+            ri.performRoute(st, rb, pt);
+            CHECK(!st.routeMarker.valid() && rb.takeRoute(req) && req.clear && req.ownOnly);
+            CHECK(!st.onRouteSpot(beside));
+            // Farther away it is another place: the route goes there
+            CHECK(route() == 0);
+            neighbour.wx = st.routeWx - st.cfg.offsetWx + 12.0;
+            st.hoveredMarker = beside;
+            ri.performRoute(st, rb, pt);
+            CHECK(st.routeMarker == beside && rb.takeRoute(req) && !req.clear);
+            neighbour.wx = wasWx;
+            neighbour.wy = wasWy;
+            // No marker under the pointer: on the mark it goes, beside it nothing is asked
+            CHECK(route() == 0);
+            st.nativeMap.camCenterX = st.routeWx;
+            st.nativeMap.camCenterY = st.routeWy;
+            float markX = 0.0f, markY = 0.0f;
+            if (st.nativeMap.projectWorldToDip(st.routeWx, st.routeWy, st.nativeMap.terrainOrPlaneZ(st.routeWx, st.routeWy),
+                                               st.viewW, st.viewH, markX, markY)) {
+                st.mouseX = markX + 60.0f;
+                st.mouseY = markY;
+                ri.performRoute(st, rb, pt);
+                CHECK(st.routeMarker.valid() && !rb.routePending());
+                st.mouseX = markX + 5.0f;
+                ri.performRoute(st, rb, pt);
+                CHECK(!st.routeMarker.valid() && rb.takeRoute(req) && req.clear && req.ownOnly);
+                CHECK(!st.pointerOnRoute());
+                std::puts("[PASS] The Route key on the route's mark, or on a marker beside it, takes the route off");
+            } else {
+                CHECK(!"the map of the test does not project the route");
+            }
+            st.routeMarker = {};
+            st.nativeMap = savedCam;
+            st.hoveredMarker = savedHover;
+            st.pinnedMarker = savedPin;
+            st.mouseX = savedX;
+            st.mouseY = savedY;
+            st.cfg.overlayEnabled = savedOverlay;
+            st.cfg.showDetailOnHover = savedCard;
+        }
         st.nativeMap.active = savedMap;
         st.menuOpen = savedMenu;
         // route_key and route_next are kept

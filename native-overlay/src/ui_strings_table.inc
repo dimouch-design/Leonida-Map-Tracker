@@ -291,6 +291,7 @@ const UiStringDef kUiStrings[] = {
     {"input.revealed", L"Exact spot: "},
     {"input.route_next", L"Found! Next one: %ls, %.0f m"},
     {"input.route_cleared", L"Route cleared"},
+    {"input.route_cleared_on_close", L"Route cleared (it goes as the map closes)"},
     {"input.route_none", L"Nothing left to find in your filters"},
     {"ui.photo_main", L"Main photo"},
     {"ui.photo_delete", L"Delete"},

@@ -304,6 +304,7 @@ input.route_to = Itinéraire : %ls, %.0f m
 input.route_to_on_close = Itinéraire : %ls, %.0f m (posé en fermant la carte)
 input.route_next = Trouvé ! Le suivant : %ls, %.0f m
 input.route_cleared = Itinéraire effacé
+input.route_cleared_on_close = Itinéraire effacé (il disparaît en fermant la carte)
 input.route_none = Plus rien à trouver dans tes filtres
 input.route_category_done = %ls : plus rien à trouver
 ui.tour_here = ⟳ Tournée

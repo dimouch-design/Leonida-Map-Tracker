@@ -305,6 +305,7 @@ input.route_to = Rota: %ls, %.0f m
 input.route_to_on_close = Rota: %ls, %.0f m (marcada ao fechar o mapa)
 input.route_next = Achou! Próximo: %ls, %.0f m
 input.route_cleared = Rota apagada
+input.route_cleared_on_close = Rota apagada (some ao fechar o mapa)
 input.route_none = Nada mais a encontrar nos seus filtros
 input.route_category_done = %ls: nada mais a encontrar
 ui.tour_here = ⟳ Percurso
