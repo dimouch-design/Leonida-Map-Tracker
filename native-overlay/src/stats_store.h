@@ -30,7 +30,8 @@ public:
 private:
     bool m_newer = false;   // written by a later version: read, never written over
     bool m_locked = false;  // could not be read: nothing is written before it is
-    bool m_loaded = false;
+    std::filesystem::path m_unread;  // the file that could not be: itself, or its backup when it is damaged
+    DayCounts m_shown;       // what was there when it was read, to tell what was added since
 };
 
 }  // namespace lmap

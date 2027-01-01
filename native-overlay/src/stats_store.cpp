@@ -63,26 +63,33 @@ bool StatsStore::parse(const std::string& text) {
 void StatsStore::load(const std::filesystem::path& path) {
     std::string content, other;
     const FileRead read = readWholeFile(path, content, 300);
-    m_loaded = true;
     m_locked = read == FileRead::Locked;
     const auto bak = withSuffix(path, L".bak");
     if (m_locked) {  // something to show meanwhile
+        m_unread = path;
         if (readWholeFile(bak, other) == FileRead::Read) parse(other);
+        m_shown = days;
         return;
     }
     if (read == FileRead::Read) {
         if (parse(content)) return;
         CopyFileW(path.c_str(), withSuffix(path, L".damaged").c_str(), FALSE);
     }
-    if (readWholeFile(bak, other, 300) == FileRead::Read) parse(other);
+    const FileRead backup = readWholeFile(bak, other, 300);
+    if (backup == FileRead::Read) parse(other);
+    if (backup == FileRead::Locked) {  // the next save would put the damaged file in its place
+        m_locked = true;
+        m_unread = bak;
+        m_shown = days;
+    }
 }
 
 bool StatsStore::save(const std::filesystem::path& path, int tries) {
     if (m_newer) return true;
-    if (m_locked) {  // what it holds is taken in first: the larger count of a day, the stars of both
+    if (m_locked) {  // what it holds is taken in first: what was added to each day, the stars of both
         StatsStore disk;
         std::string content;
-        const FileRead read = readWholeFile(path, content);
+        const FileRead read = readWholeFile(m_unread, content);
         if (read == FileRead::Locked) return false;
         m_locked = false;
         if (read == FileRead::Read && disk.parse(content)) {
@@ -91,7 +98,7 @@ bool StatsStore::save(const std::filesystem::path& path, int tries) {
                 return true;
             }
             auto merged = disk.days.all();
-            for (const auto& [day, n] : days.all()) merged[day] = std::max(merged[day], n);
+            for (const auto& [day, n] : days.all()) merged[day] += std::max(0, n - m_shown.on(day));
             const bool mine = days.record() > disk.days.record();
             days.restore(std::move(merged), mine ? days.record() : disk.days.record(), mine ? days.recordDay() : disk.days.recordDay());
             for (const auto& [id, won] : disk.stars) {

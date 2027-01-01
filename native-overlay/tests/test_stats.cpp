@@ -175,7 +175,23 @@ void store() {
         CHECK(s.save(file));
         StatsStore again;
         again.load(file);
-        CHECK(again.days.on(20270101) == 12 && again.days.record() == 60 && starsWon(again, "zen") == 1 && starsWon(again, "pilot") == 1);
+        CHECK(again.days.on(20270101) == 15 && again.days.record() == 60 && starsWon(again, "zen") == 1 && starsWon(again, "pilot") == 1);
+    }
+    // Damaged, and its backup held: what the backup has is still there after the next save
+    spill(file, "{");
+    spill(dir / "stats.json.bak", "{\"format\":1,\"days\":{\"20270101\":9},\"stars\":{\"zen\":[20261201,0,0]}}");
+    {
+        const HANDLE bak = CreateFileW((dir / "stats.json.bak").c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+        CHECK(bak != INVALID_HANDLE_VALUE);
+        StatsStore s;
+        s.load(file);
+        s.days.add(20270101, 2);
+        CHECK(!s.save(file, 1));
+        CloseHandle(bak);
+        CHECK(s.save(file));
+        StatsStore again;
+        again.load(file);
+        CHECK(again.days.on(20270101) == 11 && starsWon(again, "zen") == 1);
     }
     CHECK(!StatsStore().parse("[]") && !StatsStore().parse("{\"days\":{}}"));
     StatsStore odd;
@@ -274,15 +290,33 @@ void board() {
         g.set(StatId::Shots, 9000);
         b.gameStats(g, 1);  // another save
         CHECK(b.session.gained(StatId::Shots) == 10);
-        b.found(true, 20270102);
-        b.found(false, 20270102);
+        b.found(true, 20270102, 100.0);
+        b.found(false, 20270102, 101.0);
+        b.settle(105.0);
+        CHECK(b.sessionObjects == 0);  // a moment first: a crowd would mean another save
+        b.settle(114.0);
         CHECK(b.sessionObjects == 1 && b.sessionPlaces == 1 && b.store.days.on(20270102) == 1);
-        b.saveSoon(1.0);
+        // A save loaded without a word: everything it holds comes at once, and nothing of it is counted
+        for (int i = 0; i < 30; ++i) b.found(true, 20270102, 200.0 + i * 0.5);
+        b.settle(211.0);
+        b.settle(213.0);
+        b.found(true, 20270102, 216.0);
+        b.settle(240.0);
+        CHECK(b.sessionObjects == 1 && b.store.days.on(20270102) == 1 && b.store.days.record() == 1);
+        b.found(true, 20270102, 300.0);
+        b.dropPending();  // the game's completion says so
+        b.settle(400.0);
+        CHECK(b.sessionObjects == 1);
+        for (int i = 0; i < 6; ++i) b.found(true, 20270102, 500.0 + i);  // a good moment is one all the same
+        b.settle(520.0);
+        CHECK(b.sessionObjects == 7 && b.store.days.on(20270102) == 7);
+        b.found(true, 20270102, 600.0);
+        b.saveNow();  // the game closes at once
     }
     {
         PlayBoard b;
         b.load(dir);
-        CHECK(b.store.started && b.store.days.on(20270102) == 1 && b.sessionObjects == 0 && starsWon(b.store, "endless") == 2);
+        CHECK(b.store.started && b.store.days.on(20270102) == 8 && b.sessionObjects == 0 && starsWon(b.store, "endless") == 2);
         BadgeInput in;
         in.found = 774;
         b.award(in, 20270103);

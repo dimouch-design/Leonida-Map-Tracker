@@ -569,3 +569,4 @@ badge.hand_in_hand = Main dans la main
 badge.hand_in_hand.about = Temps passé main dans la main
 badge.true_leonidan = Vrai Leonidien
 badge.true_leonidan.about = Une étoile sur chaque badge
+home.places = lieux faits : %d

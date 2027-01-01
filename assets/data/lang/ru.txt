@@ -569,3 +569,4 @@ badge.hand_in_hand = Рука в руке
 badge.hand_in_hand.about = Сколько держались за руки
 badge.true_leonidan = Истинный леонидец
 badge.true_leonidan.about = Звезда на каждом значке
+home.places = пройдено мест: %d

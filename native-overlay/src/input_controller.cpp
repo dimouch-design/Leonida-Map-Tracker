@@ -559,6 +559,7 @@ void InputController::goToLine(OverlayAppState& st, SharedBridge& bridge, const 
     st.tourStops.clear();
     MarkerRef best;
     double bestM = 0.0;
+    const int district = std::exchange(st.data.districtFilter, -1);  // everywhere, whatever district is looked at
     for (int id : line.categories) {
         const auto it = st.data.mapgenie.catIdToIndex.find(id);
         if (it == st.data.mapgenie.catIdToIndex.end()) continue;
@@ -570,6 +571,7 @@ void InputController::goToLine(OverlayAppState& st, SharedBridge& bridge, const 
             bestM = d;
         }
     }
+    st.data.districtFilter = district;
     if (best.valid()) routeTo(st, bridge, tel, best, "input.route_to");
     else st.showToast(tr(st, "input.route_none"), 3.0);
 }
@@ -633,7 +635,7 @@ void InputController::onPadCommand(OverlayAppState& st, SharedBridge& bridge, co
             if (st.focusActive()) {  // the full menu then opens on the district, not on filters that are set aside
                 st.progressByDistrict = true;
                 st.progressMine = false;
-                if (st.activeTab == MenuTab::Filters || st.activeTab == MenuTab::Home) st.activeTab = MenuTab::Progress;
+                if (st.activeTab == MenuTab::Filters || st.activeTab == MenuTab::Search || st.activeTab == MenuTab::Home) st.activeTab = MenuTab::Progress;
             }
             return;
         }
@@ -1069,7 +1071,13 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.searchFocused = true;
             break;
         case BTN_SEARCH_CLEAR:  // and back to the families
-            if (st.activeTab == MenuTab::Search) st.activeTab = MenuTab::Filters;
+            if (st.activeTab == MenuTab::Search) {
+                if (st.focusActive()) {  // that page shows and changes the player's own filters
+                    st.endProgressFocus();
+                    st.showToast(tr(st, "input.progress_filters_back"));
+                }
+                st.activeTab = MenuTab::Filters;
+            }
             st.searchFocused = false;
             st.searchW.clear();
             st.searchResults.clear();
@@ -1501,6 +1509,10 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
         else ds.groups[row.groupIdx].expanded = !ds.groups[row.groupIdx].expanded;
     } else if (row.kind == MenuListRow::Kind::Category) {
         auto& ds = st.data.datasetFor(row.source);
+        if (st.focusActive()) {  // found by the search: the player's own filters first
+            st.endProgressFocus();
+            st.showToast(tr(st, "input.progress_filters_back"));
+        }
         if (row.catIdx >= 0 && row.catIdx < static_cast<int>(ds.categories.size())) {
             ds.categories[row.catIdx].enabled = !ds.categories[row.catIdx].enabled;
             st.saveFilters();

@@ -570,3 +570,4 @@ badge.hand_in_hand = Mano nella mano
 badge.hand_in_hand.about = Tempo passato mano nella mano
 badge.true_leonidan = Vero leonidano
 badge.true_leonidan.about = Una stella su ogni distintivo
+home.places = luoghi fatti: %d

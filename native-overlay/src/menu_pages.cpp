@@ -295,10 +295,16 @@ void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
     };
     switch (row.kind) {
         case K::Title:
-            drawWords(dc, tr(st, row.textKey), m_fontHead.Get(), D2D1::RectF(r.left + 2.0f, r.top + 4.0f, r.right - 90.0f, r.bottom), kInk);
-            if (row.progressIdx == 1 && st.board.session.gained(StatId::PlayTime) >= 60000.0) {  // the session: how long it has lasted
-                drawWords(dc, figure(statText(StatKind::Milliseconds, st.board.session.gained(StatId::PlayTime), statFormat(st))), m_fontEnd.Get(),
-                          D2D1::RectF(r.right - 88.0f, r.top + 4.0f, r.right - 4.0f, r.bottom), kSoft);
+            drawWords(dc, tr(st, row.textKey), m_fontHead.Get(), D2D1::RectF(r.left + 2.0f, r.top + 4.0f, row.progressIdx == 1 ? r.left + 150.0f : r.right, r.bottom), kInk);
+            if (row.progressIdx == 1) {  // the session: the places done, and how long it has lasted
+                wchar_t places[96] = L"";
+                if (st.board.sessionPlaces > 0) std::swprintf(places, 96, tr(st, "home.places"), st.board.sessionPlaces);
+                std::wstring text = places;
+                if (st.board.session.gained(StatId::PlayTime) >= 60000.0) {
+                    if (!text.empty()) text += L"  ·  ";
+                    text += figure(statText(StatKind::Milliseconds, st.board.session.gained(StatId::PlayTime), statFormat(st)));
+                }
+                drawWords(dc, text, m_fontEnd.Get(), D2D1::RectF(r.left + 150.0f, r.top + 4.0f, r.right - 4.0f, r.bottom), kSoft);
             }
             break;
         case K::HomeHero:

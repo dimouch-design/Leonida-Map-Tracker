@@ -569,3 +569,4 @@ badge.hand_in_hand = Hand in Hand
 badge.hand_in_hand.about = Zeit mit Händchenhalten
 badge.true_leonidan = Echter Leonidaner
 badge.true_leonidan.about = Ein Stern auf jedem Abzeichen
+home.places = Orte erledigt: %d

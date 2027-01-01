@@ -1,5 +1,6 @@
 #pragma once
 #include <windows.h>
+#include <algorithm>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -31,16 +32,21 @@ public:
         stats = now;
     }
 
-    // One thing found while playing, whose marker was not ticked yet
-    void found(bool pickup, int day) {
-        if (!pickup) {
-            ++sessionPlaces;
-            return;
+    // One thing found while playing, whose marker was not ticked yet. It counts a moment later: a save loaded without
+    // the game saying so brings all its finds at once, and a day's record never goes down again.
+    static constexpr double kSettleSec = 12.0;  // longer than the game's completion takes to be read again
+    static constexpr size_t kMostTogether = 6;
+    void found(bool pickup, int day, double nowSec) { m_pending.push_back({pickup, day, nowSec}); }
+    void settle(double nowSec) {
+        while (!m_pending.empty() && nowSec - m_pending.front().at >= kSettleSec) {
+            const double until = m_pending.front().at + kSettleSec;
+            const auto end = std::find_if(m_pending.begin(), m_pending.end(), [&](const Find& f) { return f.at > until; });
+            if (static_cast<size_t>(end - m_pending.begin()) > kMostTogether) m_crowdUntil = (end - 1)->at + kSettleSec;
+            count(end);
         }
-        ++sessionObjects;
-        store.days.add(day, 1);
-        m_dirty = true;
     }
+    // What came in the last moments was another save's
+    void dropPending() { m_pending.clear(); }
 
     // The stars deserved by now. The first time of all, they say what was done before the mod counted: see firstStars.
     void award(BadgeInput in, int day) {
@@ -65,6 +71,7 @@ public:
         if (store.save(m_path, 1)) m_dirty = false;
     }
     void saveNow() {
+        if (m_pending.size() <= kMostTogether) count(m_pending.end());
         if (m_dirty && store.save(m_path)) m_dirty = false;
     }
 
@@ -77,6 +84,23 @@ public:
     std::vector<NewStar> news;   // to announce
 
 private:
+    struct Find { bool pickup; int day; double at; };
+    std::vector<Find> m_pending;
+    double m_crowdUntil = -1.0;
+    void count(std::vector<Find>::const_iterator end) {
+        for (auto f = m_pending.cbegin(); f != end; ++f) {
+            if (f->at <= m_crowdUntil) continue;
+            if (!f->pickup) {
+                ++sessionPlaces;
+                continue;
+            }
+            ++sessionObjects;
+            store.days.add(f->day, 1);
+            m_dirty = true;
+        }
+        m_pending.erase(m_pending.cbegin(), end);
+    }
+
     std::filesystem::path m_path;
     uint32_t m_saveSerial = 0;
     bool m_dirty = false;

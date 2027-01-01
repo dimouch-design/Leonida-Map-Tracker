@@ -804,6 +804,7 @@ void scriptLoop() {
     uint64_t pedValidTicks = 0;
     ActiveTeleport& teleport = g_teleport;
     lmap::SaveWatch saveWatch;
+    bool syncWasOn = g_bridge.gameSyncEnabled.load(std::memory_order_relaxed);
     // Resync to the loaded save (#26), see below
     bool resyncActive = false, resyncScanDone = false, resyncStatDone = false, resyncExtraDone = false;
     uint64_t resyncDeadlineMs = 0;
@@ -988,6 +989,7 @@ void scriptLoop() {
 
         // Another save may have been loaded: what it holds is asked again from the start, as at the first load
         auto restartSync = [&](bool whereKnown) {
+            if (!whereKnown) g_bridge.findsDoubtful.store(true, std::memory_order_release);
             settleFinds(scanFinds, whereKnown);
             settleFinds(statFinds, whereKnown);
             g_bridge.cancelPickups(!whereKnown);
@@ -1022,6 +1024,11 @@ void scriptLoop() {
             }
         };
         if (saveWatch.player(tel.valid) == lmap::SaveWatch::Sign::Gap) restartSync(true);
+        // The sync switched on again: what was found meanwhile is ticked, as at a load, but was not found just now
+        if (const bool on = g_bridge.gameSyncEnabled.load(std::memory_order_relaxed); on != syncWasOn) {
+            syncWasOn = on;
+            if (on) restartSync(false);
+        }
 
         // Resync to the loaded save (#26): everything is asked again, and what the game does not say is found is
         // told to the overlay too, which unticks it. One whole pass of each kind of question, a minute at most.
@@ -1589,6 +1596,13 @@ void scriptLoop() {
             if (gameStatsCursor >= lines.size()) {
                 gameStatsCursor = 0;
                 gameStatsResumeMs = nowMs + 10000;
+                // Of the same save still? The game's completion, asked now, tells it: else these figures start a new one
+                alignas(16) uint64_t statId[4];
+                alignas(16) uint64_t value[2] = {0, 0};
+                lmap::makeStatId(lmap::kStatTotalProgress, 0u, joaat("story000"), statId);
+                const bool answered = vh::invoke<int>(ID_STAT_ID_GET_FLOAT, reinterpret_cast<uint64_t>(statId), reinterpret_cast<uint64_t>(value)) != 0;
+                const float total = lmap::checkedShare(answered, std::bit_cast<float>(static_cast<uint32_t>(value[0] & 0xFFFFFFFFull)));
+                if (saveWatch.completion(total) == lmap::SaveWatch::Sign::Progress) restartSync(false);
                 g_bridge.setGameStats(gameStatsRead, saveSerial);
                 if (!gameStatsLogged) {
                     gameStatsLogged = true;

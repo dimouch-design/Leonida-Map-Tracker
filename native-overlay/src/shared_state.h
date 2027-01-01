@@ -126,6 +126,7 @@ struct SharedBridge {
     // Game progress sync: the script thread queues hashes the game reports as found,
     // the overlay thread turns them into collected markers.
     std::atomic<bool> gameSyncEnabled{true};
+    std::atomic<bool> findsDoubtful{false};  // set by the script thread: the finds of the last moments were another save's
     std::atomic<bool> saveReloaded{false};  // set by the script thread on a resync: the overlay counts the sets again from nothing
     std::mutex foundMtx;
     std::vector<uint32_t> foundHashes;

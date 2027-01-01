@@ -833,7 +833,19 @@ struct OverlayAppState {
         if (!data.mapgenie.loaded) in.found = -1;
         in.gameTotal = gameProgress.known() ? gameProgress.total : -1.0;
         in.categoriesDone = 0;
-        for (const auto& c : data.mapgenie.categories) in.categoriesDone += c.totalCount > 0 && c.collectedCount >= c.totalCount ? 1 : 0;
+        // Finished too when the game says so of all the lines it is in, as in the districts
+        std::unordered_map<int, bool> finished;
+        const auto& lines = progressLines();
+        for (size_t i = 0; i < lines.size(); ++i) {
+            for (int id : lines[i].categories) {
+                const auto [it, first] = finished.try_emplace(id, true);
+                it->second = it->second && gameProgress.share[i] >= 99.999f;
+            }
+        }
+        for (const auto& c : data.mapgenie.categories) {
+            const auto line = finished.find(c.id);
+            in.categoriesDone += c.totalCount > 0 && (c.collectedCount >= c.totalCount || (line != finished.end() && line->second)) ? 1 : 0;
+        }
         if (!data.districts.empty()) {
             in.districtsDone = 0;
             for (const auto& d : districtCounts()) in.districtsDone += d.total > 0 && d.left == 0 ? 1 : 0;

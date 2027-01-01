@@ -569,3 +569,4 @@ badge.hand_in_hand = 手牵手
 badge.hand_in_hand.about = 牵手时间
 badge.true_leonidan = 真正的莱昂尼达人
 badge.true_leonidan.about = 每枚徽章都有一颗星
+home.places = 完成地点：%d

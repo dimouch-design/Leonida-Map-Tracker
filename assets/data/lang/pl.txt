@@ -570,3 +570,4 @@ badge.hand_in_hand = Ręka w rękę
 badge.hand_in_hand.about = Czas spędzony za rękę
 badge.true_leonidan = Prawdziwy Leonidanin
 badge.true_leonidan.about = Gwiazdka na każdej odznace
+home.places = zaliczone miejsca: %d

@@ -8057,7 +8057,10 @@ int main(int argc, char** argv) {
             for (int i = 0; i < 7; ++i) st.board.store.days.add(lmap::dayBefore(today, i), (i * 17) % 42);
             st.badgeNow = st.badgeInput();
             st.board.award(st.badgeNow, lmap::dayBefore(today, 1));
-            for (int i = 0; i < 14; ++i) st.board.found(true, today);
+            for (int i = 0; i < 14; ++i) st.board.found(true, today, i * 20.0);
+            st.board.found(false, today, 300.0);
+            st.board.settle(1000.0);
+            CHECK(st.board.sessionObjects == 14 && st.board.sessionPlaces == 1);
 
             // Almost done: begun, not finished, with a marker left, the nearest to its end first
             draw();
@@ -8085,6 +8088,55 @@ int main(int argc, char** argv) {
                 bridge.routesAvailable.store(false);
                 CHECK(goTo(here));
                 CHECK(!st.routeMarker.valid());
+            }
+
+            // With a district chosen, "Go there" still looks everywhere, and the district stays chosen
+            {
+                int district = -1;
+                const auto& line = lines[st.homeGoals[0]];
+                for (int d = 0; d < static_cast<int>(st.data.districts.size()) && district < 0; ++d) {
+                    bool has = false;
+                    for (int m : st.data.districts[d].markers) {
+                        const int of = st.data.mapgenie.markers[m].catId;
+                        has |= std::find(line.categories.begin(), line.categories.end(), of) != line.categories.end();
+                    }
+                    if (!has) district = d;
+                }
+                CHECK(district >= 0);
+                st.data.districtFilter = district;
+                lmap::PlayerTelemetry here = tel;
+                here.valid = true;
+                here.wx = here.wy = 0.0;
+                bridge.routesAvailable.store(true);
+                CHECK(goTo(here));
+                CHECK(st.routeMarker.valid() && st.data.districtFilter == district);
+                CHECK(goTo(here) && !st.routeMarker.valid());
+                st.data.districtFilter = -1;
+            }
+            // The Map page never opens on filters that are set aside
+            {
+                st.cfg.source = lmap::MapSource::MapGenie;
+                CHECK(st.startProgressFocus(st.homeGoals[0]) && st.focusActive());
+                CHECK(press(lmap::BTN_TAB_HOME));
+                input.onKeyDown(st, bridge, tel, VK_OEM_2);
+                draw();
+                CHECK(st.activeTab == lmap::MenuTab::Search && st.focusActive());
+                CHECK(press(lmap::BTN_SEARCH_CLEAR) && !st.focusActive() && lmap::shownInAll(st) == keptFilters);
+                CHECK(st.startProgressFocus(st.homeGoals[0]));
+                input.onKeyDown(st, bridge, tel, VK_OEM_2);
+                for (wchar_t ch : st.data.mapgenie.categories[st.data.mapgenie.catIdToIndex.at(29182)].displayName()) input.onChar(st, ch);
+                draw();
+                CHECK(st.menuRows[0].kind == lmap::MenuListRow::Kind::Category);
+                click(st.listRect.left + 60.0f, st.listRect.top + 12.0f);
+                CHECK(!st.focusActive() && lmap::shownInAll(st) != keptFilters);
+                click(st.listRect.left + 60.0f, st.listRect.top + 12.0f);
+                CHECK(lmap::shownInAll(st) == keptFilters);
+                CHECK(press(lmap::BTN_SEARCH_CLEAR));
+                // What the game says is finished is a finished category, as in the districts
+                const int doneBefore = st.badgeInput().categoriesDone;
+                const float share = std::exchange(st.gameProgress.share[st.homeGoals[0]], 100.0f);
+                CHECK(st.badgeInput().categoriesDone > doneBefore);
+                st.gameProgress.share[st.homeGoals[0]] = share;
             }
 
             // The families of the Map page: each category in one, and one only

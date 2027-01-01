@@ -971,7 +971,7 @@ void OverlayWindow::threadMain() {
                 const int today = localDay();
                 const auto tickFind = [&](const std::vector<std::string>& keys, bool pickup, bool live) {
                     const int added = m_state.data.markCollectedKeys(keys);
-                    if (added > 0 && live) m_state.board.found(pickup, today);
+                    if (added > 0 && live) m_state.board.found(pickup, today, nowSec);
                     return added;
                 };
                 for (const uint32_t hash : foundLive) {
@@ -1106,17 +1106,19 @@ void OverlayWindow::threadMain() {
                 m_state.badgeNow = m_state.badgeInput();
                 m_state.board.award(m_state.badgeNow, localDay());
             }
+            if (m_bridge->findsDoubtful.exchange(false, std::memory_order_acq_rel)) m_state.board.dropPending();
+            m_state.board.settle(nowSec);
             m_state.board.saveSoon(nowSec);
         }
-        if (overlayOpen() && m_state.toastTimer <= 0.0) {
-            const std::wstring said = m_state.takeBadgeNotice();
-            if (!said.empty()) m_state.showToast(said, 5.0);
-        }
-
         if (const int count = collectNotice.takeMessage(overlayOpen())) {
             wchar_t toast[128];
             std::swprintf(toast, 128, m_state.texts.text("sync.toast"), count);
             m_state.showToast(toast, 4.0);
+        }
+        // After the ticks' message, never in its place
+        if (overlayOpen() && m_state.toastTimer <= 0.0) {
+            const std::wstring said = m_state.takeBadgeNotice();
+            if (!said.empty()) m_state.showToast(said, 5.0);
         }
         if (m_state.cfg.updateCheck == 1 && !updatesAsked) {
             updatesAsked = true;

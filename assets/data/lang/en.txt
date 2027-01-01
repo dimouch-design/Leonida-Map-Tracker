@@ -569,3 +569,4 @@ badge.hand_in_hand = Hand in hand
 badge.hand_in_hand.about = Time spent holding hands
 badge.true_leonidan = True Leonidan
 badge.true_leonidan.about = A star on every badge
+home.places = places done: %d

@@ -565,4 +565,5 @@ const UiStringDef kUiStrings[] = {
     {"badge.hand_in_hand.about", L"Time spent holding hands"},
     {"badge.true_leonidan", L"True Leonidan"},
     {"badge.true_leonidan.about", L"A star on every badge"},
+    {"home.places", L"places done: %d"},
 };
