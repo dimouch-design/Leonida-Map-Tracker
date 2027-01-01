@@ -16,6 +16,7 @@
 #include <vector>
 #include "blip_tracker.h"
 #include "box_watch.h"
+#include "opened_list.h"
 #include "world_blips.h"
 #include "vise_icons.h"
 #include "family_cooldowns.h"
@@ -768,6 +769,11 @@ void scriptLoop() {
     const bool hasBoxWatch = g_bridge.gameVersion == kSyncBuild && g_bridge.gameBase && vh::nativeAvailable(ID_STAT_ID_IS_VALID) &&
                              vh::nativeAvailable(ID_STAT_ID_GET_INT);
     vh::log("Yellow boxes: %s", hasBoxWatch ? "ticked as they are opened" : "not available on this build");
+    // And those the game has in its list of what was opened, before the mod too (opened_list.h)
+    lmap::OpenedBoxes openedBoxes;
+    std::vector<lmap::OpenedThing> openedThings;
+    const bool hasOpenedList = g_bridge.gameVersion == kSyncBuild && g_bridge.gameBase;
+    bool openedListLogged = false;
     // An object the game now says is found: ticked as before, and the id of the pickup seen in its category
     auto reportFound = [&](size_t i, const lmap::PlayerTelemetry& now) {
         scanReported[i] = true;
@@ -921,6 +927,7 @@ void scriptLoop() {
             g_bridge.cancelPickups(!whereKnown);
             pickupWatch.reset();
             boxWatch.reset();
+            openedBoxes.restart();
             openPickups.clear();
             if (scanBaselineDone) vh::log("Game sync: a save is loading, the finds are read again");
             syncFlags.reset(scanReported, opReported, opAnswered, kitReported, &discReported, &discAnswered, &famReported);
@@ -947,6 +954,7 @@ void scriptLoop() {
         // told to the overlay too, which unticks it. One whole pass of each kind of question, a minute at most.
         if (g_bridge.resyncRequested.exchange(false, std::memory_order_acq_rel) && !resyncActive) {
             restartSync(false);
+            openedBoxes.forget();
             told.clear();  // what this save holds is told again, and what it finds later too
             g_bridge.saveReloaded.store(true, std::memory_order_release);  // sets are counted again from nothing
             resyncActive = true;
@@ -1008,6 +1016,18 @@ void scriptLoop() {
                     vh::log("Yellow boxes: the game counts one more (%d), no box known here (%.1f, %.1f, %.1f)", count, tel.wx, tel.wy, tel.wz);
                 }
             }
+        }
+        if (hasOpenedList && pedValidTicks > 120 && !tel.screenFadedOut && g_bridge.gameSyncEnabled.load(std::memory_order_relaxed) &&
+            openedBoxes.due(nowMs)) {
+            const bool read = lmap::readOpenedList(reinterpret_cast<uintptr_t>(g_bridge.gameBase) + lmap::kRvaOpenedList,
+                                                   lmap::copyGameMemory, openedThings);
+            if (!openedListLogged) {
+                openedListLogged = true;
+                if (read) vh::log("Yellow boxes: the game's list of what was opened has %zu things", openedThings.size());
+                else vh::log("Yellow boxes: the game's list of what was opened cannot be read");
+            }
+            if (!read) openedBoxes.restart();
+            else for (const auto& box : openedBoxes.look(openedThings)) g_bridge.pushBoxOpened(box.x, box.y);
         }
         if (!g_bridge.surveysOn.load(std::memory_order_relaxed) || !scanBaselineDone || counters.empty()) {
             pickupWatch.reset();

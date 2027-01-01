@@ -28,4 +28,7 @@ bool findNearestObjectInPoolByModel64(const void* gameBase, uint32_t gameVersion
                                       float centerX, float centerY, float centerZ, float maxRadius,
                                       uint64_t targetModel64, ObjectPoolMatch& out);
 
+// Copies some of the game's memory; false, and no crash, where there is none.
+bool copyGameMemory(uintptr_t from, void* to, size_t bytes);
+
 }  // namespace lmap

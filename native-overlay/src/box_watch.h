@@ -1,12 +1,13 @@
 #pragma once
 // Yellow boxes: the game says how many were opened ("LOCKBOXES ROBBED"), not which. The one opened is the box the
 // player stands at when that number goes up (seen in game 2026-12-31: 22 -> 23, less than a metre from it).
-// Its phone-like cousins are another model: not known here, so nothing is ticked for them.
+// Its phone-like cousins are not counted: those are ticked from the list of what was opened (opened_list.h).
 #include <cstdint>
 
 namespace lmap {
 
 constexpr uint64_t kYellowBoxModel64 = 0x1BEED6BAC0323AC3ull;
+constexpr uint64_t kYellowPhoneBoxModel64 = 0xF10697740C0407BDull;  // not in the count, in the list only (opened_list.h)
 constexpr uint32_t kLockboxesRobbedStat = 0x79F58149u;  // one of the story's statistics
 constexpr int kYellowBoxCategory = 10296;               // MapGenie's
 constexpr float kBoxReachM = 4.0f;       // from the player to the box

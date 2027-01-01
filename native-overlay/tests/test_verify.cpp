@@ -22,6 +22,7 @@
 #include <thread>
 #include "../src/menu_mouse.h"
 #include "../src/box_watch.h"
+#include "../src/opened_list.h"
 #include "../src/game_sync.h"
 #include "../src/ui_strings.h"
 #include "../src/json_mini.h"
@@ -556,6 +557,69 @@ int main(int argc, char** argv) {
                 bridge.pushBoxOpened(1.0, 2.0);
                 CHECK(bridge.takeBoxesOpened().size() == 1 && bridge.takeBoxesOpened().empty());
                 std::puts("[PASS] Yellow boxes: one opened is ticked at its own marker, another save ticks nothing");
+            }
+            {
+                // The game's list of what was opened: read as it is, and refused when it is not one
+                struct Row { uint64_t model; float x, y, z; uint32_t rest; };
+                static_assert(sizeof(Row) == lmap::kOpenedRowBytes);
+                // As seen in game on 2027-01-01: a box with a card alone, a phone box, and something else
+                std::vector<Row> rows{{lmap::kYellowBoxModel64, -3226.582f, -4905.774f, 0.335f, 0x3DEE4800u},
+                                      {lmap::kYellowPhoneBoxModel64, -6561.667f, 3677.487f, 6.290f, 0},
+                                      {0x30C4EDFF75B22870ull, 1.0f, 2.0f, 3.0f, 0}};
+                struct { uint32_t room, count; uint64_t at; } head{8, 3, 0};
+                std::vector<lmap::OpenedThing> list;
+                const auto read = [&] {
+                    head.at = reinterpret_cast<uint64_t>(rows.data());
+                    return lmap::readOpenedList(reinterpret_cast<uintptr_t>(&head), lmap::copyGameMemory, list);
+                };
+                CHECK(read() && list.size() == 3 && list[0].model == lmap::kYellowBoxModel64 && list[1].y == 3677.487f);
+                head.count = 0;
+                CHECK(read() && list.empty());
+                head.count = 9;  // more than there is room for
+                CHECK(!read());
+                head.room = head.count = 0x7FFFFFFF;
+                CHECK(!read());
+                head.room = 8;
+                head.count = 3;
+                rows[2].z = std::nanf("");
+                CHECK(!read() && list.empty());
+                rows[2].z = 3.0f;
+                CHECK(!lmap::readOpenedList(0x10, lmap::copyGameMemory, list));  // no memory there
+                head.at = 0x7FF000000000ull;
+                CHECK(!lmap::readOpenedList(reinterpret_cast<uintptr_t>(&head), lmap::copyGameMemory, list));
+
+                // Its boxes, both kinds, told once after three looks in a row
+                lmap::OpenedBoxes opened;
+                CHECK(opened.due(1000) && !opened.due(3999) && opened.due(4000));
+                CHECK(read());
+                CHECK(opened.look(list).empty() && opened.look(list).empty());
+                std::swap(list[0], list[1]);  // the order says nothing
+                const auto fresh = opened.look(list);
+                CHECK(fresh.size() == 2);
+                CHECK(opened.look(list).empty());
+                lmap::MapDataStore boxes;
+                CHECK(boxes.loadAll(assetsDir));
+                for (const auto& box : fresh) {
+                    CHECK(!boxes.nearestKeyOfCategory(lmap::kYellowBoxCategory, box.x, box.y, lmap::kBoxMarkerM).empty());
+                }
+                // Gone from one look: counted again from nothing
+                lmap::OpenedBoxes other;
+                CHECK(other.look(list).empty() && other.look(list).empty() && other.look({}).empty());
+                CHECK(other.look(list).empty() && other.look(list).empty() && other.look(list).size() == 2);
+                // Another save: the looks start again, what was told is not told twice
+                other.restart();
+                list.push_back({lmap::kYellowBoxModel64, 5.0f, 6.0f, 7.0f});
+                CHECK(other.look(list).empty());
+                other.restart();
+                CHECK(other.look(list).empty() && other.look(list).empty() && other.look(list).size() == 1);
+                // Resync: everything again
+                other.forget();
+                CHECK(other.look(list).empty() && other.look(list).empty() && other.look(list).size() == 3);
+                // The same thing twice in the list is one
+                lmap::OpenedBoxes twice;
+                const std::vector<lmap::OpenedThing> both{list[0], list[0]};
+                CHECK(twice.look(both).empty() && twice.look(both).empty() && twice.look(both).size() == 1);
+                std::puts("[PASS] Yellow boxes: those in the game's list are told once, both kinds, after three looks in a row");
             }
             // A survey can move a marker while the pause camera stays still.
             lmap::MarkerEdits edits;

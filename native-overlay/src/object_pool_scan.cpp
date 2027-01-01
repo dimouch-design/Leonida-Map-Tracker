@@ -188,6 +188,16 @@ void inspectObjectSlot(PoolScanContext& ctx, uint32_t slotIdx, uint32_t slotStat
 
 }  // namespace
 
+bool copyGameMemory(uintptr_t from, void* to, size_t bytes) {
+    if (!ptrOk(from)) return false;
+    __try {
+        std::memcpy(to, reinterpret_cast<const void*>(from), bytes);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 bool findNearestObjectInPoolByModel64(const void* gameBase, uint32_t gameVersion,
                                       float centerX, float centerY, float centerZ, float maxRadius,
                                       uint64_t targetModel64, ObjectPoolMatch& out) {
