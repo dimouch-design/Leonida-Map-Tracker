@@ -1,7 +1,7 @@
 #pragma once
-// 跨平台受保护内存访问辅助：
-// Windows 下使用原生 SEH（__try / __except），Linux（PengVIn）下通过
-// lmap_seh::runGuarded 转发给 PengVIn 的 memory_ext.run_guarded。
+// Cross-platform guarded memory access helper:
+// uses native SEH (__try / __except) on Windows and forwards to PengVIn's
+// memory_ext.run_guarded via lmap_seh::runGuarded on Linux.
 #include <type_traits>
 
 #ifdef _WIN32
@@ -15,7 +15,7 @@ namespace lmap {
 template <typename F>
 inline auto runGuardedSeh(F&& fn) -> decltype(fn()) {
     using R = decltype(fn());
-    static_assert(std::is_trivially_destructible_v<R>, "SEH 返回类型必须平凡可析构");
+    static_assert(std::is_trivially_destructible_v<R>, "SEH return type must be trivially destructible");
 #ifdef _WIN32
     __try {
         return fn();

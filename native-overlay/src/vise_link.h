@@ -50,13 +50,13 @@ class ViseLink {
 public:
     using VariantFn = vise_status_t(VISE_CALL*)(const vise_gameui_map_sprite_v1*, uint32_t*, const void**);
 
-    // 接收 VISE 就绪消息，并可选地解析 vise_world_map_variant_v1 符号。
+    // Accept VISE's ready message and optionally resolve vise_world_map_variant_v1.
     template <typename ResolveVariant>
     bool onReadyWith(std::string_view payload, ResolveVariant&& resolveVariant) {
         const auto* api = reinterpret_cast<const vise_gameui_api_v1*>(viseTableAddress(payload));
         std::lock_guard<std::mutex> lk(m_mtx);
         if (!api || m_closed || m_open.load(std::memory_order_relaxed)) return false;
-        if (api->size < kNeeded) return false;  // 缺少地图接口的旧版 VISE
+        if (api->size < kNeeded) return false;  // older VISE without the map calls
         const uint32_t copySize = std::min<uint32_t>(api->size, static_cast<uint32_t>(sizeof(m_vise)));
         std::memset(&m_vise, 0, sizeof(m_vise));
         std::memcpy(&m_vise, api, copySize);
@@ -67,7 +67,7 @@ public:
         return true;
     }
 
-    // 兼容既有单参数调用方（仅转发基础地图表，不解析变体符号）。
+    // Compatibility overload for callers that only forward the base map table without variants.
     bool onReady(std::string_view payload) {
         return onReadyWith(payload, [](const vise_gameui_api_v1*) -> VariantFn { return nullptr; });
     }
@@ -76,14 +76,14 @@ public:
     bool hasText() const { return open() && m_hasText; }
     bool hasVariant() const { return open() && m_variant != nullptr; }
 
-    // 永久关闭门控：卸载后不再调用 VISE，避免悬空指针。
+    // Permanently close the gate so VISE is never called after shutdown.
     void close() {
         std::lock_guard<std::mutex> lk(m_mtx);
         m_closed = true;
         m_open.store(false, std::memory_order_release);
     }
 
-    // 模拟 vise_core_get_gameui_api：按 VISE 实际表大小输出带门控的函数表。
+    // Emulate vise_core_get_gameui_api: write the gated table matching VISE's actual table size.
     int copyTable(void* out, uint32_t size) {
         if (!out || size < kNeeded || !open()) return 0;
         const bool withText = m_hasText && size >= kWithText;
@@ -105,7 +105,7 @@ public:
         return 1;
     }
 
-    // 带关闭门控的 vise_world_map_variant_v1 转发。
+    // Shutdown-gated forwarding for vise_world_map_variant_v1.
     vise_status_t callVariant(const vise_gameui_map_sprite_v1* sprite, uint32_t* outKey, const void** outRecord) const {
         return (open() && m_variant) ? m_variant(sprite, outKey, outRecord) : VISE_ERR_UNAVAILABLE;
     }
@@ -143,7 +143,7 @@ private:
     }
 
     std::mutex m_mtx;
-    vise_gameui_api_v1 m_vise{};  // 在 m_open 置位前写入一次
+    vise_gameui_api_v1 m_vise{};  // written once before m_open becomes true
     VariantFn m_variant = nullptr;
     bool m_hasText = false;
     std::atomic<bool> m_open{false};

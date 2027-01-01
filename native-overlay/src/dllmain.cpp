@@ -877,7 +877,7 @@ void scriptLoop() {
                             isWaypointActive() != FALSE ? 1 : 0);
                 }
             }
-            if (routeTaken || ticks % 10 == 0) {  // at once after a request: the map may open again right behind it
+            if (routeTaken || ticks % 10 == 0 || g_bridge.livePending.load(std::memory_order_relaxed)) {  // at once after a request or map close: keep waypoint pin visibility in sync
                 g_gpsRoute.poll(routeOps);
                 if (g_gpsRoute.active()) {  // the mod's own route: the player's destination is not the mod's business
                     waypointActive = true;
@@ -1740,8 +1740,9 @@ void scriptLoop() {
                     }
                     auto initial = view;
                     if (!g_bridge.liveFiltered.contains(target.markerId)) initial.visible = false;
-                    if (!live.update(livePool, handle, pos.x, pos.y, initial, done,
-                                     !view.visible && g_bridge.liveNearest.contains(target.markerId)) ||
+                    const bool keepOnRadar = !view.visible &&
+                        (g_bridge.liveNearest.contains(target.markerId) || target.markerId == g_bridge.liveWaypoint);
+                    if (!live.update(livePool, handle, pos.x, pos.y, initial, done, keepOnRadar) ||
                         view.visible) g_bridge.livePending.store(true);
                 }
                 const bool setSprite = handle && !ownStyle && target.sprite != 0 && hasBlipSprite;
@@ -1790,6 +1791,13 @@ void scriptLoop() {
             (pinPool == PinPool::Legacy || held == size_t(g_blips.liveCount())) &&
             g_bridge.appliedPool.load(std::memory_order_relaxed) != pinPool) {
             g_bridge.appliedPool.store(pinPool, std::memory_order_release);
+        }
+        const uint64_t waypointPin = (waypointActive && !g_gpsRoute.active())
+            ? g_blips.markerNear(waypointWx, waypointWy, 5.0)
+            : 0ull;
+        if (waypointPin != g_bridge.liveWaypoint) {
+            g_bridge.liveWaypoint = waypointPin;
+            g_bridge.livePending.store(true);
         }
         if (canPublish && g_blips.flushView(g_bridge, nowMs)) pinsChanged = true;
         if (newTargets || pinsChanged) g_bridge.setGamePins(g_blips.gamePins());

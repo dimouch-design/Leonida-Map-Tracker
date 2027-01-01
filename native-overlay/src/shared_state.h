@@ -238,6 +238,7 @@ struct SharedBridge {
     }
     std::unordered_set<uint64_t> liveCollected; // guarded by liveMapMtx
     std::unordered_set<uint64_t> liveNearest;   // independent of the pause overlay
+    uint64_t liveWaypoint = 0;                  // live pin currently targeted by the player's waypoint
     std::unordered_set<uint64_t> liveFiltered;  // map membership while the script sleeps
     std::vector<PausePin> filterPins;  // selected positions and text, only rebuilt on a filter change
     IconCatalog categoryIcons;  // loaded once on the first selection of the Game pause map

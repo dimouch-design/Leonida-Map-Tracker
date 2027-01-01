@@ -70,7 +70,7 @@ struct LiveMapPool {
             const auto* dos = static_cast<const IMAGE_DOS_HEADER*>(image);
             if (dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew < 0x40 || dos->e_lfanew > 0x1000) return false;
             const auto* pe = reinterpret_cast<const IMAGE_NT_HEADERS64*>(static_cast<const uint8_t*>(image) + dos->e_lfanew);
-            // Vodka Native 会在 1.0.2.1 映像末尾增加 24 KiB，两种渲染器共用相同的固定坐标布局。
+            // Vodka Native adds 24 KiB to the end of the 1.0.2.1 image; both renderers share the same fixed-location layout.
             constexpr uint32_t legacySize = 0x0B06D000u, nativeSize = 0x0B073000u;
             const auto size = pe->OptionalHeader.SizeOfImage;
             return pe->Signature == IMAGE_NT_SIGNATURE && pe->FileHeader.Machine == IMAGE_FILE_MACHINE_AMD64 &&
@@ -128,13 +128,13 @@ struct LiveMapPin {
     struct Pair { float a, b; };
     using Bits = int64_t;
     using Word32 = int32_t;
-    static_assert(sizeof(Bits) == sizeof(Pair), "Bits 必须为 64 位以匹配两个 float");
-    static_assert(sizeof(Word32) == sizeof(float), "Word32 必须为 32 位以匹配单个 float");
+    static_assert(sizeof(Bits) == sizeof(Pair), "Bits must be 64-bit to match two floats");
+    static_assert(sizeof(Word32) == sizeof(float), "Word32 must be 32-bit to match one float");
 
-    // 跨平台 32/64 位原子比较交换，确保 Linux LP64 下精确按 4/8 字节写入游戏槽位。
+    // Cross-platform 32/64-bit atomic compare-exchange so Linux LP64 writes exact 4/8-byte game slots.
     static Word32 cas32(volatile Word32* p, Word32 next, Word32 expected) {
 #ifdef _WIN32
-        static_assert(sizeof(LONG) == sizeof(Word32), "Windows LONG 必须为 32 位");
+        static_assert(sizeof(LONG) == sizeof(Word32), "Windows LONG must be 32-bit");
         return static_cast<Word32>(InterlockedCompareExchange(
             reinterpret_cast<volatile LONG*>(p), static_cast<LONG>(next), static_cast<LONG>(expected)));
 #else
@@ -144,7 +144,7 @@ struct LiveMapPin {
     }
     static Bits cas64(volatile Bits* p, Bits next, Bits expected) {
 #ifdef _WIN32
-        static_assert(sizeof(LONG64) == sizeof(Bits), "Windows LONG64 必须为 64 位");
+        static_assert(sizeof(LONG64) == sizeof(Bits), "Windows LONG64 must be 64-bit");
         return static_cast<Bits>(InterlockedCompareExchange64(
             reinterpret_cast<volatile LONG64*>(p), static_cast<LONG64>(next), static_cast<LONG64>(expected)));
 #else

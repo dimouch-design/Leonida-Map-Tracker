@@ -88,7 +88,8 @@ lmap_pv::MenuInputState readMenuInput() {
 void syncWantText(const lmap_pv::MenuInputState& st, bool fg) {
     const auto* h = lmap_pv::host();
     if (h && h->size >= offsetof(pengvin_host_api_t, natives_ext) && h->input_ext.set_want_text) {
-        // 仅在非透传或明确处于文本输入状态时收集字符，避免地图 WASD 操作堆积到搜索框。
+        // Collect typed text only when not passing keys through to the map, or while text input is active,
+        // so map WASD navigation does not accumulate in the search box.
         const bool want = fg && (!st.passthroughMap || st.textInputActive);
         h->input_ext.set_want_text(h->input_ext.ctx, want);
     }
@@ -118,9 +119,12 @@ bool pointOverPanels(const lmap_pv::MenuInputState& st, POINT pt) {
     return false;
 }
 
-bool isMapMenuModKey(const lmap_pv::MenuInputState& st, uint8_t vk) {
-    return vk == VK_ESCAPE || (st.menuKey != 0 && vk == st.menuKey) ||
-           (st.overlayToggleKey != 0 && vk == st.overlayToggleKey);
+bool isMapMenuModKey(const lmap_pv::MenuInputState& st, uint8_t vk, uint8_t modifiers) {
+    if (vk == 'F' && (modifiers & PENGVIN_MOD_CTRL) != 0) return true;
+    for (uint8_t i = 0; i < st.modKeyCount; ++i) {
+        if (st.modKeys[i] == vk) return true;
+    }
+    return false;
 }
 
 void postWheel(HWND overlay, int32_t wheel, POINT pt) {
@@ -130,7 +134,8 @@ void postWheel(HWND overlay, int32_t wheel, POINT pt) {
 
 bool handlePassthroughMouse(HWND overlay, const lmap_pv::MenuInputState& st, POINT pt, uint8_t buttons,
                             uint8_t before, int32_t wheel) {
-    // 暂停地图中打开菜单：仅接管落在模组面板内的点击、拖拽与滚轮，地图区域鼠标操作完全透传给游戏。
+    // Menu open over the pause map: consume clicks, drags, and wheel only over mod panels;
+    // pass mouse input over the map area through to the game.
     const bool over = pointOverPanels(st, pt);
     const uint8_t pressed = static_cast<uint8_t>(buttons & ~before);
     uint8_t owned = g_ownedButtons.load();
@@ -202,14 +207,15 @@ bool onKey(uint8_t vk, bool down, uint16_t repeats, uint8_t modifiers) {
     if (overlay && g_foreground.load()) {
         const MenuInputState st = readMenuInput();
         if (st.passthroughMap && !st.textInputActive) {
-            // 暂停地图打开菜单且未输入文本时：只拦截模组自身热键（菜单/Esc/图标开关），其余按键透传给游戏地图。
+            // Menu open over the pause map without active text input: keep only mod shortcuts
+            // and let other keys pass through to the game's map.
             if (!down) {
                 if (!g_ownedKeys[vk].exchange(false)) return false;
                 const LPARAM lParam = 1 | (LPARAM{1} << 30) | (LPARAM{1} << 31);
                 post(overlay, WM_KEYUP, vk, lParam);
                 return true;
             }
-            if (!isMapMenuModKey(st, vk)) return false;
+            if (!isMapMenuModKey(st, vk, modifiers)) return false;
             g_ownedKeys[vk].store(true);
             LPARAM lParam = 1;
             if (repeats > 0) lParam |= LPARAM{1} << 30;
@@ -248,7 +254,8 @@ void onTick() {
         if (!st.passthroughMap) {
             h->input.block_title(h->input.ctx, PENGVIN_BLOCK_KEYBOARD | PENGVIN_BLOCK_MOUSE | PENGVIN_BLOCK_PAD_NAV);
         } else if (st.textInputActive) {
-            // 暂停地图中正在搜索/改键/填备注时，只屏蔽键盘与手柄导航，避免输入字符误触地图快捷键。
+            // While typing, rebinding, or editing notes on the pause map, block keyboard and pad
+            // navigation so input does not trigger map shortcuts.
             h->input.block_title(h->input.ctx, PENGVIN_BLOCK_KEYBOARD | PENGVIN_BLOCK_PAD_NAV);
         }
     }

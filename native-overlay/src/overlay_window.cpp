@@ -452,14 +452,53 @@ void OverlayWindow::releaseGraphics() {
 }
 
 #ifndef _WIN32
+namespace {
+bool isPauseMapNavKey(UINT vk) {
+    static constexpr UINT kNavKeys[] = {
+        'W', 'A', 'S', 'D', 'Q', 'E',
+        VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_PRIOR, VK_NEXT,
+    };
+    for (UINT nav : kNavKeys) {
+        if (vk == nav) return true;
+    }
+    return false;
+}
+
+void addMenuModKey(lmap_pv::MenuInputState& st, UINT vk, bool allowNavKey = false) {
+    if (vk == 0 || vk >= 256) return;
+    if (!allowNavKey && isPauseMapNavKey(vk)) return;
+    const uint8_t key = static_cast<uint8_t>(vk);
+    for (uint8_t i = 0; i < st.modKeyCount; ++i) {
+        if (st.modKeys[i] == key) return;
+    }
+    if (st.modKeyCount < lmap_pv::MenuInputState::kMaxModKeys) {
+        st.modKeys[st.modKeyCount++] = key;
+    }
+}
+void addPauseMenuModKeys(lmap_pv::MenuInputState& st, const Config& cfg) {
+    addMenuModKey(st, VK_ESCAPE, true);
+    addMenuModKey(st, VK_OEM_2);  // '/' opens search
+    addMenuModKey(st, 'H');       // Toggle found markers in the menu
+    const DelayKeys delay = delayKeys();
+    addMenuModKey(st, delay.minus);
+    addMenuModKey(st, delay.plus);
+    for (int i = 0; i < kKeyActions; ++i) {
+        const auto action = static_cast<KeyAction>(i);
+        if (action == KeyAction::Photo) continue;
+        if (action == KeyAction::Source && !cfg.sourceChoice()) continue;
+        const bool essential = (action == KeyAction::Menu || action == KeyAction::Overlay);
+        addMenuModKey(st, cfg.key(action), essential);
+    }
+}
+}  // namespace
+
 void OverlayWindow::syncPengvinMenuInput() {
     lmap_pv::MenuInputState st{};
     const bool onPauseMap = m_state.nativeMap.active && !m_state.setupOpen;
     st.passthroughMap = m_state.menuOpen && onPauseMap;
     st.textInputActive = m_state.setupOpen || m_state.keyCapture >= 0 || m_state.typingText();
     st.draggingPanel = m_input.draggingPanel();
-    st.menuKey = static_cast<uint8_t>(m_state.cfg.menuKey);
-    st.overlayToggleKey = static_cast<uint8_t>(m_state.cfg.overlayToggleKey);
+    addPauseMenuModKeys(st, m_state.cfg);
     const float s = uiDpi() / 96.0f;
     const auto toPxRect = [s](const D2D1_RECT_F& r) -> lmap_pv::MenuInputRect {
         return {r.left * s, r.top * s, r.right * s, r.bottom * s};
@@ -490,7 +529,7 @@ void OverlayWindow::setMenuMode(bool open, bool refocusGame) {
         m_bridge->menuOpen.store(open, std::memory_order_release);
     }
 #ifndef _WIN32
-    // 在 SetForegroundWindow 拿到焦点之前先同步透传状态，防止暂停期间误触发一次 block_title 并锁死。
+    // Sync passthrough state before SetForegroundWindow takes focus, preventing a spurious block_title on the pause map.
     syncPengvinMenuInput();
 #endif
 
@@ -1589,7 +1628,7 @@ void OverlayWindow::threadMain() {
         std::string pvNotify;
         while (lmap_pv::takeOverlayNotification(pvNotify)) {
             const std::wstring text = MapDataStore::utf8ToWide(pvNotify);
-            // 与模组刚弹出的同内容中文 Toast 去重，同时让传送等脚本通知也改用中文字体显示。
+            // Deduplicate against the overlay toast just shown by the mod, while rendering script notices with full Unicode fonts.
             if (!text.empty() && !(m_state.toastTimer > 0.0 && m_state.toastText == text)) {
                 m_state.showToast(text, 3.0);
             }

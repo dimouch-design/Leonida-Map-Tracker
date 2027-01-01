@@ -213,8 +213,8 @@ public:
     void clear(const D2D1_COLOR_F& c) {
         if (!m_frame) return;
         const int w = m_frame->width, h = m_frame->height;
-        // 仅在无裁剪区域（全屏清屏）时清空整帧；带裁剪的局部 Clear（如 PauseMapMask::clearPanels）
-        // 不能抹掉之前已绘制的覆盖层图标。
+        // Only discard the whole frame on an unclipped clear; clipped clears (such as
+        // PauseMapMask::clearPanels) must not wipe previously drawn overlay icons.
         if (m_clipDepth == 0) {
             resetContent();
         }

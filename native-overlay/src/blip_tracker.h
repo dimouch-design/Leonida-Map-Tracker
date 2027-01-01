@@ -158,7 +158,7 @@ class BlipTracker {
         const auto id = static_cast<uint32_t>(h.id);
         const auto& pool = lastPool;
         enum class PinCheck { Unknown, Owned, Reused };
-        // 仅在受保护块内读取游戏内存，槽位释放放在外部以保持异常安全。
+        // Read game memory inside the guarded block and keep slot release outside for exception safety.
         const auto check = runGuardedSeh([&]() -> PinCheck {
             if (auto* p = pool.owned(id, e.live.style)) {
                 return reinterpret_cast<uintptr_t>(p) == e.live.slot &&
@@ -534,7 +534,8 @@ private:
     }
 
     size_t presentAll(const LiveMapPool& pool, Loans& loans, bool borrowing,
-                      const std::unordered_set<uint64_t>& nearest, size_t& skipped, size_t& visible) {
+                      const std::unordered_set<uint64_t>& nearest, size_t& skipped, size_t& visible,
+                      uint64_t waypoint = 0) {
         invalidatePan();
         if (borrowing) retainLoans(loans);
         size_t updated = 0;
@@ -545,7 +546,7 @@ private:
             if (borrowing && loans.available(e)) shown = borrow(e, loans, replacement);
             else e.loan = SIZE_MAX;
             const bool done = loans.collected.contains(shown ? shown->marker : e.marker);
-            if (presentPin(e, pool, loans.view, done, nearest, loans.filtered, shown, replacement)) {
+            if (presentPin(e, pool, loans.view, done, nearest, loans.filtered, shown, replacement, waypoint)) {
                 ++updated;
                 if (e.live.current) ++visible;
             } else ++skipped;
@@ -554,13 +555,31 @@ private:
     }
 
 public:
+    // Finds the live pin closest to (wx, wy) within maxDist metres (e.g. a map blip targeted as a waypoint).
+    uint64_t markerNear(double wx, double wy, double maxDist) const {
+        uint64_t best = 0;
+        double bestD2 = maxDist * maxDist;
+        for (const auto& e : entries) {
+            if (e.leaving || e.spare || !e.pin.id || !e.live.style) continue;
+            const double bdx = e.live.baseX - wx, bdy = e.live.baseY - wy;
+            const double ddx = static_cast<double>(e.displayX) - wx, ddy = static_cast<double>(e.displayY) - wy;
+            const double d2 = std::min(bdx * bdx + bdy * bdy, ddx * ddx + ddy * ddy);
+            if (d2 <= bestD2) {
+                bestD2 = d2;
+                best = e.marker;
+            }
+        }
+        return best;
+    }
+
     size_t present(const LiveMapPool& pool, MapPinView view, size_t& skipped,
                    const std::unordered_set<uint64_t>& collected = {},
                    const std::unordered_set<uint64_t>& nearest = {},
                    bool* partial = nullptr,
                    const std::unordered_set<uint64_t>* filtered = nullptr,
                    const std::vector<PausePin>* choices = nullptr,
-                   const PausePinSelection* movement = nullptr) {
+                   const PausePinSelection* movement = nullptr,
+                   uint64_t waypoint = 0) {
         if (partial) *partial = false;
         skipped = 0;
         rememberPool(pool);
@@ -575,7 +594,7 @@ public:
         // Any pool, artwork, filter or view change, or a failed guarded
         // update, goes through the full ownership and retry path.
         size_t visible = 0;
-        const auto updated = presentAll(pool, loans, borrowing, nearest, skipped, visible);
+        const auto updated = presentAll(pool, loans, borrowing, nearest, skipped, visible, waypoint);
         if (canPan && !skipped && updated == entries.size() && visible == movement->activeCount())
             indexPan(pool, view, *movement, *choices);
         return updated;
@@ -591,7 +610,7 @@ public:
         const auto view = bridge.liveView;
         size_t skipped = 0;
         const auto changed = present(pool, view, skipped, bridge.liveCollected, bridge.liveNearest, partial,
-                                     &bridge.liveFiltered, &bridge.filterPins, movement);
+                                     &bridge.liveFiltered, &bridge.filterPins, movement, bridge.liveWaypoint);
         bridge.liveRetryMs = skipped ? now + (bridge.liveRetryMs ? 1000 : 100) : 0;
         bridge.livePending.store(skipped != 0);
         return changed != 0;
@@ -749,10 +768,12 @@ private:
 
     bool presentPin(Entry& e, const LiveMapPool& pool, const MapPinView& view, bool done,
                     const std::unordered_set<uint64_t>& nearest,
-                    const std::unordered_set<uint64_t>* filtered, const PausePin* shown, const PinArt* replacement) {
+                    const std::unordered_set<uint64_t>* filtered, const PausePin* shown, const PinArt* replacement,
+                    uint64_t waypoint = 0) {
         auto selected = view;
         if (hidePin(e, view, filtered, shown)) selected.visible = false;
-        const bool nearby = !e.leaving && !e.spare && !view.visible && nearest.contains(e.marker);
+        const bool nearby = !e.leaving && !e.spare && !view.visible &&
+                            (nearest.contains(e.marker) || (waypoint != 0 && e.marker == waypoint));
         const auto id = shown ? shown->marker : e.marker;
         if (selected.pauseMap && !selected.mapZ) {
             if (const auto h = heights.find(id); h != heights.end()) selected.mapZ = h->second;

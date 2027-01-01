@@ -36,7 +36,7 @@ struct Config {
 #ifdef _WIN32
     UINT quickCollectKey  = 'C';     // Toggle collected on hovered marker (on native map)
 #else
-    // PengVIn 默认暂停地图将 C 绑定为 2D 视角，改用无冲突的 T 键。
+    // PengVIn binds C to the pause map's 2D view by default; use T instead to avoid a conflict.
     UINT quickCollectKey  = 'T';
 #endif
     UINT quickTeleportKey = 'G';     // Teleport to hovered marker (on native map)

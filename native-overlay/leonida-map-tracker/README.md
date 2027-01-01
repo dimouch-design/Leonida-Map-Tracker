@@ -28,6 +28,8 @@ What is not there: pasting into the search box (no clipboard), the font's family
 drawn: the four in Gamersky's Chinese notes), pre-drawn pin sprites (pins are drawn directly), and the copied
 window of Proton (not needed).
 
+The default quick-collect key on PengVIn is `T` instead of `C`, because PengVIn binds `C` to the pause map's 2D view.
+
 Chinese needs a CJK font installed on the system, none being shipped: `noto-fonts-cjk` (Arch), `fonts-noto-cjk`
 (Debian, Ubuntu), `google-noto-sans-cjk-fonts` (Fedora) or `wqy-zenhei`. Without one, Chinese text shows as `?`
 and PengVIn's log says `no CJK font found`.

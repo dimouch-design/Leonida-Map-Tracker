@@ -100,7 +100,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 |---|---|
 | `N` | Ouvrir ou fermer le menu (filtres, recherche, réglages) |
 | `O` | Afficher ou masquer les icônes du mod sur la carte |
-| `C` | Marquer le point survolé comme collecté |
+| `C` (`T` sous PengVIn) | Marquer le point survolé comme collecté |
 | `G` | Se téléporter au point survolé |
 | `U` | Itinéraire : en jeu, vers l'objet non trouvé le plus proche de vos filtres ; sur la carte, vers le point survolé (à nouveau : l'efface). Le suivant est choisi tout seul après chaque trouvaille |
 | `Maj` + `U` | Tournée : les 10 objets les plus proches (de vos filtres en jeu, de la catégorie du point survolé sur la carte), un arrêt après l'autre |
@@ -317,7 +317,7 @@ Tout se règle dans le menu (`N`, onglet Réglages). Les réglages sont enregist
 | *(fichier seulement)* opacité du menu | `menu_opacity` | de `0.4` à `1`, `0.94` par défaut |
 | *(fichier seulement)* taille des icônes du mod sur la mini-carte | `minimap_icon_scale` | de `0.4` à `2`, `0.78` par défaut |
 | Délai de synchronisation automatique, délai fixe | `auto_sync`, `sync_delay_ms` | `1` / `0` ; ms de -50 à 150, `40` par défaut ; sur la carte `[` `]` |
-| Touches | `menu_key`, `overlay_toggle_key`, `quick_collect_key`, `quick_teleport_key`, `quick_source_key` | `N`, `O`, `C`, `G`, `TAB` par défaut ; `none` pour aucune |
+| Touches | `menu_key`, `overlay_toggle_key`, `quick_collect_key`, `quick_teleport_key`, `quick_source_key` | `N`, `O`, `C` (`T` sous PengVIn), `G`, `TAB` par défaut ; `none` pour aucune |
 | Quartiers sur la carte | `show_districts` | `1` (par défaut) / `0` |
 | *(fichier seulement)* image copiée dans la fenêtre, comme sous Wine | `overlay_copy` | `1` toujours / `0` jamais pour ReShade ; sans la ligne (par défaut), seulement avec ReShade |
 
@@ -439,7 +439,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 |---|---|
 | `N` | Open or close the menu (filters, search, settings) |
 | `O` | Show or hide the mod's icons on the map |
-| `C` | Mark the hovered point as collected |
+| `C` (`T` on PengVIn) | Mark the hovered point as collected |
 | `G` | Teleport to the hovered point |
 | `U` | Route: while playing, to the nearest item left in your filters; on the map, to the hovered point (again: clears it). The next one is picked after each find |
 | `Shift` + `U` | Tour: the 10 nearest items (of your filters while playing, of the hovered point's category on the map), one stop after another |

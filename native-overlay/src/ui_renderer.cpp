@@ -551,7 +551,8 @@ static void projectCandidates(OverlayAppState& st, const Dataset& ds, const std:
         if (!hiddenByMask) st.visiblePins.push_back(pin);
         if (layer == OverlayAppState::PinLayer::Overlay) {
 #ifndef _WIN32
-            // PengVIn 矢量覆盖层无法用透明 Clear 擦除已提交的网格，直接跳过被游戏面板遮挡的覆盖层图标。
+            // PengVIn's vector overlay cannot erase already-submitted meshes with a transparent clear,
+            // so skip overlay icons covered by the game's pause-map panels directly.
             if (hiddenByMask) continue;
 #endif
             draw(ds, ds.markers[i], pin.ref, pin.sx, pin.sy, pin.collected);

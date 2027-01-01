@@ -167,7 +167,8 @@ public:
             m_lastError = "waiting for a minimap blip to retire";
             return false;
         }
-        // 使用同尺寸全透明占位图注册共享基础样式，避免创建或开关原生图标瞬间闪现首个分类（ATM 美元符号）图标。
+        // Register the shared base style with a same-size transparent placeholder so creating or
+        // toggling native pins does not flash the first category's icon (ATM dollar sign).
         IconPixels placeholder;
         placeholder.width = base->width;
         placeholder.height = base->height;

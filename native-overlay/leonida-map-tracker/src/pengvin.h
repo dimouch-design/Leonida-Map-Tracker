@@ -47,7 +47,8 @@ void viceHookKey(uint8_t vk, bool down, uint16_t repeats, uint8_t modifiers);
 // The registered script, run as a fiber on the script thread from the first tick on; the unload handler
 void startScript();
 void runUnloadHandler();
-// 覆盖层通知转发：PengVIn 宿主 toast 仅含拉丁字形，图形就绪时改由模组自带中文字体 Toast 显示。
+// Forward overlay notifications: PengVIn's host toast font only covers Latin glyphs,
+// so route notices through the mod's own FreeType toast once overlay graphics are ready.
 void setOverlayGraphicsReady(bool ready);
 bool overlayGraphicsReady();
 bool takeOverlayNotification(std::string& out);
@@ -62,7 +63,7 @@ HMODULE viseModule();
 bool isViseModule(HMODULE module);
 FARPROC viseProc(const char* name);
 
-// 暂停地图中打开模组菜单时的输入透传状态（单位均为输出像素）
+// Input passthrough state while the mod menu is open over the pause map (in output pixels)
 struct MenuInputRect {
     float left = 0.0f, top = 0.0f, right = 0.0f, bottom = 0.0f;
     bool valid() const { return right > left && bottom > top; }
@@ -70,12 +71,13 @@ struct MenuInputRect {
 };
 
 struct MenuInputState {
-    bool passthroughMap = false;   // 暂停地图激活且无需独占键盘/鼠标时，将非菜单区域输入透传给游戏
-    bool textInputActive = false;  // 搜索/备注/预设命名/改键/向导期间独占键盘输入
-    bool draggingPanel = false;    // 正在拖拽模组面板时持续接管鼠标
-    uint8_t menuKey = 'N';
-    uint8_t overlayToggleKey = 'O';
-    MenuInputRect panels[4]{};     // 菜单栏、详情卡片、进度面板等可交互区域
+    static constexpr size_t kMaxModKeys = 16;
+    bool passthroughMap = false;   // Pass non-panel input to the pause map while the menu is open
+    bool textInputActive = false;  // Keep all keyboard input while typing, rebinding, or in the setup guide
+    bool draggingPanel = false;    // Keep mouse input while dragging a panel
+    uint8_t modKeys[kMaxModKeys]{};  // Virtual keys kept by the mod while passthroughMap is active
+    uint8_t modKeyCount = 0;
+    MenuInputRect panels[4]{};     // Interactive overlay panels (menu, detail card, tracker, nearby HUD)
 };
 
 // Window side (window.cpp): what PengVIn's input callbacks give, turned into the messages of the overlay window

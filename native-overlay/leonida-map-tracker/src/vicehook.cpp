@@ -38,13 +38,6 @@ std::atomic<bool> g_overlayGraphicsReady{false};
 std::mutex g_notifyMtx;
 std::deque<std::string> g_notifyQueue;
 
-bool isAsciiText(const char* utf8) {
-    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(utf8); *p; ++p) {
-        if (*p >= 0x80 || (*p < 0x20 && *p != '\n' && *p != '\r' && *p != '\t')) return false;
-    }
-    return true;
-}
-
 // Native call being built: script thread only
 uint64_t g_nativeHash = 0;
 uint64_t g_nativeArgs[32] = {};
@@ -111,7 +104,7 @@ void keyboardHandlerUnregister(KeyboardHandler fn) {
 void blockGameInput(uint32_t what) {
     const auto* h = lmap_pv::host();
     if (!h || !h->input.block_title) return;
-    // 暂停地图打开菜单且未输入文本时，不屏蔽游戏键盘输入。
+    // Do not block game keyboard input when the menu is open over the pause map without text input.
     if (!lmap_pv::shouldBlockTitleInput()) return;
     uint32_t mask = 0;
     if (what & vh::BLOCK_KEYBOARD) mask |= PENGVIN_BLOCK_KEYBOARD;
@@ -157,14 +150,15 @@ BOOL gameInView() {
 void showNotification(const char* utf8) {
     if (!utf8 || !*utf8) return;
     lmap_pv::log(PENGVIN_LOG_INFO, std::string("Notice: ") + utf8);
-    // 模组覆盖层已就绪时交由 FreeType 中文字体 Toast 渲染，避免 PengVIn 宿主拉丁字体将非 ASCII 渲染为问号。
+    // Use the mod's FreeType overlay toast once graphics are ready so non-Latin text renders cleanly.
     if (g_overlayGraphicsReady.load(std::memory_order_acquire)) {
         std::lock_guard<std::mutex> lk(g_notifyMtx);
         if (g_notifyQueue.size() >= 8) g_notifyQueue.pop_front();
         g_notifyQueue.emplace_back(utf8);
         return;
     }
-    if (isAsciiText(utf8)) lmap_pv::toast(utf8, 4000);
+    // Fall back to PengVIn's host toast before graphics are ready (even if non-ASCII glyphs show as '?').
+    lmap_pv::toast(utf8, 4000);
 }
 
 void logLine(const char* utf8) {

@@ -26,8 +26,8 @@ vise_status_t VISE_CALL worldMapVariant(const vise_gameui_map_sprite_v1* sprite,
     return g_link.callVariant(sprite, outKey, outRecord);
 }
 
-// 通过 VISE 表中已验证的函数指针反查 libvise.so 路径，并用 RTLD_NOLOAD 解析变体导出符号，
-// 即使 PengVIn 以 RTLD_LOCAL 加载 libvise.so 也能稳定定位。
+// Resolve libvise.so from a verified pointer in VISE's table and look up the variant export via
+// RTLD_NOLOAD so it stays reachable even when PengVIn loads libvise.so with RTLD_LOCAL.
 lmap::ViseLink::VariantFn resolveVariantSymbol(const vise_gameui_api_v1* api) {
     if (!api || !api->map_style_add) return nullptr;
     Dl_info info{};
