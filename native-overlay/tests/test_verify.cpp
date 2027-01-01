@@ -57,6 +57,7 @@
 #include "../src/runtime_3d_refine.h"
 #include "../src/object_pool_scan.h"
 #include "../src/update_check.h"
+#include "../src/todo_line.h"
 #include "../src/ui_renderer.h"
 #include "../src/vicehook_dyn.h"
 
@@ -7530,6 +7531,34 @@ int main(int argc, char** argv) {
                 }
             }
             CHECK(guides > 50);
+            {
+                // What there is to do (issue 52): a text in every language, shown whole, and no row when the name says enough
+                const Translations saved = st.texts;
+                std::set<std::string> keys;
+                for (const auto* set : {&st.data.mapgenie, &st.data.gamersky})
+                    for (const auto& c : set->categories)
+                        if (const char* k = todoKey(c.id)) keys.insert(k);
+                CHECK(keys.size() == 30);  // each text has a category
+                CHECK(std::string(todoKey(29060)) == "todo.bridge" && std::string(todoKey(29155)) == "todo.collect" &&
+                      std::string(todoKey(29163)) == "todo.scan" && !todoKey(29021) && !todoKey(29036));
+                for (const std::string lang : {"fr", "en", "de", "ru", "zh", "es", "pt-BR", "it", "pl", "ar"}) {
+                    st.texts.load(assetsDir / "data" / "lang", "en");
+                    std::vector<std::wstring> english;
+                    for (const auto& k : keys) english.push_back(st.texts.text(k.c_str()));
+                    st.texts.load(assetsDir / "data" / "lang", lang);
+                    size_t i = 0;
+                    for (const auto& k : keys) CHECK((st.texts.text(k.c_str()) == english[i++]) == (lang == "en"));
+                    for (const int cat : {29060, 29059, 29019, 29065, 29182, 29270, 29021}) {
+                        for (const auto& m : st.data.mapgenie.markers) {
+                            if (m.catId != cat) continue;
+                            CHECK(hover(m.progressKey, 1920.0f, 1080.0f) && st.detailMaxScroll == 0.0f);
+                            saveShot(d2dCtx.Get(), rt.Get(), "a-faire-" + lang + "-" + std::to_string(cat));
+                            break;
+                        }
+                    }
+                }
+                st.texts = saved;
+            }
             CHECK(hover("mg:1090136", 3412.0f, 960.0f) && tall() > 400.0f);  // a long bank guide
             CHECK(hover("mg:1090136", 1920.0f, 1080.0f));
             saveShot(d2dCtx.Get(), rt.Get(), "fiche-longue");

@@ -1,4 +1,5 @@
 #include "ui_renderer.h"
+#include "todo_line.h"
 #include "ui_text.h"
 #include "pad_menu.h"
 #include "map_pad.h"
@@ -1888,7 +1889,11 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
     const float room = st.viewH - 58.0f - 12.0f;
     const bool low = room < 444.0f;  // a low screen: without the row that aligns the map, seldom used
     const size_t translated = m->translatedPart();  // two names: the English one under the other, or it would be cut
-    const float header = (translated ? 113.0f : 96.0f) + (m->closedNow ? 18.0f : 0.0f);
+    // What there is to do, when the category's name does not say it: on two lines rather than cut
+    const char* todoId = cat ? todoKey(cat->id) : nullptr;
+    const std::wstring todo = todoId ? tr(st, todoId) : L"";
+    const float todoH = todo.empty() ? 0.0f : std::max(18.0f, std::ceil(textHeight(todo, m_fontNote.Get(), cardW - 28.0f)) + 3.0f);
+    const float header = (translated ? 113.0f : 96.0f) + (m->closedNow ? 18.0f : 0.0f) + todoH;
     const float bottomReserved = !st.menuOpen ? 34.0f : writing ? 76.0f : low ? 112.0f : 144.0f;
     float photoH = hasPhoto ? std::floor((cardW - 28.0f) * 9.0f / 16.0f) : 0.0f;
     float cardH = !st.menuOpen ? (hasPhoto ? 270.0f : 310.0f) : low ? std::min(412.0f, room) : hasPhoto ? 384.0f : 444.0f;
@@ -1991,6 +1996,12 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
         m_brush->SetColor(rgba(0xFF8A8A, 0.98f));
         dc->DrawText(closed, static_cast<UINT32>(std::wcslen(closed)), m_fontSmall.Get(),
                      D2D1::RectF(x0, y, x1, y + 18.0f), m_brush.Get());
+    }
+    if (!todo.empty()) {
+        m_brush->SetColor(raw(inkOn(m_look, 0xFFD98A)));
+        dc->DrawText(todo.c_str(), static_cast<UINT32>(todo.size()), m_fontNote.Get(),
+                     D2D1::RectF(x0, y + 18.0f, x1, y + 18.0f + todoH), m_brush.Get());
+        y += todoH;
     }
     y += 22.0f;
 
