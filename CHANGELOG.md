@@ -2,7 +2,7 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
-## À venir
+## 1.54 — 1er janvier 2027
 
 - **Les 11 véhicules rares se cochent tout seuls** quand vous montez dedans, à l'endroit de leur marqueur (Seashark Hydroblast, Hauners Ridgway, Buckingham Volatus…). Le mod vérifie que c'est le bon modèle : votre voiture garée à côté ne coche rien. Ceux pris avant cette version restent à cocher à la main.
 - **Clics du menu qui touchaient encore le jeu derrière, avec un mod de contrôles clavier et souris** : ce genre de mod peut lire la souris en direct, par une voie que le mod ne retenait pas. Tant que le menu est ouvert, les clics et la molette y sont maintenant retenus aussi. Pas encore vérifié chez quelqu'un qui avait le défaut. Merci à hbrar0066 pour son journal (issue 42).

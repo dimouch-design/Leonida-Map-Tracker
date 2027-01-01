@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>版本 1.53 · 游戏版本 <code>1794606036</code> · VODKA + ViceHook 或 VISE · 模组作者 <b>Dimouch-Mod</b><br>
+  <sub>版本 1.54 · 游戏版本 <code>1794606036</code> · VODKA + ViceHook 或 VISE · 模组作者 <b>Dimouch-Mod</b><br>
   LeonidaInteractiveMap 1.0.0 的非官方衍生版本（<a href="#许可与致谢">致谢</a>）</sub>
 </p>
 
@@ -78,7 +78,7 @@
 <summary><b>更新、检查、卸载、VISE</b></summary>
 
 - **使用 VISE**（推荐）：把同样的文件复制到 `plugins` 文件夹，而不是 `mods`。日志文件是 `vodka.exe` 旁边的 `vise.log`；模组的日志行以 `[ViceHook] [LeonidaMap]` 开头。已用 VISE 0.9.1 测试。
-- **检查是否在运行**：`mods\ViceHook.log` 中有一行 `Initializing LeonidaNativeMap v1.53`。
+- **检查是否在运行**：`mods\ViceHook.log` 中有一行 `Initializing LeonidaNativeMap v1.54`。
 - **更新**：关闭游戏，替换 `LeonidaNativeMap.asi` 以及 `data` 和 `icons` 文件夹。保留 `LeonidaNativeMap.ini`、`filters.txt`、`presets.txt`、`progress.json` 和 `learned_items.txt`。里面保存着你的设置、筛选、预设、进度和已学到的对应关系。
 - **一次只用一个地图模组**：删除 `LeonidaMap.asi`（原版）以及本模组用其他名字保存的旧副本。否则它们也会一起被载入。
 - **你的进度**保存在 `LeonidaMap\progress.json`，旁边还有一份备份（`progress.json.bak`）。想从零开始，就关闭游戏并删除这两个文件。

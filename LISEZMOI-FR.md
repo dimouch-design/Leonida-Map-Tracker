@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.53`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.54`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -131,7 +131,7 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 - **Icônes des déchets** : 11 dessins (`armchair` à `rim`) dans `scripts/data/arcade_icons.txt` (Arcade), avec leurs versions Néon et Stickers dans les planches `assets/icons`.
 - **CI** : `.github/workflows/build.yml` compile le mod et lance les deux tests sous Windows.
 
-### Véhicules rares (après la 1.53)
+### Véhicules rares (1.54)
 
 - Les 11 marqueurs « Rare Vehicle » (catégorie 29092) ne sont comptés nulle part par le jeu. `rare_vehicles.h` donne le modèle de chacun ; le marqueur est coché quand le joueur, vu à pied juste avant (`BoardingWatch`), est vu assis dans un véhicule de ce modèle à moins de 15 m. Rien n'est coché après un écran noir ni si le joueur était déjà au volant, et rien n'est jamais décoché.
 - Clé d'un modèle : moitié basse du MurmurHash3 x64-128 (graine 0) de son nom en minuscules. `GET_ENTITY_MODEL` : on n'en compare que les 32 bits bas.
