@@ -49,7 +49,7 @@ void UiRenderer::drawBar(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, float sha
     m_brush->SetColor(rgba(0x24314A, 1.0f));
     dc->FillRoundedRectangle(round(r, radius), m_brush.Get());
     if (share <= 0.0f) return;
-    const float w = std::max(r.bottom - r.top, (r.right - r.left) * std::min(share, 1.0f));
+    const float w = std::max(r.bottom - r.top, (r.right - r.left) * std::min(share, 1.0f) * m_grown);
     m_brush->SetColor(rgba(rgb, 1.0f));
     dc->FillRoundedRectangle(round(D2D1::RectF(r.left, r.top, r.left + w, r.bottom), radius), m_brush.Get());
 }
@@ -150,7 +150,7 @@ void UiRenderer::renderHero(ID2D1DeviceContext* dc, OverlayAppState& st, const D
     dc->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), radius, radius), m_brush.Get(), width);
     if (total > 0.0f) {  // the arc as short strokes, each a little over the next
         constexpr float kStep = 3.0f, kOver = 0.7f, kRad = 3.14159265f / 180.0f;
-        const float end = std::min(total, 100.0f) * 3.6f;
+        const float end = std::min(total, 100.0f) * 3.6f * m_grown;
         m_brush->SetColor(rgba(kMain, 1.0f));
         for (float a = 0.0f; a < end; a += kStep) {
             const float from = (a - (a > 0.0f ? kOver : 0.0f) - 90.0f) * kRad, to = (std::min(a + kStep, end) - 90.0f) * kRad;
@@ -158,7 +158,7 @@ void UiRenderer::renderHero(ID2D1DeviceContext* dc, OverlayAppState& st, const D
                          D2D1::Point2F(cx + std::cos(to) * radius, cy + std::sin(to) * radius), m_brush.Get(), width);
         }
     }
-    drawWords(dc, figure(percentText(st, total, 1)), m_fontBig.Get(), D2D1::RectF(cx - 48.0f, cy - 24.0f, cx + 48.0f, cy + 10.0f), kInk);
+    drawWords(dc, figure(percentText(st, total > 0.0f ? total * m_grown : total, 1)), m_fontBig.Get(), D2D1::RectF(cx - 48.0f, cy - 24.0f, cx + 48.0f, cy + 10.0f), kInk);
     drawWords(dc, tr(st, "home.of_game"), m_fontSmallCenter.Get(), D2D1::RectF(cx - 44.0f, cy + 9.0f, cx + 44.0f, cy + 26.0f), kSoft);
 
     const float left = r.left + 148.0f, right = r.right - 6.0f;
@@ -180,6 +180,14 @@ void UiRenderer::renderWeek(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtl
     const D2D1_RECT_F week = D2D1::RectF(r.left, r.top + 8.0f, split - 4.0f, r.bottom);
     drawCard(dc, week);
     drawWords(dc, tr(st, "home.week"), m_fontBody.Get(), D2D1::RectF(week.left + 12.0f, week.top + 5.0f, week.right - 8.0f, week.top + 25.0f), kInk);
+    if (const int record = st.board.store.days.record(); record > 0) {
+        wchar_t text[96];
+        std::swprintf(text, 96, tr(st, "home.record"), record);
+        drawWords(dc, text, m_fontEnd.Get(), D2D1::RectF(week.right - 110.0f, week.top + 5.0f, week.right - 10.0f, week.top + 25.0f), kSoft);
+    } else {  // nothing counted yet: what it will show, rather than an empty chart
+        drawCell(dc, st, icons, {11, 1}, week.left + 12.0f, week.top + 38.0f, 40.0f, 0.55f);
+        drawWords(dc, tr(st, "home.week_empty"), m_fontNote.Get(), D2D1::RectF(week.left + 62.0f, week.top + 40.0f, week.right - 10.0f, week.bottom - 4.0f), kSoft);
+    }
     const int today = localDay();
     const auto days = st.board.store.days.lastWeek(today);
     const int most = std::max(1, *std::max_element(days.begin(), days.end()));
@@ -191,9 +199,9 @@ void UiRenderer::renderWeek(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtl
         else letters.back() += c;
     }
     letters.resize(7);
-    for (int i = 0; i < 7; ++i) {
+    for (int i = 0; i < 7 && st.board.store.days.record() > 0; ++i) {
         const float left = week.left + 10.0f + static_cast<float>(i) * w, base = week.bottom - 21.0f;
-        const float h = days[static_cast<size_t>(i)] == 0 ? 2.0f : std::max(4.0f, 40.0f * static_cast<float>(days[static_cast<size_t>(i)]) / static_cast<float>(most));
+        const float h = days[static_cast<size_t>(i)] == 0 ? 2.0f : std::max(4.0f, 40.0f * m_grown * static_cast<float>(days[static_cast<size_t>(i)]) / static_cast<float>(most));
         m_brush->SetColor(rgba(i == 6 ? kMain : kInfo, 1.0f));
         dc->FillRectangle(D2D1::RectF(left + 3.0f, base - h, left + w - 3.0f, base), m_brush.Get());
         if (days[static_cast<size_t>(i)] > 0) {
@@ -267,16 +275,15 @@ void UiRenderer::renderBadge(ID2D1DeviceContext* dc, OverlayAppState& st, IconAt
     const int won = starsWon(st.board.store, id), of = hidden ? 1 : 3;
     drawCell(dc, st, icons, hidden ? MenuIcon{9, 6} : badges()[static_cast<size_t>(idx)].icon, r.left + 9.0f, r.top + 8.0f, 40.0f, won > 0 ? 1.0f : 0.38f);
     drawWords(dc, tr(st, ("badge." + id).c_str()), m_fontBody.Get(), D2D1::RectF(r.left + 55.0f, r.top + 7.0f, r.right - 6.0f, r.top + 27.0f), kInk);
-    for (int s = 0; s < of; ++s) {
-        drawWords(dc, L"★", m_fontFigure.Get(), D2D1::RectF(r.left + 53.0f + static_cast<float>(s) * 19.0f, r.top + 27.0f, r.left + 73.0f + static_cast<float>(s) * 19.0f, r.top + 48.0f),
-                  s < won ? kWarn : 0x475A7B, s < won ? 1.0f : 0.55f);
+    drawStars(dc, won, of, r.left + 53.0f, r.top + 27.0f, 20.0f);
+    if (won == of) {  // nothing left to win: framed
+        m_brush->SetColor(rgba(kWarn, 0.9f));
+        dc->DrawRoundedRectangle(round(inset(r, 0.8f, 0.8f), 8.0f), m_brush.Get(), 1.6f);
     }
     drawWords(dc, tr(st, ("badge." + id + ".about").c_str()), m_fontNote.Get(), D2D1::RectF(r.left + 10.0f, r.top + 53.0f, r.right - 8.0f, r.top + 87.0f), kSoft);
     if (hidden) return;
     const Badge& b = badges()[static_cast<size_t>(idx)];
-    BadgeInput in = st.badgeNow;
-    in.bestDay = st.board.store.days.record();
-    in.stats = st.board.stats;
+    const BadgeInput in = st.badgeInputNow();
     const double v = badgeValue(b, in);
     const double step = b.steps[static_cast<size_t>(std::min(won, 2))];
     const bool done = won >= 3;
@@ -285,6 +292,49 @@ void UiRenderer::renderBadge(ID2D1DeviceContext* dc, OverlayAppState& st, IconAt
     std::wstring text = figure(statText(b.kind, v, f));
     if (!done) text += L" / " + figure(statText(b.kind, step, f));
     drawWords(dc, text, m_fontSmall.Get(), D2D1::RectF(r.left + 10.0f, r.bottom - 23.0f, r.right - 8.0f, r.bottom - 5.0f), done ? kDone : kInk);
+    if (!done && b.kind != StatKind::Percent && v >= step * 0.8 && v < step) {  // so near: what is left
+        wchar_t left[96];
+        std::swprintf(left, 96, tr(st, "badge.left"), statText(b.kind, leftTo(b.kind, v, step), f).c_str());
+        drawWords(dc, left, m_fontEnd.Get(), D2D1::RectF((r.left + r.right) * 0.5f, r.bottom - 23.0f, r.right - 10.0f, r.bottom - 5.0f), kWarn);
+    }
+}
+
+// One after the other as the page opens
+void UiRenderer::drawStars(ID2D1DeviceContext* dc, int won, int of, float x, float y, float size) {
+    for (int s = 0; s < of; ++s) {
+        const bool on = s < won && m_grown >= 0.25f * static_cast<float>(s + 1);
+        const float left = x + static_cast<float>(s) * (size - 1.0f);
+        drawWords(dc, L"★", m_fontFigure.Get(), D2D1::RectF(left, y, left + size, y + size + 1.0f), on ? kWarn : 0x475A7B, on ? 1.0f : 0.55f);
+    }
+}
+
+void UiRenderer::renderNearStar(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const NearStar& star, const D2D1_RECT_F& r) {
+    const Badge& b = badges()[static_cast<size_t>(star.badge)];
+    drawCard(dc, r, hoveredInList(st, r));
+    drawCell(dc, st, icons, b.icon, r.left + 8.0f, r.top + 9.0f, 36.0f);
+    const float left = r.left + 52.0f, right = r.right - 10.0f;
+    drawWords(dc, tr(st, (std::string("badge.") + b.id).c_str()), m_fontBody.Get(), D2D1::RectF(left, r.top + 5.0f, right, r.top + 24.0f), kInk);
+    wchar_t text[96];
+    std::swprintf(text, 96, tr(st, "badge.left"), statText(b.kind, leftTo(b.kind, star.value, star.step), statFormat(st)).c_str());
+    drawWords(dc, text, m_fontSmall.Get(), D2D1::RectF(left, r.top + 24.0f, right, r.top + 42.0f), kWarn);
+    drawBar(dc, D2D1::RectF(r.left + 10.0f, r.bottom - 15.0f, right, r.bottom - 9.0f), static_cast<float>(star.value / star.step), kWarn);
+}
+
+void UiRenderer::renderRecord(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, StatId id, const D2D1_RECT_F& r) {
+    static constexpr MenuIcon kIcons[] = {{1, 6}, {8, 7}, {7, 1}, {0, 4}, {4, 5}, {6, 6}, {7, 2}};
+    const auto& line = statLine(id);
+    const auto before = st.board.recordsBefore.find(id);
+    const bool fresh = before != st.board.recordsBefore.end();
+    drawCard(dc, r);
+    if (fresh) {
+        m_brush->SetColor(rgba(kWarn, 0.95f));
+        dc->DrawRoundedRectangle(round(inset(r, 0.8f, 0.8f), 8.0f), m_brush.Get(), 1.6f);
+    }
+    drawCell(dc, st, icons, kIcons[std::min<size_t>(static_cast<size_t>(id), std::size(kIcons) - 1)], r.left + 8.0f, r.top + 10.0f, 38.0f);
+    const StatFormat f = statFormat(st);
+    drawWords(dc, figure(statText(line.kind, st.board.stats.get(id), f)), m_fontHead.Get(), D2D1::RectF(r.left + 54.0f, r.top + 6.0f, r.right - (fresh ? 70.0f : 6.0f), r.top + 28.0f), kInk);
+    if (fresh) drawWords(dc, tr(st, "record.tag"), m_fontEnd.Get(), D2D1::RectF(r.right - 74.0f, r.top + 6.0f, r.right - 9.0f, r.top + 28.0f), kWarn);
+    drawWords(dc, tr(st, line.textKey), m_fontNote.Get(), D2D1::RectF(r.left + 54.0f, r.top + 28.0f, r.right - 6.0f, r.bottom - 2.0f), kSoft);
 }
 
 void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const PlayerTelemetry& tel, const MenuListRow& row, const D2D1_RECT_F& r) {
@@ -295,8 +345,14 @@ void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
     };
     switch (row.kind) {
         case K::Title:
-            drawWords(dc, tr(st, row.textKey), m_fontHead.Get(), D2D1::RectF(r.left + 2.0f, r.top + 4.0f, row.progressIdx == 1 ? r.left + 150.0f : r.right, r.bottom), kInk);
-            if (row.progressIdx == 1) {  // the session: the places done, and how long it has lasted
+            if (row.progressIdx >= 0 && row.progressIdx < kStatGroups) {  // a group of figures, with its picture
+                static constexpr MenuIcon kIcons[kStatGroups] = {{9, 6}, {9, 3}, {7, 7}, {2, 2}, {2, 5}, {10, 4}, {11, 7}};
+                drawCell(dc, st, icons, kIcons[row.progressIdx], r.left, r.bottom - 25.0f, 23.0f);
+                drawWords(dc, tr(st, row.textKey), m_fontHead.Get(), D2D1::RectF(r.left + 30.0f, r.bottom - 26.0f, r.right, r.bottom), kInk);
+                break;
+            }
+            drawWords(dc, tr(st, row.textKey), m_fontHead.Get(), D2D1::RectF(r.left + 2.0f, r.top + 4.0f, row.progressIdx == 100 ? r.left + 150.0f : r.right, r.bottom), kInk);
+            if (row.progressIdx == 100) {  // the session: the places done, and how long it has lasted
                 wchar_t places[96] = L"";
                 if (st.board.sessionPlaces > 0) std::swprintf(places, 96, tr(st, "home.places"), st.board.sessionPlaces);
                 std::wstring text = places;
@@ -309,6 +365,17 @@ void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
             break;
         case K::HomeHero:
             renderHero(dc, st, r);
+            break;
+        case K::HomeStars:
+            for (size_t i = 0; i < st.homeStars.size() && i < 2; ++i) {
+                const D2D1_RECT_F c = pair(static_cast<int>(i));
+                renderNearStar(dc, st, icons, st.homeStars[i], c);
+                listButton(st, BTN_HOME_STAR_0 + static_cast<int>(i), c);
+            }
+            break;
+        case K::Record:
+            renderRecord(dc, st, icons, static_cast<StatId>(row.progressIdx), pair(0));
+            if (row.catIdx >= 0) renderRecord(dc, st, icons, static_cast<StatId>(row.catIdx), pair(1));
             break;
         case K::HomeWeek:
             renderWeek(dc, st, icons, r);

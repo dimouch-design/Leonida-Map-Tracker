@@ -26,7 +26,15 @@ public:
 
     // saveSerial changes each time a save may have been loaded
     void gameStats(const GameStats& now, uint32_t saveSerial) {
-        if (saveSerial != m_saveSerial) session.otherSave();
+        if (saveSerial != m_saveSerial) {
+            session.otherSave();
+        } else {  // a record beaten since the last look, in the same save
+            for (const auto& line : statLines()) {
+                if (line.group != StatGroup::Records || !stats.known(line.id) || now.get(line.id) < stats.get(line.id) + 0.5) continue;
+                recordsBefore.try_emplace(line.id, stats.get(line.id));
+                if (std::find(recordNews.begin(), recordNews.end(), line.id) == recordNews.end()) recordNews.push_back(line.id);
+            }
+        }
         m_saveSerial = saveSerial;
         session.update(now);
         stats = now;
@@ -82,6 +90,8 @@ public:
     int sessionPlaces = 0;
     int firstStars = 0;          // to announce together, once
     std::vector<NewStar> news;   // to announce
+    std::map<StatId, double> recordsBefore;  // the records beaten since the game was started, as they were
+    std::vector<StatId> recordNews;          // those to announce
 
 private:
     struct Find { bool pickup; int day; double at; };

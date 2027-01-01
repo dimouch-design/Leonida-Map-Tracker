@@ -1,3 +1,4 @@
+#include "ui_text.h"
 #include "overlay_window.h"
 #include "blip_tracker.h"
 #ifndef _WIN32
@@ -295,6 +296,13 @@ bool OverlayWindow::createGraphics(int width, int height) {
     if (!(m_copyMode ? createCopyTargets(m_width, m_height) : resizeSwapChain(m_width, m_height))) return false;
 
     m_icons.init(m_state.baseDir, m_d2dCtx.Get());
+#ifdef _MSC_VER
+    BOOL moving = TRUE;  // Windows' own setting for those who want nothing to move
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &moving, 0);
+    m_ui.setMotion(moving != FALSE);
+#else
+    m_ui.setMotion(true);
+#endif
     return m_ui.init(m_d2dFactory.Get(), m_d2dCtx.Get());
 }
 
@@ -1117,7 +1125,8 @@ void OverlayWindow::threadMain() {
         }
         // After the ticks' message, never in its place
         if (overlayOpen() && m_state.toastTimer <= 0.0) {
-            const std::wstring said = m_state.takeBadgeNotice();
+            std::wstring said = m_state.takeBadgeNotice();
+            if (said.empty()) said = m_state.takeRecordNotice(statFormat(m_state));
             if (!said.empty()) m_state.showToast(said, 5.0);
         }
         if (m_state.cfg.updateCheck == 1 && !updatesAsked) {

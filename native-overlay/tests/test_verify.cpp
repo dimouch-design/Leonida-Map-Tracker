@@ -8139,6 +8139,16 @@ int main(int argc, char** argv) {
                 st.gameProgress.share[st.homeGoals[0]] = share;
             }
 
+            // The nearest stars lead to their badges
+            CHECK(press(lmap::BTN_TAB_HOME) && st.homeStars.size() == 2);
+            {
+                const auto family = static_cast<int>(lmap::badges()[st.homeStars[1].badge].family);
+                CHECK(press(lmap::BTN_HOME_STAR_0 + 1) && st.activeTab == lmap::MenuTab::Badges && st.badgeFamily == family);
+            }
+            stats.set(lmap::StatId::WheelieLongest, 312.4);
+            st.board.gameStats(stats, 0);
+            CHECK(!st.takeRecordNotice(lmap::StatFormat{}).empty() && st.takeRecordNotice(lmap::StatFormat{}).empty());
+
             // The families of the Map page: each category in one, and one only
             std::unordered_map<int, int> placed;
             for (const auto& tile : lmap::menuTiles()) for (int category : tile.categories) ++placed[category];
@@ -8193,10 +8203,10 @@ int main(int argc, char** argv) {
             // Statistics: only what the game answered
             CHECK(press(lmap::BTN_TAB_PROGRESS) && press(lmap::BTN_PROGRESS_MINE) && st.progressMine);
             auto statRows = [&] { return std::count_if(st.menuRows.begin(), st.menuRows.end(), [](const auto& r) { return r.kind == lmap::MenuListRow::Kind::StatItem; }); };
-            CHECK(statRows() == static_cast<long>(lmap::kStats) && st.menuRows[0].kind == lmap::MenuListRow::Kind::Title);
+            CHECK(statRows() == static_cast<long>(lmap::kStats) - 7 && st.menuRows[1].kind == lmap::MenuListRow::Kind::Record && st.menuRows[0].kind == lmap::MenuListRow::Kind::Title);
             st.board.stats.set(lmap::StatId::Fish, -1.0);
             draw();
-            CHECK(statRows() == static_cast<long>(lmap::kStats) - 1);
+            CHECK(statRows() == static_cast<long>(lmap::kStats) - 8);
             CHECK(press(lmap::BTN_PROGRESS_GOALS) && !st.progressMine && press(lmap::BTN_PROGRESS_DISTRICTS) && st.progressByDistrict);
             CHECK(press(lmap::BTN_PROGRESS_GOALS) && !st.progressByDistrict);
 
@@ -8229,6 +8239,28 @@ int main(int argc, char** argv) {
                 saveShot(d2dCtx.Get(), rt.Get(), "menu-petit-" + std::to_string(static_cast<int>(tab)));
             }
             st.listScroll = 0.0f;
+            // The figures grow as a page opens, then the page is as without it: the same buttons, whenever it is clicked
+            {
+                st.activeTab = lmap::MenuTab::Badges;
+                draw();
+                const size_t still = st.buttons.size();
+                st.activeTab = lmap::MenuTab::Home;
+                ui.setMotion(true);
+                draw();
+                const size_t atStart = st.buttons.size();
+                st.animTime += 0.12;
+                draw();
+                saveShot(d2dCtx.Get(), rt.Get(), "menu-anime");
+                CHECK(st.buttons.size() == atStart);
+                st.animTime += 2.0;
+                draw();
+                saveShot(d2dCtx.Get(), rt.Get(), "menu-anime-fin");
+                CHECK(st.buttons.size() == atStart);
+                st.activeTab = lmap::MenuTab::Badges;
+                draw();
+                CHECK(st.buttons.size() == still);
+                ui.setMotion(false);
+            }
             st.progressMine = true;
             for (int style = 0; style < lmap::Config::kIconStyles; ++style) {
                 st.cfg.iconStyle = style;

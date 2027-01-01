@@ -225,6 +225,7 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
     st.viewW = viewW;
     st.viewH = viewH;
     st.buttons.clear();
+    if (!st.menuOpen) m_page = -1;
     if (!st.nativeOnly() || !st.nativeMap.active || !st.cfg.overlayEnabled || tel.screenFadedOut) {
         st.visiblePins.clear();
         m_haveHits = false;
@@ -1214,6 +1215,14 @@ void UiRenderer::renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAt
 
 void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                                    const PlayerTelemetry& tel) {
+    // Another page, or the menu opened again: its figures grow for a moment
+    const int page = static_cast<int>(st.activeTab) * 100 + (st.activeTab == MenuTab::Badges ? st.badgeFamily : st.progressMine ? 2 : st.progressByDistrict ? 1 : 0);
+    if (page != m_page) {
+        m_page = page;
+        m_pageSince = st.animTime;
+    }
+    const float t = std::clamp(static_cast<float>((st.animTime - m_pageSince) / 0.55), 0.0f, 1.0f);
+    m_grown = m_motion ? 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t) : 1.0f;
     float op = st.cfg.menuOpacity;
     float panelW = std::clamp(st.viewW * 0.35f, 330.0f, 480.0f);
     float marginX = 20.0f;

@@ -21,6 +21,9 @@ public:
     void render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                 const PlayerTelemetry& tel, float viewW, float viewH);
 
+    // Figures and bars that grow as a page opens. Off at first: the tests look at pages that are still.
+    void setMotion(bool on) { m_motion = on; }
+
     // The last picture still has stand-ins for some pins: it must be drawn again even if nothing moves
     bool pictureUnfinished() const { return m_pinSprites.waiting() || m_photoMissing; }
     // Alpha of the black the picture starts from (0: see-through)
@@ -47,6 +50,13 @@ private:
     void drawMapIcon(ID2D1DeviceContext* dc, float x, float y, float size);
     void drawWords(ID2D1DeviceContext* dc, const std::wstring& text, IDWriteTextFormat* font, const D2D1_RECT_F& r, uint32_t rgb,
                    float alpha = 1.0f);
+    bool m_motion = false;
+    int m_page = -1;         // what was shown last, to tell when another page opens
+    double m_pageSince = 0.0;
+    float m_grown = 1.0f;    // 0 to 1, for this picture
+    void drawStars(ID2D1DeviceContext* dc, int won, int of, float x, float y, float size);
+    void renderRecord(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, StatId id, const D2D1_RECT_F& r);
+    void renderNearStar(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const NearStar& star, const D2D1_RECT_F& r);
     void drawCard(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, bool hovered = false);
     void drawBar(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, float share, uint32_t rgb);
     void renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,

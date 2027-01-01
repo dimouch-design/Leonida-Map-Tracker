@@ -56,7 +56,7 @@ inline const std::vector<Badge>& badges() {
         {"glazier", F::Shooting, {4, 2}, {5, 25, 100}, K::Count, S::Stat, I::Windows},
 
         {"daredevil", F::Stunts, {0, 6}, {10, 50, 180}, K::Count, S::Stat, I::Jumps},
-        {"upside_down", F::Stunts, {5, 2}, {1, 3, 5}, K::Count, S::Stat, I::FlipsInJump},
+        {"upside_down", F::Stunts, {6, 6}, {1, 3, 5}, K::Count, S::Stat, I::FlipsInJump},
         {"spinning_top", F::Stunts, {7, 2}, {1, 3, 5}, K::Count, S::Stat, I::SpinsInJump},
         {"free_fall", F::Stunts, {4, 5}, {100, 500, 1500}, K::Metres, S::Stat, I::SkydiveLongest},
         {"still_standing", F::Stunts, {0, 4}, {25, 50, 100}, K::Metres, S::Stat, I::FallSurvived},
@@ -149,6 +149,29 @@ inline std::vector<NewStar> awardStars(StatsStore& store, const BadgeInput& in, 
         fresh.push_back({kHiddenBadge, 1});
     }
     return fresh;
+}
+
+// The stars nearest to be won: among the badges begun, the largest share of the next step first. Shares of something
+// (accuracy, the whole game) are left out: a point of them is no small step.
+struct NearStar { int badge = 0; double value = 0.0, step = 0.0; };
+inline std::vector<NearStar> nearestStars(const StatsStore& store, const BadgeInput& in, size_t most) {
+    std::vector<NearStar> out;
+    for (size_t i = 0; i < badges().size(); ++i) {
+        const Badge& b = badges()[i];
+        const int won = starsWon(store, b.id);
+        if (won >= 3 || b.kind == StatKind::Percent) continue;
+        const double v = badgeValue(b, in), step = b.steps[static_cast<size_t>(won)];
+        if (v > 0.0 && v < step) out.push_back({static_cast<int>(i), v, step});
+    }
+    std::stable_sort(out.begin(), out.end(), [](const NearStar& a, const NearStar& b) { return a.value / a.step > b.value / b.step; });
+    if (out.size() > most) out.resize(most);
+    return out;
+}
+
+// What is left to a step, never written as nothing while there is some
+inline double leftTo(StatKind kind, double value, double step) {
+    const double unit = kind == StatKind::Milliseconds ? (step - value >= 60000.0 ? 60000.0 : 1000.0) : kind == StatKind::Metres && step - value >= 1000.0 ? 100.0 : 1.0;
+    return std::ceil((step - value) / unit - 1e-9) * unit;
 }
 
 // The badge of the latest star: the newest day, then the most stars. Empty: none.

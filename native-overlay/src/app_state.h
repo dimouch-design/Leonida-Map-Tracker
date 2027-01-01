@@ -92,7 +92,7 @@ constexpr float kMenuRowH = 31.0f;
 
 struct MenuListRow {
     enum class Kind { Section, Group, Category, SearchResult, SettingItem, ProgressGroup, ProgressItem, District,
-                      Title, HomeHero, HomeSession, HomeGoal, HomeWeek, Tile, TileHead, StatItem, Badge };
+                      Title, HomeHero, HomeSession, HomeGoal, HomeStars, HomeWeek, Record, Tile, TileHead, StatItem, Badge };
     Kind kind = Kind::Group;
     MapSource source = MapSource::Gamersky;
     int groupIdx = -1;
@@ -236,6 +236,7 @@ enum ButtonId : int {
     BTN_TILE_BACK = 1004,
     BTN_TILE_ONLY = 1005,
     BTN_HOME_GOAL_0 = 1010,     // kHomeGoals of them
+    BTN_HOME_STAR_0 = 1015,     // two
     BTN_BADGE_FAMILY_0 = 1020,  // kBadgeFamilies of them
     BTN_TILE_0 = 1040,          // one per tile, then "others"
     BTN_TILE_OPEN_0 = 1060,
@@ -765,6 +766,13 @@ struct OverlayAppState {
     bool progressByDistrict = false;  // the view of the 100% tab
     bool progressMine = false;        // its third view: the game's statistics
     int badgeFamily = 0;
+    std::vector<NearStar> homeStars;  // as last drawn
+    BadgeInput badgeInputNow() const {  // with today's figures
+        BadgeInput in = badgeNow;
+        in.bestDay = board.store.days.record();
+        in.stats = board.stats;
+        return in;
+    }
     int openTile = -1;  // the family of the Map page whose categories are shown
 
     // The lines of the checklist nearest to their end, among those begun that still have a marker to go to
@@ -1012,6 +1020,16 @@ struct OverlayAppState {
         return text;
     }
 
+    // The latest record beaten since the last message; the others are marked in the statistics
+    std::wstring takeRecordNotice(const StatFormat& format) {
+        const auto news = std::exchange(board.recordNews, {});
+        if (news.empty() || !cfg.badgeNotice) return {};
+        const StatLine& line = statLine(news.back());
+        wchar_t text[256];
+        std::swprintf(text, 256, texts.text("record.new"), texts.text(line.textKey), statText(line.kind, board.stats.get(line.id), format).c_str());
+        return text;
+    }
+
     void saveConfig() const {
         cfg.save(iniPath);
     }
@@ -1233,12 +1251,17 @@ struct OverlayAppState {
         };
         using K = MenuListRow::Kind;
         if (activeTab == MenuTab::Home) {
-            add(K::HomeHero, 146.0f);
-            add(K::Title, 30.0f, 1, "home.session");
+            add(K::HomeHero, 140.0f);
+            add(K::Title, 30.0f, 100, "home.session");
             add(K::HomeSession, 92.0f);
             homeGoals = cfg.source == MapSource::Gamersky ? std::vector<int>{} : almostDone();
             if (!homeGoals.empty()) add(K::Title, 32.0f, -1, "home.almost");
-            for (int i = 0; i < static_cast<int>(homeGoals.size()); ++i) add(K::HomeGoal, 60.0f, i);
+            for (int i = 0; i < static_cast<int>(homeGoals.size()); ++i) add(K::HomeGoal, 57.0f, i);
+            homeStars = nearestStars(board.store, badgeInputNow(), 2);
+            if (!homeStars.empty()) {
+                add(K::Title, 32.0f, -1, "home.near_star");
+                add(K::HomeStars, 72.0f);
+            }
             add(K::HomeWeek, 128.0f);
         } else if (activeTab == MenuTab::Badges) {
             std::vector<int> mine;
@@ -1255,9 +1278,21 @@ struct OverlayAppState {
                                                                 "stats.travel", "stats.police", "stats.activities"};
             for (int g = 0; g < kStatGroups; ++g) {
                 bool titled = false;
+                if (g == static_cast<int>(StatGroup::Records)) {  // as cards, two to a row
+                    std::vector<int> known;
+                    for (const auto& line : statLines()) {
+                        if (static_cast<int>(line.group) == g && board.stats.known(line.id)) known.push_back(static_cast<int>(line.id));
+                    }
+                    if (!known.empty()) add(K::Title, 32.0f, g, kHeads[g]);
+                    for (size_t i = 0; i < known.size(); i += 2) {
+                        add(K::Record, 70.0f, known[i]);
+                        menuRows.back().catIdx = i + 1 < known.size() ? known[i + 1] : -1;
+                    }
+                    continue;
+                }
                 for (const auto& line : statLines()) {
                     if (static_cast<int>(line.group) != g || !board.stats.known(line.id)) continue;
-                    if (!titled) add(K::Title, 32.0f, -1, kHeads[g]);
+                    if (!titled) add(K::Title, 36.0f, g, kHeads[g]);
                     titled = true;
                     add(K::StatItem, 27.0f, static_cast<int>(line.id));
                 }

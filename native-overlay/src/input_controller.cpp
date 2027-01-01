@@ -865,6 +865,14 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         if (goal < static_cast<int>(st.homeGoals.size())) goToLine(st, bridge, tel, st.homeGoals[static_cast<size_t>(goal)]);
         return;
     }
+    if (const int star = btnId - BTN_HOME_STAR_0; star >= 0 && star < 2) {  // to the page of its badge
+        if (star < static_cast<int>(st.homeStars.size())) {
+            st.badgeFamily = static_cast<int>(badges()[static_cast<size_t>(st.homeStars[static_cast<size_t>(star)].badge)].family);
+            st.activeTab = MenuTab::Badges;
+            st.listScroll = 0.0f;
+        }
+        return;
+    }
     st.restoreArmed = -1;
     const bool resyncAsked = st.resyncArmed;
     st.resyncArmed = false;  // any other button gives up the resync

@@ -259,6 +259,22 @@ void badgeRules() {
     awardStars(s, in, 20270105);
     CHECK(totalStars(s) == kAllStars);
     CHECK(latestBadge(StatsStore{}).empty());
+    {  // the nearest stars
+        StatsStore s2;
+        BadgeInput near2;
+        near2.stats.set(StatId::WheelieLongest, 295.7);
+        near2.stats.set(StatId::StarsLost, 244);
+        near2.stats.set(StatId::Fish, 4);
+        near2.stats.set(StatId::Shots, 2000);
+        near2.stats.set(StatId::Accuracy, 49.9);
+        near2.gameTotal = 49.9;
+        awardStars(s2, near2, 20270101);
+        const auto stars = nearestStars(s2, near2, 2);
+        CHECK(stars.size() == 2 && std::string(badges()[stars[0].badge].id) == "endless" && std::string(badges()[stars[1].badge].id) == "slippery");
+        CHECK(leftTo(StatKind::Metres, stars[0].value, stars[0].step) == 5 && leftTo(StatKind::Count, 244, 250) == 6);
+        CHECK(leftTo(StatKind::Metres, 299.99, 300) == 1 && leftTo(StatKind::Metres, 28345, 50000) == 21700 && leftTo(StatKind::Milliseconds, 1522113, 1800000) == 300000);
+        CHECK(nearestStars(StatsStore{}, BadgeInput{}, 2).empty());
+    }
     std::puts("[PASS] Badges: 33 of three stars and a hidden one, exact steps, nothing taken back");
 }
 
@@ -287,8 +303,15 @@ void board() {
         b.award(in, 20270102);
         CHECK(b.news.size() == 1 && b.news[0].id == "endless" && b.news[0].star == 2);
         CHECK(b.session.gained(StatId::Shots) == 10);
+        CHECK(b.recordNews == std::vector<StatId>{StatId::WheelieLongest} && b.recordsBefore.at(StatId::WheelieLongest) == 295);
+        g.set(StatId::WheelieLongest, 320);
+        b.gameStats(g, 0);
+        CHECK(b.recordNews.size() == 1 && b.recordsBefore.at(StatId::WheelieLongest) == 295);  // said once, from where it stood
         g.set(StatId::Shots, 9000);
+        g.set(StatId::WheelieLongest, 900);
+        b.recordNews.clear();
         b.gameStats(g, 1);  // another save
+        CHECK(b.recordNews.empty());
         CHECK(b.session.gained(StatId::Shots) == 10);
         b.found(true, 20270102, 100.0);
         b.found(false, 20270102, 101.0);

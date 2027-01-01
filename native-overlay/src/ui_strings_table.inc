@@ -566,4 +566,10 @@ const UiStringDef kUiStrings[] = {
     {"badge.true_leonidan", L"True Leonidan"},
     {"badge.true_leonidan.about", L"A star on every badge"},
     {"home.places", L"places done: %d"},
+    {"home.near_star", L"Nearly a star"},
+    {"badge.left", L"%ls to go"},
+    {"record.new", L"New record! %ls: %ls"},
+    {"record.tag", L"new"},
+    {"home.week_empty", L"Pick something up: your week fills up here."},
+    {"home.record", L"best: %d"},
 };
