@@ -238,7 +238,7 @@ Le mod demande au jeu lui-même ce que vous avez trouvé, sans autre plugin. Ce 
 Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a été, ou rien du tout. Le comportement dépend donc de la famille. En bref :
 
 - **Tout seul, même ce que vous aviez trouvé avant le mod** : cartes, flamants, boîtes à livres, doublons, armes uniques, opérations illégales, cascades, braquages, drones, défis de course, stands de tir, lieux WAiNK, découvertes sous-marines, paniers de basket, presque tout l'art urbain, les styles et les tatouages de magazine, labos, véhicules de Moses et de Randy.
-- **Tout seul, mais seulement à partir de maintenant** : magazines, livres et BD, montres, météorites, base jumps, méditation, distributeurs remorquables, véhicules remarquables (au scan).
+- **Tout seul, mais seulement à partir de maintenant** : magazines, livres et BD, montres, météorites, base jumps, méditation, distributeurs remorquables, véhicules remarquables (au scan), véhicules rares (en montant dedans).
 - **À la main** : distributeurs ordinaires, contacts, véhicules remarquables et le reste.
 
 Il y a des exceptions, données dans le tableau.
@@ -267,6 +267,7 @@ Il y a des exceptions, données dans le tableau.
 | Labos (20), véhicules de Moses (7) et de Randy (9) | ✅ au chargement de la partie | ✅ tout seul |
 | En partie : missions secondaires, rencontres de rue, abonnements des salles de sport, mini-golf, billard, bornes d'arcade, épaves de Wyman | ✅ au chargement, pour ceux que le jeu déclare faits | ✅ tout seul |
 | Véhicules remarquables (237) | ✋ à la main : le jeu ne donne que leur nombre | ✅ celui que vous venez de scanner |
+| Véhicules rares (11) | ✋ à la main : le jeu n'en garde rien | ✅ quand vous montez dedans, à l'endroit de son marqueur |
 | Coffres jaunes (1 411) | ✅ au chargement, pour ceux que le jeu garde en mémoire ; ✋ à la main pour les plus anciens, qu'il oublie | ✅ tout seul, sauf deux marqueurs imprécis |
 | Conteneurs (133) et caisses (277) SCOOP | ✅ au chargement, pour ceux que le jeu garde en mémoire | ✅ tout seul |
 | Distributeurs ordinaires, contacts | ✋ à la main | ✋ à la main |
@@ -505,7 +506,7 @@ If the icons lag behind or run ahead while the map moves, try **Automatic Sync D
 Depending on the family, the game says which item was found, only that one was, or nothing at all. In short:
 
 - **By itself, even what you found before the mod**: cards, flamingos, book swaps, doubloons, unique weapons, illegal operations, stunts, robberies, drones, race challenges, shooting ranges, WAiNK spots, underwater discoveries, basketball hoops, nearly all the street art, magazine styles and tattoos, labs, Moses' and Randy's vehicles.
-- **By itself, but only from now on**: magazines, books and comics, watches, meteorites, base jumps, meditation, towable ATMs, standout vehicles (when scanned).
+- **By itself, but only from now on**: magazines, books and comics, watches, meteorites, base jumps, meditation, towable ATMs, standout vehicles (when scanned), rare vehicles (when you get in).
 - **By hand**: ordinary ATMs, contacts, standout vehicles and the rest.
 
 There are exceptions, given in the table.
@@ -534,6 +535,7 @@ There are exceptions, given in the table.
 | Labs (20), Moses' (7) and Randy's (9) vehicles | ✅ when the save loads | ✅ automatically |
 | In part: side missions, street encounters, gym memberships, mini-golf, pool, arcade machines, Wyman's Untowables | ✅ when the save loads, for those the game reports as done | ✅ automatically |
 | Standout vehicles (237) | ✋ by hand: the game only gives their number | ✅ the one you have just scanned |
+| Rare vehicles (11) | ✋ by hand: the game keeps no record of them | ✅ when you get into one, at its marker |
 | Yellow boxes (1,411) | ✅ at load, for those the game still remembers; ✋ by hand for the oldest, which it forgets | ✅ by itself, except two imprecise markers |
 | SCOOP containers (133) and crates (277) | ✅ at load, for those the game still remembers | ✅ by itself |
 | Ordinary ATMs, contacts | ✋ by hand | ✋ by hand |

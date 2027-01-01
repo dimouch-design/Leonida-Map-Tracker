@@ -2,6 +2,10 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## À venir
+
+- **Les 11 véhicules rares se cochent tout seuls** quand vous montez dedans, à l'endroit de leur marqueur (Seashark Hydroblast, Hauners Ridgway, Buckingham Volatus…). Le mod vérifie que c'est le bon modèle : votre voiture garée à côté ne coche rien. Ceux pris avant cette version restent à cocher à la main.
+
 ## 1.53 — 1er janvier 2027
 
 - **Une touche pour masquer ou afficher les points trouvés**, directement sur la carte. Aucune au départ : choisissez-la dans Réglages > Touches (`hide_found_key` dans le `.ini`). Demandé par DecRORO (issue 50).

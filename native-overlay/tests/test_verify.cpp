@@ -24,6 +24,7 @@
 #include "../src/box_watch.h"
 #include "../src/opened_list.h"
 #include "../src/loot_markers.h"
+#include "../src/rare_vehicles.h"
 #include "../src/game_sync.h"
 #include "../src/ui_strings.h"
 #include "../src/json_mini.h"
@@ -568,6 +569,56 @@ int main(int argc, char** argv) {
                 bridge.pushOpened({lmap::kYellowBoxModel64, 1.0f, 2.0f, 3.0f});
                 CHECK(bridge.takeOpened().size() == 1 && bridge.takeOpened().empty());
                 std::puts("[PASS] Yellow boxes: one opened is ticked at its own marker, another save ticks nothing");
+            }
+            {
+                // Rare vehicles: got into, the right model, at its marker
+                lmap::BoardingWatch watch;
+                CHECK(!watch.boarded(true, true));   // in a vehicle already at the start
+                CHECK(!watch.boarded(false, true));
+                CHECK(watch.boarded(true, true));
+                CHECK(!watch.boarded(true, true));   // told once
+                CHECK(!watch.boarded(false, true));
+                CHECK(!watch.boarded(true, false));  // behind a black screen
+                CHECK(!watch.boarded(true, true));   // and put in a vehicle there: another save
+                CHECK(!watch.boarded(false, true));
+                CHECK(!watch.boarded(false, false));
+                CHECK(!watch.boarded(true, true));   // the same, on foot before
+                CHECK(!watch.boarded(false, true) && watch.boarded(true, true));
+
+                lmap::MapDataStore map;
+                CHECK(map.loadAll(assetsDir));
+                // Every marker of the category has its model, and is found with it
+                size_t rare = 0;
+                std::set<uint32_t> models;
+                for (const auto& spot : map.mapgenie.markers) {
+                    if (spot.catId != lmap::kRareVehicleCategory) continue;
+                    ++rare;
+                    const auto known = std::find_if(std::begin(lmap::kRareVehicles), std::end(lmap::kRareVehicles),
+                                                    [&](const lmap::RareVehicle& v) { return v.marker == spot.id; });
+                    CHECK(known != std::end(lmap::kRareVehicles));
+                    const uint32_t model = static_cast<uint32_t>(known->model);
+                    models.insert(model);
+                    CHECK(lmap::rareVehicleAt(map, {model, static_cast<float>(spot.wx), static_cast<float>(spot.wy), 0.0f}).key == spot.progressKey);
+                }
+                CHECK(rare == std::size(lmap::kRareVehicles) && models.size() == rare);
+
+                const uint32_t seashark = 0xD4DC5EFFu, blast = 0xD416F987u;
+                CHECK(lmap::rareVehicleAt(map, {seashark, -3998.99f + 14.0f, -4136.18f, 0.0f}).key == "mg:1091126");
+                // Too far: nothing to tick, but the log says what was around
+                const auto tooFar = lmap::rareVehicleAt(map, {seashark, -3998.99f + 16.0f, -4136.18f, 0.0f});
+                CHECK(tooFar.key.empty() && tooFar.nearest == "mg:1091126" && std::fabs(tooFar.nearestM - 16.0) < 0.01);
+                // The player's own car, another rare model, a model the game did not give
+                for (const uint32_t other : {0x12345678u, blast, 0u}) {
+                    const auto at = lmap::rareVehicleAt(map, {other, -3998.99f, -4136.18f, 0.0f});
+                    CHECK(at.key.empty() && at.nearest == "mg:1091126");
+                }
+                const auto away = lmap::rareVehicleAt(map, {seashark, -3998.99f + 61.0f, -4136.18f, 0.0f});
+                CHECK(away.key.empty() && away.nearest.empty());
+
+                lmap::SharedBridge bridge;
+                bridge.pushBoarded({seashark, 1.0f, 2.0f, 3.0f});
+                CHECK(bridge.takeBoarded().size() == 1 && bridge.takeBoarded().empty());
+                std::puts("[PASS] Rare vehicles: ticked when the right model is got into at its marker, nothing else is");
             }
             {
                 // The game's list of what was opened: read as it is, and refused when it is not one

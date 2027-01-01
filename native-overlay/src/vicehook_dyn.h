@@ -154,6 +154,8 @@ constexpr uint64_t ID_GET_ENTITY_SPEED                  = 0x5ACC207E04945AEFull;
 constexpr uint64_t ID_GET_GAMEPLAY_CAM_ROT              = 0xA7D6A859FDAD2D4Aull;
 constexpr uint64_t ID_IS_PED_SITTING_IN_ANY_VEHICLE     = 0x124601077D955A79ull;
 constexpr uint64_t ID_GET_VEHICLE_PED_IS_USING          = 0xE5D157829F6B52FEull;
+// ENTITY::GET_ENTITY_MODEL(Entity) -> the model's key, of which only the low 32 bits are sure, build 1794606036
+constexpr uint64_t ID_GET_ENTITY_MODEL                  = 0x6DEF2C9A2589560Cull;
 constexpr uint64_t ID_SET_ENTITY_COORDS_NO_OFFSET       = 0x53E25C7ADC65CCAEull;
 constexpr uint64_t ID_FREEZE_ENTITY_POSITION            = 0x294E68AB82610485ull;
 constexpr uint64_t ID_REQUEST_COLLISION_AT_COORD        = 0x9D5FCC36F5C8DF0Eull;
@@ -230,6 +232,7 @@ inline float getEntitySpeed(Entity e) { return invoke<float>(ID_GET_ENTITY_SPEED
 inline Vector3 getGameplayCamRot(int order = 2) { return invoke<Vector3>(ID_GET_GAMEPLAY_CAM_ROT, order); }
 inline BOOL isPedSittingInAnyVehicle(Ped p) { return invoke<BOOL>(ID_IS_PED_SITTING_IN_ANY_VEHICLE, p); }
 inline Vehicle getVehiclePedIsUsing(Ped p, BOOL p1 = FALSE) { return invoke<Vehicle>(ID_GET_VEHICLE_PED_IS_USING, p, p1); }
+inline uint32_t getEntityModel(Entity e) { return invoke<uint32_t>(ID_GET_ENTITY_MODEL, e); }
 inline void setEntityCoordsNoOffset(Entity e, Vector3 pos, BOOL xAxis = FALSE, BOOL yAxis = FALSE, BOOL zAxis = FALSE, float p5 = 0.0f) {
     invoke<void>(ID_SET_ENTITY_COORDS_NO_OFFSET, e, pos, xAxis, yAxis, zAxis, p5);
 }

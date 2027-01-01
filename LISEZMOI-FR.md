@@ -131,6 +131,12 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 - **Icônes des déchets** : 11 dessins (`armchair` à `rim`) dans `scripts/data/arcade_icons.txt` (Arcade), avec leurs versions Néon et Stickers dans les planches `assets/icons`.
 - **CI** : `.github/workflows/build.yml` compile le mod et lance les deux tests sous Windows.
 
+### Véhicules rares (après la 1.53)
+
+- Les 11 marqueurs « Rare Vehicle » (catégorie 29092) ne sont comptés nulle part par le jeu. `rare_vehicles.h` donne le modèle de chacun ; le marqueur est coché quand le joueur, vu à pied juste avant (`BoardingWatch`), est vu assis dans un véhicule de ce modèle à moins de 15 m. Rien n'est coché après un écran noir ni si le joueur était déjà au volant, et rien n'est jamais décoché.
+- Clé d'un modèle : moitié basse du MurmurHash3 x64-128 (graine 0) de son nom en minuscules. `GET_ENTITY_MODEL` : on n'en compare que les 32 bits bas.
+- Dans le journal, à moins de 60 m d'un de ces marqueurs, même sans coche : `Rare vehicles: model … got into at (…), … m from mg:…`. Si le modèle écrit n'est pas celui attendu, c'est cette ligne qui permet de corriger la table.
+
 ### Coffres jaunes (1.25)
 
 - MapGenie n'a pas les coffres jaunes (contenu aléatoire). `scripts/add_yellow_boxes.py` copie ceux de Gamersky (catégorie 10296, mêmes numéros) dans le groupe `Loot` (« Butin », éteint au départ) de `mapgenie.json`, avec les notes de `scripts/data/yellow_boxes.txt` (anglais et français, traduites à la main), et nomme la catégorie dans `markers.fr.json` et `markers.ru.json`. `sync_map_data.py` l'appelle après chaque synchro.

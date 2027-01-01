@@ -2,6 +2,7 @@
 #include "blip_tracker.h"
 #include "blip_text.h"
 #include "loot_markers.h"
+#include "rare_vehicles.h"
 #include "gamersky_fold.h"
 #include "reshade.h"
 #include "game_build.h"
@@ -842,7 +843,8 @@ void OverlayWindow::threadMain() {
             foundAt.clear();
             m_bridge->takeFoundAt(foundAt);
             const auto thingsOpened = m_bridge->takeOpened();
-            if ((!foundHashes.empty() || !foundAt.empty() || !thingsOpened.empty()) && hasGameItems && m_state.cfg.gameSync) {
+            const auto vehiclesBoarded = m_bridge->takeBoarded();
+            if ((!foundHashes.empty() || !foundAt.empty() || !thingsOpened.empty() || !vehiclesBoarded.empty()) && hasGameItems && m_state.cfg.gameSync) {
                 foundKeys.clear();
                 gameSyncResolver.resolve(gameItems, foundHashes, foundKeys, &learnedItems);
                 for (const auto& thing : thingsOpened) {
@@ -853,6 +855,14 @@ void OverlayWindow::threadMain() {
                     vh::log("Game sync: %s opened at (%.1f, %.1f): %s", box ? "yellow box" : scoop ? "SCOOP" : "safe", thing.x, thing.y,
                             key.empty() ? "not one of the map's" : key.c_str());
                     if (!key.empty()) positionMarked += m_state.data.markCollectedKeys({key});
+                }
+                for (const auto& vehicle : vehiclesBoarded) {
+                    const RareVehicleMatch rare = rareVehicleAt(m_state.data, vehicle);
+                    if (rare.nearest.empty()) continue;
+                    vh::log("Rare vehicles: model %08X got into at (%.1f, %.1f, %.1f), %.1f m from %s: %s", vehicle.model, vehicle.x,
+                            vehicle.y, vehicle.z, rare.nearestM, rare.nearest.c_str(),
+                            rare.key.empty() ? "nothing ticked" : rare.key.c_str());
+                    if (!rare.key.empty()) positionMarked += m_state.data.markCollectedKeys({rare.key});
                 }
                 // Items with no name on the map: their learnt marker, else the nearest uncollected
                 // marker of their pool, learnt when it is close enough to be trusted

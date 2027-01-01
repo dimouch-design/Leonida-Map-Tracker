@@ -10,6 +10,7 @@
 #include <unordered_set>
 #include <vector>
 #include "opened_list.h"
+#include "rare_vehicles.h"
 #include "game_progress.h"
 #include "game_sync.h"
 #include "icon_pixels.h"
@@ -146,6 +147,17 @@ struct SharedBridge {
     std::vector<OpenedThing> takeOpened() {
         std::lock_guard<std::mutex> lk(foundMtx);
         return std::exchange(thingsOpened, {});
+    }
+
+    // A vehicle the player has just got into (rare_vehicles.h)
+    std::vector<BoardedVehicle> vehiclesBoarded;
+    void pushBoarded(const BoardedVehicle& vehicle) {
+        std::lock_guard<std::mutex> lk(foundMtx);
+        vehiclesBoarded.push_back(vehicle);
+    }
+    std::vector<BoardedVehicle> takeBoarded() {
+        std::lock_guard<std::mutex> lk(foundMtx);
+        return std::exchange(vehiclesBoarded, {});
     }
 
     // Surveys: the script thread tells a pickup at once, then its object's id as soon as the game gives it

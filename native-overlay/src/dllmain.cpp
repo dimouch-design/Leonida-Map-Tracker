@@ -543,6 +543,10 @@ void scriptLoop() {
     const bool hasInventoryValid = vh::nativeAvailable(ID_INVENTORY_GET_INVENTORY_IS_VALID);
     const bool hasVehicleInventory = vh::nativeAvailable(ID_INVENTORY_GET_ID_FROM_VEHICLE) &&
                                      vh::nativeAvailable(ID_GET_VEHICLE_PED_IS_USING);
+    const bool hasBoarding = vh::nativeAvailable(ID_IS_PED_SITTING_IN_ANY_VEHICLE) &&
+                             vh::nativeAvailable(ID_GET_VEHICLE_PED_IS_USING) && vh::nativeAvailable(ID_GET_ENTITY_MODEL);
+    if (!hasBoarding) vh::log("Rare vehicles: not available on this build");
+    lmap::BoardingWatch boardingWatch;
     lmap::SyncSessionFlags syncFlags;
     size_t& statCursor = syncFlags.statCursor;
     bool& statBaselineDone = syncFlags.statBaselineDone;
@@ -1007,6 +1011,14 @@ void scriptLoop() {
 
         // 4. Ask the game which collectibles are found (once a save is running)
         pedValidTicks = tel.valid ? pedValidTicks + 1 : 0;
+        if (hasBoarding && boardingWatch.boarded(tel.inVehicle, pedValidTicks > 120 && !tel.screenFadedOut) &&
+            g_bridge.gameSyncEnabled.load(std::memory_order_relaxed)) {
+            const vh::Vehicle veh = getVehiclePedIsUsing(ped, FALSE);
+            if (veh.valid() && doesEntityExist(veh)) {
+                const vh::Vector3 at = getEntityCoords(veh, FALSE);
+                if (std::isfinite(at.x) && std::isfinite(at.y)) g_bridge.pushBoarded({getEntityModel(veh), at.x, at.y, at.z});
+            }
+        }
         if (hasBoxWatch && tel.valid && boxWatch.due(nowMs)) {
             lmap::StatProbeEntry entry;
             entry.base = lmap::kLockboxesRobbedStat;
