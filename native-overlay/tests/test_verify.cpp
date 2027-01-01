@@ -281,6 +281,13 @@ static int checkHiddenHover(lmap::OverlayAppState& st, const lmap::PlayerTelemet
     st.menuOpen = true;
     toggle.onKeyDown(st, commands, tel, st.cfg.overlayToggleKey);
     CHECK(st.cfg.overlayEnabled);
+    const bool hid = st.cfg.hideCollected;  // the player's own key for the found markers (#50), the menu open as well
+    st.cfg.setKey(lmap::KeyAction::HideFound, 'J');
+    toggle.onKeyDown(st, commands, tel, 'J');
+    CHECK(st.cfg.hideCollected != hid);
+    toggle.onKeyDown(st, commands, tel, 'J');
+    CHECK(st.cfg.hideCollected == hid);
+    st.cfg.setKey(lmap::KeyAction::HideFound, 0);
     toggle.onMouseMove(st, 900.f, 400.f);
     CHECK(st.hoveredMarker == other);
     st.hoveredMarker = {};
@@ -521,8 +528,11 @@ int main(int argc, char** argv) {
                 // The hook itself comes and goes with the menu, twice in a row as well
                 lmap::MenuMouse mouse;
                 mouse.stop();
+                mouse.missed();  // no menu: nothing to set again
                 mouse.start(nullptr);
                 mouse.start(nullptr);
+                mouse.missed();
+                Sleep(1100);  // set again twice by itself
                 mouse.stop();
                 mouse.stop();
                 std::puts("[PASS] The menu keeps its clicks and wheel from the game, and only those");
@@ -7337,7 +7347,7 @@ int main(int argc, char** argv) {
         st.texts.load(assetsDir / "data" / "lang", st.cfg.uiLanguage);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 38);  // none lost (the Route key: 32, the controller menu: 33, the search circle: 34, the districts: 35, the copies: 36, the resync: 37, the surveys and their key: 39; one less without the source key, in Chinese only)
+        CHECK(settings() == 39);  // none lost (the Route key: 32, the controller menu: 33, the search circle: 34, the districts: 35, the copies: 36, the resync: 37, the surveys and their key: 39, the key for the found markers: 40; one less without the source key, in Chinese only)
         {
             const auto row = std::find_if(st.menuRows.begin(), st.menuRows.end(),
                 [](const auto& r) { return r.kind == lmap::MenuListRow::Kind::SettingItem && r.settingId == lmap::SET_SURVEYS; });
@@ -7683,7 +7693,7 @@ int main(int argc, char** argv) {
             std::ofstream(dir / "backups" / "progress-20261219.json") << "{";
             recount();
             CHECK(counted() == 40);
-            CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen && st.progressCopies.size() == 4 && settings() == 43);  // and the note
+            CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen && st.progressCopies.size() == 4 && settings() == 44);  // and the note
             CHECK(clickRow(lmap::SET_RESTORE_NOTE) && st.restoreOpen);
             const int C0 = lmap::SET_RESTORE_COPY_0;
             CHECK(clickRow(C0) && st.restoreArmed < 0 && clickRow(C0 + 3) && st.restoreArmed < 0);  // the same as now, unreadable
@@ -7722,11 +7732,11 @@ int main(int argc, char** argv) {
             st.animTime += 1.0;
             CHECK(clickRow(C0) && counted() == 33);
             // Closed with the menu, or by its own line
-            CHECK(clickRow(lmap::SET_RESTORE) && !st.restoreOpen && settings() == 38);
+            CHECK(clickRow(lmap::SET_RESTORE) && !st.restoreOpen && settings() == 39);
             CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen);
             st.leavePresetEditing();
             draw();
-            CHECK(!st.restoreOpen && settings() == 38);
+            CHECK(!st.restoreOpen && settings() == 39);
             {
                 // Resync to the loaded save (#26): asked at the first click, sent to the game's side at the second
                 CHECK(clickRow(lmap::SET_RESYNC) && st.resyncArmed && !st.resyncWaiting);

@@ -357,6 +357,7 @@ pad.district = Quartier
 pad.all_districts = Tous
 ui.surveys = Relevés (photo et position des objets)
 ui.key_photo = Photo (relevés)
+ui.key_hide_found = Masquer ou afficher les points trouvés
 survey.on = Relevés activés : tout reste sur ton PC, dossier LeonidaMap/releves
 survey.photo = Photo enregistrée : %ls
 survey.photo_alone = Photo enregistrée, aucun marqueur à moins de 30 m

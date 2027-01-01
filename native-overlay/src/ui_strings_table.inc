@@ -316,6 +316,7 @@ const UiStringDef kUiStrings[] = {
     {"survey.moved", L"Marker refined (%.0f m)"},
     {"ui.surveys", L"Surveys (photo and position of finds)"},
     {"ui.key_photo", L"Photo (surveys)"},
+    {"ui.key_hide_found", L"Hide or show found markers"},
     {"survey.on", L"Surveys on: everything stays on your PC, folder LeonidaMap/releves"},
     {"survey.photo", L"Photo saved: %ls"},
     {"survey.photo_alone", L"Photo saved, no marker within 30 m"},

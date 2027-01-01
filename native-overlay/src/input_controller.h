@@ -207,6 +207,7 @@ private:
     KeyPress m_prevTeleportKey;
     KeyPress m_prevRouteKey;
     KeyPress m_prevPhotoKey;
+    KeyPress m_prevHideFoundKey;
     KeyPress m_prevSyncMinusKey;
     KeyPress m_prevSyncPlusKey;
     KeyWays m_waysMenu;

@@ -1608,7 +1608,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
             wchar_t vbuf[64];
             if (const int a = row.settingId - SET_KEY_0; a >= 0 && a < kKeyActions) {
                 const char* names[] = {"ui.key_menu", "ui.key_overlay", "ui.key_collect", "ui.key_teleport", "ui.key_source",
-                                       "ui.key_route", "ui.key_photo"};
+                                       "ui.key_route", "ui.key_photo", "ui.key_hide_found"};
                 static_assert(std::size(names) == kKeyActions, "a name for each key");
                 const auto action = static_cast<KeyAction>(a);
                 name = tr(st, names[a]);

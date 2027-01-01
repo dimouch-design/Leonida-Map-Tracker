@@ -357,6 +357,7 @@ pad.district = Viertel
 pad.all_districts = Alle
 ui.surveys = Aufzeichnungen (Foto und Position der Funde)
 ui.key_photo = Foto (Aufzeichnungen)
+ui.key_hide_found = Gefundene Marker aus-/einblenden
 survey.on = Aufzeichnungen an: Alles bleibt auf deinem PC, Ordner LeonidaMap/releves
 survey.photo = Foto gespeichert: %ls
 survey.photo_alone = Foto gespeichert, keine Markierung im Umkreis von 30 m

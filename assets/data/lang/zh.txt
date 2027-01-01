@@ -357,6 +357,7 @@ pad.district = 区域
 pad.all_districts = 全部
 ui.surveys = 实地记录（点位照片与位置）
 ui.key_photo = 拍照（实地记录）
+ui.key_hide_found = 隐藏或显示已收集标记
 survey.on = 实地记录已开启：所有内容仅保存在本机，位于 LeonidaMap/releves 文件夹
 survey.photo = 照片已保存：%ls
 survey.photo_alone = 照片已保存，30 米内没有点位

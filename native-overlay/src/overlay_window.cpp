@@ -460,6 +460,7 @@ void OverlayWindow::setMenuMode(bool open, bool refocusGame) {
         SetFocus(m_hwnd);
         m_visible = true;
         m_menuMouse.start(m_hwnd);
+        MenuMouse::tellRawInput();
     } else {
         m_menuMouse.stop();
         SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0,
@@ -1663,7 +1664,10 @@ LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
             // Kept from Windows too, which would have given the menu the focus
             if (m_state.menuOpen && GetForegroundWindow() != hwnd) SetForegroundWindow(hwnd);
             if (lParam != WM_MOUSEWHEEL) ScreenToClient(hwnd, &pt);  // the wheel's place is on the screen
-            return SendMessageW(hwnd, static_cast<UINT>(lParam), wParam, MAKELPARAM(pt.x, pt.y));
+            m_clickFromHook = true;
+            const LRESULT done = SendMessageW(hwnd, static_cast<UINT>(lParam), wParam, MAKELPARAM(pt.x, pt.y));
+            m_clickFromHook = false;
+            return done;
         }
 #endif
         case WM_SETCURSOR:
@@ -1680,6 +1684,7 @@ LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
             break;
         case WM_LBUTTONDOWN:
             if (m_state.menuOpen && m_bridge) {
+                if (!m_clickFromHook) m_menuMouse.missed();
                 m_input.onLButtonDown(m_state, *m_bridge, m_bridge->readTelemetry(),
                                       pxToDip(GET_X_LPARAM(lParam)), pxToDip(GET_Y_LPARAM(lParam)));
                 if (m_input.draggingPanel()) SetCapture(hwnd);

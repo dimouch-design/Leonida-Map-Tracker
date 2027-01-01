@@ -357,6 +357,7 @@ pad.district = المنطقة
 pad.all_districts = الكل
 ui.surveys = توثيق المقتنيات (الصورة والموقع)
 ui.key_photo = التقاط صورة للتوثيق
+ui.key_hide_found = إخفاء أو إظهار العلامات المجموعة
 survey.on = التوثيق مفعّل: يبقى كل شيء على جهازك في مجلد LeonidaMap/releves
 survey.photo = تم حفظ الصورة: %ls
 survey.photo_alone = تم حفظ الصورة، ولا توجد علامة ضمن 30 مترًا

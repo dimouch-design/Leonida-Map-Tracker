@@ -358,6 +358,7 @@ pad.district = Quartiere
 pad.all_districts = Tutti
 ui.surveys = Rilievi (foto e posizione dei ritrovamenti)
 ui.key_photo = Foto (rilievi)
+ui.key_hide_found = Nascondi o mostra i trovati
 survey.on = Rilievi attivi: tutto resta sul tuo PC, cartella LeonidaMap/releves
 survey.photo = Foto salvata: %ls
 survey.photo_alone = Foto salvata, nessun indicatore entro 30 m

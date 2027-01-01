@@ -100,6 +100,7 @@ constexpr KeySlot kKeySlots[kKeyActions] = {
     {&Config::quickSourceKey, &Config::quickSourceKeyName, "quick_source_key"},
     {&Config::routeKey, &Config::routeKeyName, "route_key"},
     {&Config::photoKey, &Config::photoKeyName, "photo_key"},
+    {&Config::hideFoundKey, &Config::hideFoundKeyName, "hide_found_key"},
 };
 const KeySlot& slotOf(KeyAction a) { return kKeySlots[static_cast<int>(a)]; }
 }  // namespace
@@ -128,6 +129,7 @@ void Config::parseKeys() {
     quickSourceKey   = parseKeyName(quickSourceKeyName, VK_TAB);
     routeKey         = parseKeyName(routeKeyName, 'U');
     photoKey         = parseKeyName(photoKeyName, 0);
+    hideFoundKey     = parseKeyName(hideFoundKeyName, 0);
 }
 
 std::string Config::normalizeLanguage(const std::string& value) {

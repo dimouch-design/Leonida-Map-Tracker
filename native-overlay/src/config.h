@@ -27,7 +27,7 @@ enum class MinimapMode : int { Game, Mod, Off };
 // VISE supplies artwork for Game blips. Mod icons always use the overlay.
 enum class MinimapRenderer { None, Overlay, Game };
 
-enum class KeyAction : int { Menu, Overlay, Collect, Teleport, Source, Route, Photo, Count };
+enum class KeyAction : int { Menu, Overlay, Collect, Teleport, Source, Route, Photo, HideFound, Count };
 constexpr int kKeyActions = static_cast<int>(KeyAction::Count);
 
 struct Config {
@@ -38,6 +38,7 @@ struct Config {
     UINT quickSourceKey   = VK_TAB;  // Next marker source (on native map)
     UINT routeKey         = 'U';     // Route: to the hovered marker on the map, else to the nearest one left
     UINT photoKey         = 0;       // Surveys: a picture and the position, while playing; none by default
+    UINT hideFoundKey     = 0;       // Hide or show the found markers (on native map); none by default (#50)
     std::string menuKeyName          = "N";
     std::string overlayToggleKeyName = "O";
     std::string quickCollectKeyName  = "C";
@@ -45,6 +46,7 @@ struct Config {
     std::string quickSourceKeyName   = "TAB";
     std::string routeKeyName         = "U";
     std::string photoKeyName         = "none";
+    std::string hideFoundKeyName     = "none";
     bool routeNext = true;  // the marker routed to is found: a route to the nearest one left of its category
     int routeSlot = 2;      // the mod's own route in this GPS slot of the game, under VISE 0.9.8+ (gps_route.h); 0: the player's destination
     int tourLength = 10;    // stops of a tour (Shift + Route key), 5 to 20

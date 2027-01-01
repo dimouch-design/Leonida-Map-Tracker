@@ -357,6 +357,7 @@ pad.district = Район
 pad.all_districts = Все
 ui.surveys = Записи (снимок и место находок)
 ui.key_photo = Снимок (записи)
+ui.key_hide_found = Скрыть или показать найденные
 survey.on = Записи включены: всё остаётся на твоём ПК, папка LeonidaMap/releves
 survey.photo = Снимок сохранён: %ls
 survey.photo_alone = Снимок сохранён, меток ближе 30 м нет

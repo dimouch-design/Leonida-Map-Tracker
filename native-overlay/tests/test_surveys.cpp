@@ -446,6 +446,10 @@ int testSurveySettings() {
     { std::ofstream f(ini, std::ios::trunc); f << "menu_key=N\n"; }
     Config old;
     CHECK(old.load(ini) && !old.surveys && old.photoKey == 0);
+    // The key that hides what is found (#50): none at first, kept once chosen
+    CHECK(old.hideFoundKey == 0 && old.keyNameOf(KeyAction::HideFound) == "none");
+    old.setKey(KeyAction::HideFound, 'J');
+    CHECK(old.save(ini) && back.load(ini) && back.hideFoundKey == 'J');
     std::printf("[PASS] Survey settings\n");
     return 0;
 }

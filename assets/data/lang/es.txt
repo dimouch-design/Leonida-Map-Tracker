@@ -358,6 +358,7 @@ pad.district = Barrio
 pad.all_districts = Todos
 ui.surveys = Registros (foto y posición de los hallazgos)
 ui.key_photo = Foto (registros)
+ui.key_hide_found = Ocultar o mostrar los encontrados
 survey.on = Registros activados: todo queda en tu PC, carpeta LeonidaMap/releves
 survey.photo = Foto guardada: %ls
 survey.photo_alone = Foto guardada, ningún marcador a menos de 30 m

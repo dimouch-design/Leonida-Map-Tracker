@@ -105,6 +105,7 @@ private:
     UiRenderer m_ui;
     InputController m_input;
     MenuMouse m_menuMouse;
+    bool m_clickFromHook = false;  // the message being handled is one the hook kept from the game
     RedrawGate m_redraw;
     SingleInstance m_instance;
     SurveyDesk m_surveys;

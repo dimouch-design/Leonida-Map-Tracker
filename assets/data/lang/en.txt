@@ -357,6 +357,7 @@ pad.district = District
 pad.all_districts = All
 ui.surveys = Surveys (photo and position of finds)
 ui.key_photo = Photo (surveys)
+ui.key_hide_found = Hide or show found markers
 survey.on = Surveys on: everything stays on your PC, folder LeonidaMap/releves
 survey.photo = Photo saved: %ls
 survey.photo_alone = Photo saved, no marker within 30 m

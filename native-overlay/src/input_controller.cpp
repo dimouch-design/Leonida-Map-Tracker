@@ -1735,6 +1735,7 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
             performRoute(st, bridge, tel, (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0);
         }
         if (keyEdge(st.cfg.photoKey, m_prevPhotoKey) && !st.nativeMap.active) st.photoAsked = true;
+        if (st.nativeMap.active && keyEdge(st.cfg.hideFoundKey, m_prevHideFoundKey)) executeButton(st, bridge, tel, SET_HIDE_COLLECTED);
         const DelayKeys delay = delayKeys();
         const UINT delayMinus = keyOfAnAction(st.cfg, delay.minus) ? 0 : delay.minus;
         const UINT delayPlus = keyOfAnAction(st.cfg, delay.plus) ? 0 : delay.plus;
@@ -1745,7 +1746,7 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
             nudgeSyncDelay(st, +1);
         }
     } else {
-        for (KeyPress* key : {&m_prevMenuKey, &m_prevOverlayKey, &m_prevCollectKey, &m_prevTeleportKey, &m_prevRouteKey, &m_prevPhotoKey,
+        for (KeyPress* key : {&m_prevMenuKey, &m_prevOverlayKey, &m_prevCollectKey, &m_prevTeleportKey, &m_prevRouteKey, &m_prevPhotoKey, &m_prevHideFoundKey,
                               &m_prevSyncMinusKey, &m_prevSyncPlusKey}) key->ignoreHeld();
     }
 }
@@ -2064,7 +2065,7 @@ void InputController::onKeyDown(OverlayAppState& st, SharedBridge& bridge, const
         if (st.activeDetailMarker().valid()) performQuickTeleport(st, bridge);
     } else if (is(KeyAction::Route)) {
         if (st.activeDetailMarker().valid()) performRoute(st, bridge, tel, (GetKeyState(VK_SHIFT) & 0x8000) != 0);
-    } else if (vk == 'H') {
+    } else if (is(KeyAction::HideFound) || vk == 'H') {
         executeButton(st, bridge, tel, BTN_HIDE_COLLECTED);
     }
 }

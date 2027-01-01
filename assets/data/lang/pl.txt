@@ -358,6 +358,7 @@ pad.district = Dzielnica
 pad.all_districts = Wszystkie
 ui.surveys = Rejestr znalezisk (zdjęcie i pozycja)
 ui.key_photo = Zdjęcie (rejestr)
+ui.key_hide_found = Ukryj lub pokaż znalezione
 survey.on = Rejestr włączony: wszystko zostaje na twoim komputerze, folder LeonidaMap/releves
 survey.photo = Zdjęcie zapisane: %ls
 survey.photo_alone = Zdjęcie zapisane, brak znacznika w promieniu 30 m

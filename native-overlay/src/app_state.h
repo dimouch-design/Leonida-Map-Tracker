@@ -1090,7 +1090,7 @@ struct OverlayAppState {
                 {SET_KEY_0 + static_cast<int>(KeyAction::Menu), SET_KEY_0 + static_cast<int>(KeyAction::Collect),
                  SET_KEY_0 + static_cast<int>(KeyAction::Teleport), SET_KEY_0 + static_cast<int>(KeyAction::Overlay),
                  SET_KEY_0 + static_cast<int>(KeyAction::Source), SET_KEY_0 + static_cast<int>(KeyAction::Route),
-                 SET_KEY_0 + static_cast<int>(KeyAction::Photo), SET_PAD_MENU, SET_KEYS_RESET},
+                 SET_KEY_0 + static_cast<int>(KeyAction::HideFound), SET_KEY_0 + static_cast<int>(KeyAction::Photo), SET_PAD_MENU, SET_KEYS_RESET},
                 {SET_GAME_SYNC, SET_COLLECT_SOUND, SET_SURVEYS, SET_RESTORE, SET_RESYNC},
                 {SET_PAUSE_MAP_OVERFLOW, SET_AUTO_SYNC, SET_SYNC_DELAY_PLUS, SET_OFFSET_X_PLUS, SET_OFFSET_Y_PLUS,
                  SET_OFFSET_RESET, SET_UPDATE_CHECK, SET_SETUP_GUIDE},

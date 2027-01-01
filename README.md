@@ -104,6 +104,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 | `G` | Se téléporter au point survolé |
 | `U` | Itinéraire : en jeu, vers l'objet non trouvé le plus proche de vos filtres ; sur la carte, vers le point survolé (à nouveau : l'efface). Le suivant est choisi tout seul après chaque trouvaille |
 | `Maj` + `U` | Tournée : les 10 objets les plus proches (de vos filtres en jeu, de la catégorie du point survolé sur la carte), un arrêt après l'autre |
+| *(à choisir)* | Sur la carte : masquer ou afficher les points trouvés. Aucune touche au départ, à choisir dans Réglages > Touches |
 | R3 + ↓ (manette) | En jeu : ouvrir ou fermer le menu à la manette |
 | `[` / `]` | Ajuster le délai de synchronisation de la carte (±5 ms) ; en jeu, avec Ctrl, celui de la mini-carte quand elle montre les icônes du mod. Ce sont les deux touches à droite de P : `^` et `$` sur un clavier AZERTY, `è` et `¨` sur un clavier suisse |
 
@@ -444,6 +445,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 | `G` | Teleport to the hovered point |
 | `U` | Route: while playing, to the nearest item left in your filters; on the map, to the hovered point (again: clears it). The next one is picked after each find |
 | `Shift` + `U` | Tour: the 10 nearest items (of your filters while playing, of the hovered point's category on the map), one stop after another |
+| *(your choice)* | On the map: hide or show the found markers. No key at first, choose one in Settings > Keys |
 | R3 + ↓ (controller) | While playing: open or close the controller menu |
 | `[` / `]` | Map sync delay (±5 ms); while playing, with Ctrl, the minimap's when it shows the mod's icons. They are the two keys to the right of P, whatever the keyboard calls them |
 
