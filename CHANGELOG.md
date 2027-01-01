@@ -11,6 +11,8 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 - **La touche `U` efface l'itinéraire plus facilement** : sur la carte, il suffit de viser le point rose ou un repère posé au même endroit (le distributeur d'un commerce, par exemple). Avant, `U` pouvait lancer un nouvel itinéraire au lieu d'effacer l'ancien. Le message précise qu'il disparaît en fermant la carte.
 - **La téléportation évite aussi les toits là où la hauteur exacte n'est pas connue** (véhicules rares, trésors, vêtements…) : elle vise la hauteur du sol à cet endroit.
 - **Les lieux de braquage fermés se voient sur la carte** : un petit sens interdit sur le marqueur et « Fermé actuellement » sur sa fiche, tant que le jeu garde le lieu fermé (après un braquage, la nuit…). Après un braquage fait devant le mod, la fiche donne aussi une heure de réouverture, à l'heure du jeu : c'est une estimation, d'après un seul commerce chronométré (un peu plus de 12 heures). Si vous masquez les points trouvés, un lieu déjà braqué reste masqué.
+- **Votre destination reste visible au bord de la mini-carte** quand vous la placez sur un marqueur du mod dessiné par le jeu, même loin et même déjà trouvé. Par [SansSugar](https://github.com/SansSugar) (pull request 51).
+- **PengVIn (Linux) : marqueurs dessinés par le jeu sur la carte en pause**, comme sous Windows. Menu du mod ouvert, la carte se déplace et se zoome toujours au clavier et à la molette ; les messages en chinois s'affichent ; `T` remplace `C` pour marquer un point trouvé, `C` y change déjà la vue de la carte. Par SansSugar (pull request 51).
 
 ## 1.53 — 1er janvier 2027
 
