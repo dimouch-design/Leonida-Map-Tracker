@@ -63,10 +63,7 @@ public:
         m_tried = core != nullptr || !kViseMayComeLater;
         if (!core) return false;
         auto get = reinterpret_cast<GetApiFn>(GetProcAddress(core, "vise_core_get_gameui_api"));
-        VariantFn variant = nullptr;
-#ifdef _WIN32
-        variant = reinterpret_cast<VariantFn>(GetProcAddress(core, "vise_world_map_variant_v1"));
-#endif
+        auto variant = reinterpret_cast<VariantFn>(GetProcAddress(core, "vise_world_map_variant_v1"));
         return attachTo(get, variant);
     }
 
@@ -170,7 +167,12 @@ public:
             m_lastError = "waiting for a minimap blip to retire";
             return false;
         }
-        if (put(0, kWorldOwner, *base, 1.f) != VISE_OK || !slot.revision) {
+        // 使用同尺寸全透明占位图注册共享基础样式，避免创建或开关原生图标瞬间闪现首个分类（ATM 美元符号）图标。
+        IconPixels placeholder;
+        placeholder.width = base->width;
+        placeholder.height = base->height;
+        placeholder.rgba.assign(static_cast<size_t>(base->width) * static_cast<size_t>(base->height) * 4u, 0u);
+        if (put(0, kWorldOwner, placeholder, 1.f) != VISE_OK || !slot.revision) {
             empty(slot);
             return false;
         }

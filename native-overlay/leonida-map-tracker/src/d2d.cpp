@@ -213,7 +213,11 @@ public:
     void clear(const D2D1_COLOR_F& c) {
         if (!m_frame) return;
         const int w = m_frame->width, h = m_frame->height;
-        resetContent();
+        // 仅在无裁剪区域（全屏清屏）时清空整帧；带裁剪的局部 Clear（如 PauseMapMask::clearPanels）
+        // 不能抹掉之前已绘制的覆盖层图标。
+        if (m_clipDepth == 0) {
+            resetContent();
+        }
         if (c.a > 0.0f) {
             const Pt quad[4] = {{0, 0}, {static_cast<float>(w), 0}, {static_cast<float>(w), static_cast<float>(h)}, {0, static_cast<float>(h)}};
             solid(quad, 4, c, false);

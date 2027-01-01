@@ -49,6 +49,7 @@ fn main() {
     // Every object goes in, as build.sh links them all: not only those the entry point reaches by name
     all.link_lib_modifier("+whole-archive");
     all.compile("leonida_map_tracker_cpp");
+    println!("cargo:rustc-link-lib=dylib=dl");
     println!("cargo:rustc-link-lib=dylib=pthread");
 
     lay_out(&root, &here);

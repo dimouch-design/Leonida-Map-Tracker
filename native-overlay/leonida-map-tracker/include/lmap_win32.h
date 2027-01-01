@@ -221,6 +221,7 @@ struct IMAGE_NT_HEADERS64 {
 static_assert(sizeof(IMAGE_DOS_HEADER) == 64, "IMAGE_DOS_HEADER");
 #define IMAGE_DOS_SIGNATURE 0x5A4D
 #define IMAGE_NT_SIGNATURE 0x00004550
+#define IMAGE_FILE_MACHINE_AMD64 0x8664
 
 // ---------------------------------------------------------------- values
 

@@ -547,9 +547,15 @@ static void projectCandidates(OverlayAppState& st, const Dataset& ds, const std:
             : projectMapPin(st, ds, i, margin, pin);
         if (layer == OverlayAppState::PinLayer::Hidden) continue;
         const bool blip = layer != OverlayAppState::PinLayer::Overlay || (!st.dotPinIds.empty() && st.underGameBlip(ds.markers[i]));
-        if (!st.mapMask.hidesPin(pin.sx, pin.sy, blip)) st.visiblePins.push_back(pin);
-        if (layer == OverlayAppState::PinLayer::Overlay)
+        const bool hiddenByMask = st.mapMask.hidesPin(pin.sx, pin.sy, blip);
+        if (!hiddenByMask) st.visiblePins.push_back(pin);
+        if (layer == OverlayAppState::PinLayer::Overlay) {
+#ifndef _WIN32
+            // PengVIn 矢量覆盖层无法用透明 Clear 擦除已提交的网格，直接跳过被游戏面板遮挡的覆盖层图标。
+            if (hiddenByMask) continue;
+#endif
             draw(ds, ds.markers[i], pin.ref, pin.sx, pin.sy, pin.collected);
+        }
     }
 }
 
