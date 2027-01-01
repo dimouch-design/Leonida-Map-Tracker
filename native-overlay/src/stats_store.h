@@ -1,0 +1,36 @@
+#pragma once
+#include <array>
+#include <filesystem>
+#include <map>
+#include <string>
+
+#include "play_stats.h"
+
+namespace lmap {
+
+// LeonidaMap\stats.json: what the menu counts for itself, apart from progress.json so that the progress is never at
+// stake. The things picked up each day, and the day each star of a badge was won (0: not won).
+class StatsStore {
+public:
+    static constexpr int kFormat = 1;
+
+    // Always usable afterwards. A damaged file is put aside (".damaged") and its backup read, else it starts empty.
+    void load(const std::filesystem::path& path);
+    // False: the file is as it was, to be tried again.
+    bool save(const std::filesystem::path& path, int tries = 3);
+
+    std::string text() const;
+    // False: not such a file, nothing changed
+    bool parse(const std::string& text);
+
+    DayCounts days;
+    std::map<std::string, std::array<int, 3>> stars;
+    bool started = false;  // the stars already deserved were given once
+
+private:
+    bool m_newer = false;   // written by a later version: read, never written over
+    bool m_locked = false;  // could not be read: nothing is written before it is
+    bool m_loaded = false;
+};
+
+}  // namespace lmap

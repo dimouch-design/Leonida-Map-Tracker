@@ -1,0 +1,256 @@
+// Statistics, session, days, badges and stats.json: no game, no window.
+#include <windows.h>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <set>
+#include <sstream>
+
+#include "../src/badges.h"
+#include "../src/game_stats.h"
+#include "../src/play_stats.h"
+#include "../src/stats_store.h"
+
+#define CHECK(expr) do { if (!(expr)) { std::fprintf(stderr, "[FAIL] Line %d: %s\n", __LINE__, #expr); std::exit(1); } } while (0)
+
+using namespace lmap;
+namespace fs = std::filesystem;
+
+namespace {
+std::string slurp(const fs::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    std::ostringstream s;
+    s << f.rdbuf();
+    return s.str();
+}
+void spill(const fs::path& p, const std::string& text) { std::ofstream(p, std::ios::binary) << text; }
+
+GameStats with(StatId id, double v) {
+    GameStats g;
+    g.set(id, v);
+    return g;
+}
+
+void texts() {
+    StatFormat fr, en;
+    en.decimalComma = false;
+    en.miles = true;
+    CHECK(statText(StatKind::Metres, 999.9, fr) == L"999\x00A0m");
+    CHECK(statText(StatKind::Metres, 295.68, fr) == L"295\x00A0m");
+    CHECK(statText(StatKind::Metres, 6400, fr) == L"6,4\x00A0km");
+    CHECK(statText(StatKind::Metres, 814004, fr) == L"814\x00A0km");
+    CHECK(statText(StatKind::Metres, 100, en) == L"328\x00A0" L"ft");
+    CHECK(statText(StatKind::Metres, 16093.44, en) == L"10\x00A0mi");
+    CHECK(statText(StatKind::Milliseconds, 788776, fr) == L"13\x00A0min");
+    CHECK(statText(StatKind::Milliseconds, 24203, fr) == L"24\x00A0s");
+    CHECK(statText(StatKind::Milliseconds, 268936886, fr) == L"74\x00A0h\x00A0" L"42");
+    CHECK(statText(StatKind::Milliseconds, 3900000, fr) == L"1\x00A0h\x00A0" L"05");
+    CHECK(statText(StatKind::Percent, 48.07, fr) == L"48\x00A0%");
+    CHECK(statText(StatKind::Percent, 48.51, fr) == L"48,5\x00A0%");
+    CHECK(statText(StatKind::Dollars, 1493458, fr) == L"1\x202F" L"493\x202F" L"458\x00A0$");
+    CHECK(statText(StatKind::Dollars, 1493458, en) == L"$1,493,458");
+    CHECK(statText(StatKind::Count, 4609, fr) == L"4\x202F" L"609");
+    CHECK(statText(StatKind::Count, -1, fr) == L"-" && statText(StatKind::Metres, std::nan(""), fr) == L"-");
+    std::puts("[PASS] Statistics written in metric and English units, unknown ones as a dash");
+}
+
+void table() {
+    std::set<std::string> keys, ids;
+    for (size_t i = 0; i < kStats; ++i) {
+        const auto& line = statLines()[i];
+        CHECK(static_cast<size_t>(line.id) == i);
+        CHECK(keys.insert(line.textKey).second);
+        CHECK(ids.insert(std::string(line.base) + '|' + line.qualifier).second);
+    }
+    CHECK(checkedStat(false, 5) == -1 && checkedStat(true, -3) == -1 && checkedStat(true, INFINITY) == -1 && checkedStat(true, 0) == 0);
+    GameStats g;
+    CHECK(!g.any() && g.travelled() == -1);
+    for (StatId id : {StatId::Driven, StatId::Walked, StatId::Run, StatId::Swum, StatId::Sailed, StatId::Flown}) g.set(id, 10);
+    CHECK(g.travelled() == -1);
+    g.set(StatId::Parachuted, 5);
+    CHECK(g.any() && g.travelled() == 65);
+    std::puts("[PASS] Table of statistics: in order, no name twice, distances added only when all are known");
+}
+
+void session() {
+    SessionStats s;
+    CHECK(s.gained(StatId::Shots) == -1);
+    s.update(with(StatId::Shots, 100));
+    CHECK(s.gained(StatId::Shots) == 0);
+    s.update(with(StatId::Shots, 130));
+    CHECK(s.gained(StatId::Shots) == 30);
+    s.update(GameStats{});  // no answer: nothing moves
+    CHECK(s.gained(StatId::Shots) == 30);
+    s.otherSave();
+    s.update(with(StatId::Shots, 500));  // another save further on: no leap
+    CHECK(s.gained(StatId::Shots) == 30);
+    s.update(with(StatId::Shots, 504));
+    CHECK(s.gained(StatId::Shots) == 34);
+    s.update(with(StatId::Shots, 50));  // went down without a word
+    s.update(with(StatId::Shots, 51));
+    CHECK(s.gained(StatId::Shots) == 35);
+    std::puts("[PASS] Session: gains kept over another save, no leap, a figure gone down starts again");
+}
+
+void days() {
+    CHECK(dayBefore(20270101, 1) == 20261231 && dayBefore(20280301, 1) == 20280229 && dayBefore(20270230, 1) == 0);
+    CHECK(weekday(20270101) == 5);
+    DayCounts d;
+    d.add(20261228, 41);
+    d.add(20270101, 30);
+    d.add(20270101, 2);
+    CHECK(d.on(20270101) == 32 && d.record() == 41 && d.recordDay() == 20261228);
+    d.add(20261220, 3);  // the clock of the PC put back
+    CHECK(d.record() == 41 && d.on(20261220) == 3);
+    d.add(0, 5);
+    d.add(20270101, 0);
+    const auto week = d.lastWeek(20270101);
+    CHECK(week[6] == 32 && week[2] == 41 && week[0] == 0);
+    d.add(20270102, 42);
+    CHECK(d.record() == 42 && d.recordDay() == 20270102);
+    DayCounts r;
+    r.restore({{20270101, 50}}, 41, 20261228);
+    CHECK(r.record() == 50 && r.recordDay() == 20270101);
+    std::puts("[PASS] Days: week over two months, clock put back, the record never goes down");
+}
+
+void store() {
+    const fs::path dir = fs::temp_directory_path() / ("leonida-stats-" + std::to_string(GetCurrentProcessId()));
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const fs::path file = dir / "stats.json";
+    {
+        StatsStore s;
+        s.load(file);
+        CHECK(s.days.record() == 0 && s.stars.empty() && !s.started);
+        s.days.add(20270101, 32);
+        s.stars["endless"] = {20270102, 0, 0};
+        s.started = true;
+        CHECK(s.save(file));
+        s.days.add(20270102, 7);
+        CHECK(s.save(file));
+    }
+    {
+        StatsStore s;
+        s.load(file);
+        CHECK(s.started && s.days.on(20270102) == 7 && s.days.record() == 32 && starsWon(s, "endless") == 1);
+    }
+    const std::string good = slurp(file);
+    spill(file, good.substr(0, good.size() / 2));
+    {
+        StatsStore s;
+        s.load(file);  // its backup: the save before
+        CHECK(s.days.on(20270101) == 32 && s.days.on(20270102) == 0 && fs::exists(dir / "stats.json.damaged"));
+    }
+    spill(file, "{\"format\":");
+    spill(dir / "stats.json.bak", "nothing");
+    {
+        StatsStore s;
+        s.load(file);
+        CHECK(s.days.record() == 0 && s.stars.empty());
+        CHECK(s.save(file) && StatsStore().parse(slurp(file)));
+    }
+    const std::string newer = "{\"format\":9,\"days\":{\"20270101\":12},\"later\":1}";
+    spill(file, newer);
+    {
+        StatsStore s;
+        s.load(file);
+        CHECK(s.days.on(20270101) == 12);
+        s.days.add(20270101, 1);
+        CHECK(s.save(file) && slurp(file) == newer);
+    }
+    // Held by another program at the start: nothing is lost on either side
+    spill(file, "{\"format\":1,\"days\":{\"20270101\":12},\"record\":{\"day\":20261201,\"count\":60},\"stars\":{\"zen\":[20261201,0,0]}}");
+    const HANDLE held = CreateFileW(file.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+    CHECK(held != INVALID_HANDLE_VALUE);
+    {
+        StatsStore s;
+        s.load(file);
+        s.days.add(20270101, 3);
+        s.stars["pilot"] = {20270101, 0, 0};
+        CHECK(!s.save(file, 1));
+        CloseHandle(held);
+        CHECK(s.save(file));
+        StatsStore again;
+        again.load(file);
+        CHECK(again.days.on(20270101) == 12 && again.days.record() == 60 && starsWon(again, "zen") == 1 && starsWon(again, "pilot") == 1);
+    }
+    CHECK(!StatsStore().parse("[]") && !StatsStore().parse("{\"days\":{}}"));
+    StatsStore odd;
+    CHECK(odd.parse("{\"format\":1,\"days\":{\"x\":4,\"20270101\":-5,\"20270102\":\"a\"},\"stars\":{\"zen\":7}}") && odd.days.all().empty() && odd.stars.empty());
+    fs::remove_all(dir);
+    std::puts("[PASS] stats.json: round trip, damaged, held, from a later version");
+}
+
+void badgeRules() {
+    CHECK(badges().size() == 33 && static_cast<int>(badges().size()) * 3 + 1 == kAllStars);
+    std::set<std::string> ids;
+    std::array<int, kBadgeFamilies> perFamily{};
+    for (const auto& b : badges()) {
+        CHECK(ids.insert(b.id).second);
+        CHECK(b.steps[0] > 0 && b.steps[0] < b.steps[1] && b.steps[1] < b.steps[2]);
+        CHECK((b.source == BadgeSource::Stat) == (b.stat != StatId::Count));
+        if (b.source == BadgeSource::Stat) CHECK(statLine(b.stat).kind == b.kind);
+        CHECK(b.icon.col >= 0 && b.icon.col < 12 && b.icon.row >= 0 && b.icon.row < 8);
+        ++perFamily[static_cast<size_t>(b.family)];
+    }
+    for (int n : perFamily) CHECK(n == 5 || n == 6);
+    const auto of = [](const char* id) -> const Badge& {
+        for (const auto& b : badges()) if (std::string(b.id) == id) return b;
+        std::abort();
+    };
+    BadgeInput in;
+    CHECK(starsFor(of("endless"), in) == 0);
+    in.stats.set(StatId::WheelieLongest, 99.9);
+    CHECK(starsFor(of("endless"), in) == 0);
+    in.stats.set(StatId::WheelieLongest, 100);
+    CHECK(starsFor(of("endless"), in) == 1);
+    in.stats.set(StatId::WheelieLongest, 1000);
+    CHECK(starsFor(of("endless"), in) == 3);
+    in.stats.set(StatId::Accuracy, 90);
+    CHECK(starsFor(of("lynx_eye"), in) == 0);
+    in.stats.set(StatId::Shots, 999);
+    CHECK(starsFor(of("lynx_eye"), in) == 0);
+    in.stats.set(StatId::Shots, 1000);
+    CHECK(starsFor(of("lynx_eye"), in) == 3);
+
+    StatsStore s;
+    auto fresh = awardStars(s, in, 20270101);
+    CHECK(fresh.size() == 7 && totalStars(s) == 7);  // endless 3, lynx_eye 3, trigger_happy 1
+    CHECK(awardStars(s, in, 20270102).empty());
+    in.stats.set(StatId::WheelieLongest, 10);  // another save
+    CHECK(awardStars(s, in, 20270102).empty() && starsWon(s, "endless") == 3);
+    CHECK(awardStars(s, in, 0).empty());
+
+    for (size_t i = 0; i < kStats; ++i) in.stats.value[i] = 1.0e9;
+    in.found = 99;
+    in.bestDay = 25;
+    in.districtsDone = in.categoriesDone = 1;
+    in.gameTotal = 48.5;
+    awardStars(s, in, 20270103);
+    CHECK(starsWon(s, "hunter") == 0 && starsWon(s, kHiddenBadge) == 0);
+    in.found = 100;
+    fresh = awardStars(s, in, 20270104);
+    CHECK(fresh.size() == 2 && fresh.back().id == kHiddenBadge);
+    CHECK(latestBadge(s) == "hunter" || latestBadge(s) == kHiddenBadge);
+    in.found = 2000;
+    in.bestDay = 100;
+    in.districtsDone = 29;
+    in.categoriesDone = 50;
+    in.gameTotal = 100;
+    awardStars(s, in, 20270105);
+    CHECK(totalStars(s) == kAllStars);
+    CHECK(latestBadge(StatsStore{}).empty());
+    std::puts("[PASS] Badges: 33 of three stars and a hidden one, exact steps, nothing taken back");
+}
+}  // namespace
+
+int main() {
+    texts();
+    table();
+    session();
+    days();
+    store();
+    badgeRules();
+    return 0;
+}

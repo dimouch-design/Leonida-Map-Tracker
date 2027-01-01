@@ -1,0 +1,107 @@
+#include "stats_store.h"
+
+#include <algorithm>
+#include <cstdlib>
+
+#include "json_mini.h"
+#include "safe_file.h"
+
+namespace lmap {
+
+std::string StatsStore::text() const {
+    std::string out = "{\"format\":" + std::to_string(kFormat) + ",\"started\":" + (started ? "true" : "false") + ",\"days\":{";
+    bool first = true;
+    for (const auto& [day, n] : days.all()) {
+        out += (first ? "\"" : ",\"") + std::to_string(day) + "\":" + std::to_string(n);
+        first = false;
+    }
+    out += "},\"record\":{\"day\":" + std::to_string(days.recordDay()) + ",\"count\":" + std::to_string(days.record()) + "},\"stars\":{";
+    first = true;
+    for (const auto& [id, won] : stars) {
+        out += (first ? "" : ",") + Json::escape(id) + ":[" + std::to_string(won[0]) + ',' + std::to_string(won[1]) + ',' +
+               std::to_string(won[2]) + ']';
+        first = false;
+    }
+    return out + "}}\n";
+}
+
+bool StatsStore::parse(const std::string& text) {
+    Json root;
+    if (!Json::parse(text, root) || !root.isObject()) return false;
+    const int format = static_cast<int>(root.getInt("format"));
+    if (format < 1) return false;
+    std::map<int, int> read;
+    if (const Json* list = root.get("days"); list && list->isObject()) {
+        for (const auto& [key, n] : list->obj) {
+            const int day = std::atoi(key.c_str());
+            if (day >= 20200101 && day <= 99991231 && n.isNumber() && n.num > 0) read[day] = static_cast<int>(std::min(n.num, 1.0e6));
+        }
+    }
+    int record = 0, recordDay = 0;
+    if (const Json* best = root.get("record"); best && best->isObject()) {
+        record = static_cast<int>(best->getInt("count"));
+        recordDay = static_cast<int>(best->getInt("day"));
+    }
+    std::map<std::string, std::array<int, 3>> won;
+    if (const Json* list = root.get("stars"); list && list->isObject()) {
+        for (const auto& [id, steps] : list->obj) {
+            if (!steps.isArray()) continue;
+            auto& star = won[id];
+            star = {};
+            for (size_t i = 0; i < star.size() && i < steps.arr.size(); ++i) {
+                if (steps.arr[i].isNumber()) star[i] = static_cast<int>(steps.arr[i].num);
+            }
+        }
+    }
+    days.restore(std::move(read), record, recordDay);
+    stars = std::move(won);
+    started = root.getBool("started");
+    m_newer = format > kFormat;
+    return true;
+}
+
+void StatsStore::load(const std::filesystem::path& path) {
+    std::string content, other;
+    const FileRead read = readWholeFile(path, content, 300);
+    m_loaded = true;
+    m_locked = read == FileRead::Locked;
+    const auto bak = withSuffix(path, L".bak");
+    if (m_locked) {  // something to show meanwhile
+        if (readWholeFile(bak, other) == FileRead::Read) parse(other);
+        return;
+    }
+    if (read == FileRead::Read) {
+        if (parse(content)) return;
+        CopyFileW(path.c_str(), withSuffix(path, L".damaged").c_str(), FALSE);
+    }
+    if (readWholeFile(bak, other, 300) == FileRead::Read) parse(other);
+}
+
+bool StatsStore::save(const std::filesystem::path& path, int tries) {
+    if (m_newer) return true;
+    if (m_locked) {  // what it holds is taken in first: the larger count of a day, the stars of both
+        StatsStore disk;
+        std::string content;
+        const FileRead read = readWholeFile(path, content);
+        if (read == FileRead::Locked) return false;
+        m_locked = false;
+        if (read == FileRead::Read && disk.parse(content)) {
+            if (disk.m_newer) {
+                m_newer = true;
+                return true;
+            }
+            auto merged = disk.days.all();
+            for (const auto& [day, n] : days.all()) merged[day] = std::max(merged[day], n);
+            const bool mine = days.record() > disk.days.record();
+            days.restore(std::move(merged), mine ? days.record() : disk.days.record(), mine ? days.recordDay() : disk.days.recordDay());
+            for (const auto& [id, won] : disk.stars) {
+                auto& star = stars[id];
+                for (size_t i = 0; i < won.size(); ++i) if (won[i] != 0) star[i] = won[i];
+            }
+            started = started || disk.started;
+        }
+    }
+    return writeWholeFile(path, text(), true, tries);
+}
+
+}  // namespace lmap
