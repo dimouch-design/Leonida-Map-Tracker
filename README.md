@@ -114,7 +114,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 #### 🗺️ Sur la grande carte
 - **Des icônes dessinées pour le mod**, une par famille d'objets, en **quatre thèmes** : Néon, Arcade, Stickers et Braise. Le menu, les fiches et le suivi de collecte prennent le même style. Le thème se change d'un clic, en haut des réglages.
 - **Icônes au choix**, séparément du thème : réglage « Icônes » : celles du thème, « Style jeu » (comme les lieux du jeu), « Pastilles » (rondes, en couleur) ou « Sombres ».
-- **Plus de 5 000 marqueurs** : ceux de MapGenie, complétés par ce que seul Gamersky avait (645 marqueurs : événements aléatoires, easter eggs, missions… décochés au départ, et 100 coffres jaunes). Tous sont posés au bon endroit sur la carte du jeu, y compris sur écran ultralarge, sans clignotement pendant les déplacements.
+- **Plus de 5 000 marqueurs** : ceux de MapGenie, complétés par ce que seul Gamersky avait (645 marqueurs : événements aléatoires, easter eggs, missions… décochés au départ), et les 1 411 coffres jaunes du jeu, éteints au départ. Tous sont posés au bon endroit sur la carte du jeu, y compris sur écran ultralarge, sans clignotement pendant les déplacements.
 - **Fiche détaillée** au survol d'une icône : titre, emplacement expliqué en français (3 155 descriptions traduites), distance, et si l'objet est déjà collecté.
 - **À la souris comme à la manette** : la fiche s'ouvre aussi quand le sélecteur de la manette passe sur une icône ; **maintenir Y/△** la marque trouvée, **maintenir X/□** y téléporte (loin des icônes du jeu, X pose aussi un repère du jeu : un appui court sur X le retire).
 - **Guide de configuration** à la première ouverture de la carte : langue, marqueurs, premier filtre, mini-carte, son… Il se rouvre depuis les réglages.
@@ -266,7 +266,7 @@ Il y a des exceptions, données dans le tableau.
 | Labos (20), véhicules de Moses (7) et de Randy (9) | ✅ au chargement de la partie | ✅ tout seul |
 | En partie : missions secondaires, rencontres de rue, abonnements des salles de sport, mini-golf, billard, bornes d'arcade, épaves de Wyman | ✅ au chargement, pour ceux que le jeu déclare faits | ✅ tout seul |
 | Véhicules remarquables (237) | ✋ à la main : le jeu ne donne que leur nombre | ✅ celui que vous venez de scanner |
-| Coffres jaunes (100) | ✅ au chargement, pour ceux que le jeu garde en mémoire ; ✋ à la main pour les plus anciens, qu'il oublie | ✅ tout seul, sauf deux marqueurs imprécis |
+| Coffres jaunes (1 411) | ✅ au chargement, pour ceux que le jeu garde en mémoire ; ✋ à la main pour les plus anciens, qu'il oublie | ✅ tout seul, sauf deux marqueurs imprécis |
 | Distributeurs ordinaires, contacts | ✋ à la main | ✋ à la main |
 | Véhicules remarquables, le reste | ✋ à la main | ✋ à la main |
 
@@ -455,7 +455,7 @@ If the icons lag behind or run ahead while the map moves, try **Automatic Sync D
 - **Icons drawn for the mod**, one per family of items, in **four themes**: Neon, Arcade, Stickers and Ember. The menu, the cards and the collection tracker take the same look. Change the theme with one click, at the top of the settings.
 - **Pick the icons apart from the theme**: the "Icons" setting has the theme's own, "As the game" (like the places of the game), "Dots" (round, in full colour) or "Dark".
 - **Setup guide** the first time you open the map: language, markers, your first filter, minimap, sound… It can be opened again from the settings.
-- **On the pause map**: 5,000+ markers at the right place, ultrawide included, no flicker while panning: MapGenie's, completed with what only Gamersky had (645 markers: random events, easter eggs, missions… hidden at first, and 100 yellow boxes). A detailed card on hover (title, location, distance, collected or not), **with the mouse or the controller's map selector**. With the controller, **hold Y/△** on the card's item to mark it found, **hold X/□** to teleport there (away from the game's icons, X also adds a game marker: a short press on X removes it). Menu (`N`) with filters (**kept from one session to the next**), **your own filter presets** (up to 8 named selections, one click to switch), search and settings; teleport (`G`) and manual marking (`C`).
+- **On the pause map**: 5,000+ markers at the right place, ultrawide included, no flicker while panning: MapGenie's, completed with what only Gamersky had (645 markers: random events, easter eggs, missions… hidden at first), and the game's 1,411 yellow boxes, off at first. A detailed card on hover (title, location, distance, collected or not), **with the mouse or the controller's map selector**. With the controller, **hold Y/△** on the card's item to mark it found, **hold X/□** to teleport there (away from the game's icons, X also adds a game marker: a short press on X removes it). Menu (`N`) with filters (**kept from one session to the next**), **your own filter presets** (up to 8 named selections, one click to switch), search and settings; teleport (`G`) and manual marking (`C`).
 <p align="center">
   <img src="docs/images/themes.webp" alt="The mod's menu in its four themes: Neon, Arcade, Stickers and Ember" width="100%">
   <br><sub>The menu in its four themes: Neon, Arcade, Stickers and Ember (drawn by the mod outside the game).</sub>
@@ -531,7 +531,7 @@ There are exceptions, given in the table.
 | Labs (20), Moses' (7) and Randy's (9) vehicles | ✅ when the save loads | ✅ automatically |
 | In part: side missions, street encounters, gym memberships, mini-golf, pool, arcade machines, Wyman's Untowables | ✅ when the save loads, for those the game reports as done | ✅ automatically |
 | Standout vehicles (237) | ✋ by hand: the game only gives their number | ✅ the one you have just scanned |
-| Yellow boxes (100) | ✅ at load, for those the game still remembers; ✋ by hand for the oldest, which it forgets | ✅ by itself, except two imprecise markers |
+| Yellow boxes (1,411) | ✅ at load, for those the game still remembers; ✋ by hand for the oldest, which it forgets | ✅ by itself, except two imprecise markers |
 | Ordinary ATMs, contacts | ✋ by hand | ✋ by hand |
 | Standout vehicles, the rest | ✋ by hand | ✋ by hand |
 

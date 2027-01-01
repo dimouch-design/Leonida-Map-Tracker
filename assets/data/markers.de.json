@@ -163,7 +163,8 @@
   "Watch": "Uhr",
   "Wheel": "Rad",
   "Wyman's Untowables": "Wymans Autoteile",
-  "Yellow Box": "Gelbe Kiste"
+  "Yellow Box": "Gelbe Kiste",
+  "Yellow Phone Box": "Gelber Telefonkasten"
  },
  "gamersky": {
   "categories": {
@@ -1451,6 +1452,7 @@
   "Food & Drink": "Essen & Trinken",
   "Illegal Operations": "Illegale Operationen",
   "Kenton's Treasures": "Kentons Schätze",
+  "Loot": "Beute",
   "Missions": "Missionen",
   "Points of Interest": "Interessante Orte",
   "Racing": "Rennen",

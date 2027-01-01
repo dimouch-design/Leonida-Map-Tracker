@@ -10,6 +10,7 @@ constexpr uint64_t kYellowBoxModel64 = 0x1BEED6BAC0323AC3ull;
 constexpr uint64_t kYellowPhoneBoxModel64 = 0xF10697740C0407BDull;  // not in the count, in the list only (opened_list.h)
 constexpr uint32_t kLockboxesRobbedStat = 0x79F58149u;  // one of the story's statistics
 constexpr int kYellowBoxCategory = 10296;               // MapGenie's
+constexpr int kLootGroup = 900004;                      // the group it is in (scripts/add_yellow_boxes.py), off at first
 constexpr float kBoxReachM = 4.0f;       // from the player to the box
 constexpr double kBoxMarkerM = 3.0;      // from the box to its marker: no other known box is that close to one of them
 

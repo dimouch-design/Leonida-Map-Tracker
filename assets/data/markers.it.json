@@ -121,7 +121,8 @@
   "Watch": "Orologio",
   "Wheel": "Ruota",
   "Wyman's Untowables": "Non rimorchiabili di Wyman",
-  "Yellow Box": "Scatola gialla"
+  "Yellow Box": "Scatola gialla",
+  "Yellow Phone Box": "Scatola telefonica gialla"
  },
  "gamersky": {
   "categories": {
@@ -259,6 +260,7 @@
   "Food & Drink": "Cibo e bevande",
   "Illegal Operations": "Operazioni illegali",
   "Kenton's Treasures": "Tesori di Kenton",
+  "Loot": "Bottino",
   "Missions": "Missioni",
   "Points of Interest": "Punti di interesse",
   "Racing": "Gare",

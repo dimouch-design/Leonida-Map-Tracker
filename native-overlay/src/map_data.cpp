@@ -1,4 +1,5 @@
 #include "map_data.h"
+#include "box_watch.h"
 #include "gamersky_fold.h"
 #include "icon_pixels.h"
 #include "game_progress.h"
@@ -818,6 +819,18 @@ static void applyTexts(Dataset& ds, const Json& from, bool onlyMissing = false) 
             if (const Json* t = entry->get("desc"); t && !(onlyMissing && !m.wdescLocal.empty())) {
                 m.wdescLocal = MapDataStore::utf8ToWide(withoutMarks(t->str));
                 m.hideData = m.source == MapSource::Gamersky;
+            }
+        }
+    }
+    // "<kind> – <place>" without a text of its own (the yellow boxes, a thousand of them): the kind's name alone is translated
+    if (const Json* names = from.get("categories"); names && names->isObject() && ds.source == MapSource::MapGenie) {
+        constexpr std::string_view kDash = " \xE2\x80\x93 ";
+        for (auto& m : ds.markers) {
+            if (!m.wtitleLocal.empty() || m.catId != kYellowBoxCategory) continue;
+            const size_t dash = m.title.find(kDash);
+            if (dash == std::string::npos) continue;
+            if (const Json* t = names->get(m.title.substr(0, dash)); t && t->isString()) {
+                m.wtitleLocal = MapDataStore::utf8ToWide(t->str + m.title.substr(dash));
             }
         }
     }

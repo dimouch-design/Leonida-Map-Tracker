@@ -121,7 +121,8 @@
   "Watch": "Zegarek",
   "Wheel": "Koło",
   "Wyman's Untowables": "Nieholowalne Wymana",
-  "Yellow Box": "Żółta skrzynka"
+  "Yellow Box": "Żółta skrzynka",
+  "Yellow Phone Box": "Żółta skrzynka telefoniczna"
  },
  "gamersky": {
   "categories": {
@@ -259,6 +260,7 @@
   "Food & Drink": "Jedzenie i picie",
   "Illegal Operations": "Nielegalne interesy",
   "Kenton's Treasures": "Skarby Kentona",
+  "Loot": "Łupy",
   "Missions": "Misje",
   "Points of Interest": "Ciekawe miejsca",
   "Racing": "Wyścigi",

@@ -120,7 +120,8 @@
   "Unique Weapon Variant": "Variante d’arme unique",
   "Watch": "Montre",
   "Wheel": "Roue",
-  "Yellow Box": "Coffre jaune"
+  "Yellow Box": "Coffre jaune",
+  "Yellow Phone Box": "Boîte de téléphone jaune"
  },
  "gamersky": {
   "categories": {
@@ -3870,6 +3871,7 @@
   "Food & Drink": "Restauration",
   "Illegal Operations": "Activités illégales",
   "Kenton's Treasures": "Trésors de Kenton",
+  "Loot": "Butin",
   "Missions": "Missions",
   "Points of Interest": "Points d’intérêt",
   "Racing": "Courses",

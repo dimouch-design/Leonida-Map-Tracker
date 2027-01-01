@@ -133,7 +133,8 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 
 ### Coffres jaunes (1.25)
 
-- MapGenie n'a pas les coffres jaunes (contenu aléatoire). `scripts/add_yellow_boxes.py` copie ceux de Gamersky (catégorie 10296, mêmes numéros) dans le groupe Exploration de `mapgenie.json`, avec les notes de `scripts/data/yellow_boxes.txt` (anglais et français, traduites à la main), et nomme la catégorie dans `markers.fr.json` et `markers.ru.json`. `sync_map_data.py` l'appelle après chaque synchro.
+- MapGenie n'a pas les coffres jaunes (contenu aléatoire). `scripts/add_yellow_boxes.py` copie ceux de Gamersky (catégorie 10296, mêmes numéros) dans le groupe `Loot` (« Butin », éteint au départ) de `mapgenie.json`, avec les notes de `scripts/data/yellow_boxes.txt` (anglais et français, traduites à la main), et nomme la catégorie dans `markers.fr.json` et `markers.ru.json`. `sync_map_data.py` l'appelle après chaque synchro.
+- Le même script ajoute à la même catégorie les 1 311 autres coffres et boîtes de téléphone de `scripts/data/all_yellow_boxes.txt` (données de GTAVIMap), numéro = 10 milliards + leur numéro là-bas. Pas de texte par marqueur : `applyTexts` traduit le début du titre. Lancer `merge_gamersky.py` ensuite.
 
 ### Icônes, thèmes et touches (1.24)
 

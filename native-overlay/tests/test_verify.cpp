@@ -550,7 +550,7 @@ int main(int argc, char** argv) {
                 const std::string opened = boxes.nearestKeyOfCategory(lmap::kYellowBoxCategory, -6322.457, 4495.937, lmap::kBoxMarkerM);
                 const lmap::Marker* marker = boxes.getMarker(boxes.refOf(opened));
                 CHECK(marker && marker->catId == lmap::kYellowBoxCategory);
-                CHECK(boxes.nearestKeyOfCategory(lmap::kYellowBoxCategory, -6261.77, 4486.97, lmap::kBoxMarkerM).empty());  // a box the map does not have
+                CHECK(boxes.nearestKeyOfCategory(lmap::kYellowBoxCategory, -6261.77, 4400.0, lmap::kBoxMarkerM).empty());  // no box there
                 CHECK(boxes.nearestKeyOfCategory(123456789, -6322.457, 4495.937, 1e9).empty());
 
                 lmap::SharedBridge bridge;
@@ -601,6 +601,19 @@ int main(int argc, char** argv) {
                 CHECK(boxes.loadAll(assetsDir));
                 for (const auto& box : fresh) {
                     CHECK(!boxes.nearestKeyOfCategory(lmap::kYellowBoxCategory, box.x, box.y, lmap::kBoxMarkerM).empty());
+                }
+                // All the boxes of the game, off at first; those without a text are named after the kind alone
+                const auto& yellow = boxes.mapgenie.categories[boxes.mapgenie.catIdToIndex.at(lmap::kYellowBoxCategory)];
+                CHECK(!yellow.enabled && yellow.totalCount == 1411);
+                // Seen open in game on 2027-01-01, not one of the first hundred
+                const std::string other1 = boxes.nearestKeyOfCategory(lmap::kYellowBoxCategory, -829.486, 1421.112, lmap::kBoxMarkerM);
+                const lmap::Marker* more = boxes.getMarker(boxes.refOf(other1));
+                CHECK(more && more->id == 11937917861 && more->district < 0);  // not in the progress by district
+                CHECK(boxes.markCollectedKeys({other1}, false) == 1 && more->collectedCached);
+                CHECK(boxes.applyMarkerLanguage(assetsDir / "data", "fr"));
+                CHECK(more->displayTitle().rfind(L"Coffre jaune \u2013 ", 0) == 0 && yellow.displayName() == L"Coffre jaune");
+                for (const auto& b : boxes.mapgenie.markers) {
+                    if (b.catId == lmap::kYellowBoxCategory) CHECK(!b.wtitleLocal.empty());
                 }
                 // Gone from one look: counted again from nothing
                 lmap::OpenedBoxes other;
@@ -4893,7 +4906,7 @@ int main(int argc, char** argv) {
             st.data.presetsPath = tmpDir / "presets.txt";
             CHECK(click(C0 + lmap::kMarkersCreate) && lmap::setupPageCount(st) == 9);
             CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Filter);
-            CHECK(lmap::setupChoices(st).size() == st.data.mapgenie.groups.size() && !lmap::anyFamilyShown(st));
+            CHECK(lmap::setupChoices(st).size() == st.data.mapgenie.groups.size() - 1 && !lmap::anyFamilyShown(st));
             CHECK(st.setupFilterName == L"Mon filtre");
             CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Filter && st.data.presets.empty());  // nothing ticked
             CHECK(click(C0 + 1) && click(C0 + 3) && click(C0 + 3) && click(C0 + 5));

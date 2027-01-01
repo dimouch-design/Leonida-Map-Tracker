@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+#include "box_watch.h"
 #include "app_state.h"
 #include "collect_notice.h"
 
@@ -82,7 +83,10 @@ inline std::vector<SetupFamily> setupFamilies(OverlayAppState& st) {
     std::vector<SetupFamily> out;
     for (Dataset* ds : {&st.data.mapgenie, &st.data.gamersky}) {
         if (!ds->loaded || (st.cfg.source != MapSource::Both && st.cfg.source != ds->source)) continue;
-        for (const auto& g : ds->groups) out.push_back({ds, &g});
+        for (const auto& g : ds->groups) {
+            if (ds->source == MapSource::MapGenie && g.id == kLootGroup) continue;  // an extra, for the Filters tab: not to start with
+            out.push_back({ds, &g});
+        }
     }
     return out;
 }

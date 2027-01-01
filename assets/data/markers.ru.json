@@ -163,7 +163,8 @@
   "Watch": "Часы",
   "Wheel": "Колесо",
   "Wyman's Untowables": "Небуксируемые машины Уаймана",
-  "Yellow Box": "Жёлтый ящик"
+  "Yellow Box": "Жёлтый ящик",
+  "Yellow Phone Box": "Жёлтый телефонный ящик"
  },
  "gamersky": {
   "categories": {
@@ -301,6 +302,7 @@
   "Food & Drink": "Еда и напитки",
   "Illegal Operations": "Нелегальные операции",
   "Kenton's Treasures": "Сокровища Кентона",
+  "Loot": "Добыча",
   "Missions": "Задания",
   "Points of Interest": "Интересные места",
   "Racing": "Гонки",

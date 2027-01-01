@@ -50,7 +50,8 @@
     "Illegal Operations": "الأنشطة غير القانونية",
     "Events & Secrets": "الأحداث والأسرار",
     "Missions": "المهام",
-    "Extras": "إضافات"
+    "Extras": "إضافات",
+    "Loot": "غنائم"
   },
   "categories": {
     "ATM": "صرّاف آلي",
@@ -216,7 +217,8 @@
     "Safehouse": "منزل آمن",
     "Real-Life Location": "موقع من العالم الحقيقي",
     "Player Note": "ملاحظة لاعب",
-    "Other Find (unverified)": "اكتشاف آخر (غير مؤكد)"
+    "Other Find (unverified)": "اكتشاف آخر (غير مؤكد)",
+    "Yellow Phone Box": "صندوق هاتف أصفر"
   },
   "markers": {
     "1089807": {
