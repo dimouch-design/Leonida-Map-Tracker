@@ -190,6 +190,7 @@ private:
     uint64_t m_lastMouseActivityMs = 0;
     bool m_steeredLogged = false;
     bool m_padSelectorLogged = false;
+    int m_pointerLogs = 0;
     bool m_raisedLogged = false;
     RaisedSpotCache m_raisedSpot;  // under the pointer
     RaisedSpotCache m_raisedAlt;   // under the controller's second probe, the view's centre

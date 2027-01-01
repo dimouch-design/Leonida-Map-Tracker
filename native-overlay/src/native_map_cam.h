@@ -290,6 +290,11 @@ private:
     bool m_measured = false;
 };
 
+// The delay follows the game all along, the log only tells the first one and the real changes: it was full of them
+inline bool syncDelayWorthLog(int loggedMs, int ms, bool frameGenChanged) {
+    return loggedMs < 0 || frameGenChanged || ms - loggedMs >= 10 || loggedMs - ms >= 10;
+}
+
 // A frame generation library is loaded in the game (it may still be switched off in its settings)
 bool frameGenLoaded();
 

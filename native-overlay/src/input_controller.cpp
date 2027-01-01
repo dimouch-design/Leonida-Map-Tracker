@@ -1644,7 +1644,8 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         }
         if (m_padSelector != m_padSelectorLogged) {
             m_padSelectorLogged = m_padSelector;
-            vh::log("Map pointer: %s (selector at %.0f, %.0f of the view %.0fx%.0f, game cursor %.0f, %.0f, steered=%d)",
+            // The first ones tell which device is followed; it then changes at each opening of the map
+            if (m_pointerLogs++ < 4) vh::log("Map pointer: %s (selector at %.0f, %.0f of the view %.0fx%.0f, game cursor %.0f, %.0f, steered=%d)",
                     m_padSelector ? "the controller's selector" : "the mouse", st.mouseX, st.mouseY, st.viewW, st.viewH,
                     st.nativeMap.cursorX, st.nativeMap.cursorY, steered ? 1 : 0);
         }

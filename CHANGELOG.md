@@ -5,6 +5,8 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 ## À venir
 
 - **Les 11 véhicules rares se cochent tout seuls** quand vous montez dedans, à l'endroit de leur marqueur (Seashark Hydroblast, Hauners Ridgway, Buckingham Volatus…). Le mod vérifie que c'est le bon modèle : votre voiture garée à côté ne coche rien. Ceux pris avant cette version restent à cocher à la main.
+- **Clics du menu qui touchaient encore le jeu derrière, avec un mod de contrôles clavier et souris** : ce genre de mod peut lire la souris en direct, par une voie que le mod ne retenait pas. Tant que le menu est ouvert, les clics et la molette y sont maintenant retenus aussi. Pas encore vérifié chez quelqu'un qui avait le défaut. Merci à hbrar0066 pour son journal (issue 42).
+- **Un journal plus court** : le délai de synchronisation et le pointeur suivi sur la carte n'y sont plus répétés à chaque ouverture de la carte.
 
 ## 1.53 — 1er janvier 2027
 

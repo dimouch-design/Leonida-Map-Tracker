@@ -526,6 +526,15 @@ int main(int argc, char** argv) {
                 CHECK(clicks.take(WM_RBUTTONDOWN, true) && !clicks.take(WM_MBUTTONUP, true) && clicks.take(WM_RBUTTONUP, false));
                 CHECK(clicks.take(WM_MOUSEWHEEL, true) && !clicks.take(WM_MOUSEWHEEL, false));
                 CHECK(!clicks.take(WM_MOUSEMOVE, true));  // the pointer is never held
+                // Raw input packets follow the same rules; one can hold several events
+                lmap::MenuClicks raw;
+                CHECK(lmap::takeRawMouse(raw, RI_MOUSE_LEFT_BUTTON_DOWN, true) && lmap::takeRawMouse(raw, RI_MOUSE_LEFT_BUTTON_UP, false));
+                CHECK(!lmap::takeRawMouse(raw, RI_MOUSE_LEFT_BUTTON_DOWN, false) && !lmap::takeRawMouse(raw, RI_MOUSE_LEFT_BUTTON_UP, true));
+                CHECK(!lmap::takeRawMouse(raw, RI_MOUSE_RIGHT_BUTTON_UP, true));  // pressed before the menu opened
+                CHECK(lmap::takeRawMouse(raw, RI_MOUSE_LEFT_BUTTON_DOWN | RI_MOUSE_RIGHT_BUTTON_DOWN, true));
+                CHECK(lmap::takeRawMouse(raw, RI_MOUSE_LEFT_BUTTON_UP, true) && lmap::takeRawMouse(raw, RI_MOUSE_RIGHT_BUTTON_UP, true));
+                CHECK(lmap::takeRawMouse(raw, RI_MOUSE_WHEEL, true) && !lmap::takeRawMouse(raw, RI_MOUSE_WHEEL, false));
+                CHECK(!lmap::takeRawMouse(raw, 0, true));  // a move
                 // The hook itself comes and goes with the menu, twice in a row as well
                 lmap::MenuMouse mouse;
                 mouse.stop();
@@ -1652,6 +1661,8 @@ int main(int argc, char** argv) {
 
     // Automatic sync delay
     {
+        CHECK(lmap::syncDelayWorthLog(-1, 20, false) && !lmap::syncDelayWorthLog(20, 24, false));
+        CHECK(lmap::syncDelayWorthLog(20, 30, false) && lmap::syncDelayWorthLog(30, 20, false) && lmap::syncDelayWorthLog(20, 21, true));
         using D = lmap::AutoSyncDelay;
         CHECK(D::target(1.0 / 60.0, false) == 13 && D::target(1.0 / 60.0, true) == 25);
         CHECK(D::target(0.025, true) == 40);

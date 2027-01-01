@@ -48,6 +48,87 @@ private:
     uint32_t m_held = 0;  // pressed over the menu, not released yet
 };
 
+// The same rules for a raw input packet, which says with flags what the window messages say one by one
+inline bool takeRawMouse(MenuClicks& clicks, USHORT flags, bool over) {
+    static constexpr struct { USHORT flag; UINT msg; } kEvents[] = {
+        {RI_MOUSE_LEFT_BUTTON_DOWN, WM_LBUTTONDOWN},     {RI_MOUSE_LEFT_BUTTON_UP, WM_LBUTTONUP},
+        {RI_MOUSE_RIGHT_BUTTON_DOWN, WM_RBUTTONDOWN},    {RI_MOUSE_RIGHT_BUTTON_UP, WM_RBUTTONUP},
+        {RI_MOUSE_MIDDLE_BUTTON_DOWN, WM_MBUTTONDOWN},   {RI_MOUSE_MIDDLE_BUTTON_UP, WM_MBUTTONUP},
+        {RI_MOUSE_WHEEL, WM_MOUSEWHEEL},
+    };
+    bool ours = false;
+    for (const auto& event : kEvents) {
+        if (flags & event.flag) ours |= clicks.take(event.msg, over);  // each one told, even after a first is ours
+    }
+    return ours;
+}
+
+// Raw input does not go through the mouse hook: a click the hook kept still reached a program that reads the mouse
+// that way (#42, a mod for the keyboard and mouse). So its packets are taken out of the queue of the window they are
+// sent to, as that window's thread reads them. A program that calls GetRawInputBuffer instead is out of reach.
+class RawMouseFilter {
+public:
+    using OverMenu = bool (*)();
+
+    // Follows the window the process gets its raw mouse input on: it can change while the menu is open
+    void follow(OverMenu over) {
+        const HWND target = targetWindow();
+        const DWORD thread = target ? GetWindowThreadProcessId(target, nullptr) : 0;
+        if (m_hook && thread == m_thread) return;
+        stop();
+        if (!thread) return;
+        s_over.store(over);
+        s_clicks = MenuClicks{};
+        m_hook = SetWindowsHookExW(WH_GETMESSAGE, proc, nullptr, thread);
+        m_thread = m_hook ? thread : 0;
+    }
+
+    void stop() {
+        if (m_hook) UnhookWindowsHookEx(m_hook);
+        m_hook = nullptr;
+        m_thread = 0;
+    }
+
+    bool active() const { return m_hook != nullptr; }
+    static int kept() { return s_kept.load(); }
+
+private:
+    static HWND targetWindow() {
+        RAWINPUTDEVICE devices[32];
+        UINT count = 32;
+        const UINT got = GetRegisteredRawInputDevices(devices, &count, sizeof(RAWINPUTDEVICE));
+        for (UINT i = 0; got != static_cast<UINT>(-1) && i < got; ++i) {
+            if (devices[i].usUsagePage == 1 && devices[i].usUsage == 2) return devices[i].hwndTarget;
+        }
+        return nullptr;
+    }
+
+    static LRESULT CALLBACK proc(int code, WPARAM removed, LPARAM lParam) {
+        if (code == HC_ACTION && removed == PM_REMOVE) {  // only looked at: it will come again
+            MSG& msg = *reinterpret_cast<MSG*>(lParam);
+            if (msg.message == WM_INPUT) {
+                RAWINPUT raw{};
+                UINT size = sizeof(raw);
+                const UINT read = GetRawInputData(reinterpret_cast<HRAWINPUT>(msg.lParam), RID_INPUT, &raw, &size, sizeof(RAWINPUTHEADER));
+                const OverMenu over = s_over.load();
+                if (read != static_cast<UINT>(-1) && raw.header.dwType == RIM_TYPEMOUSE && raw.data.mouse.usButtonFlags && over &&
+                    takeRawMouse(s_clicks, raw.data.mouse.usButtonFlags, over())) {
+                    s_kept.fetch_add(1);
+                    DefWindowProcW(msg.hwnd, msg.message, msg.wParam, msg.lParam);  // Windows frees the packet there
+                    msg.message = WM_NULL;
+                }
+            }
+        }
+        return CallNextHookEx(nullptr, code, removed, lParam);
+    }
+
+    static inline std::atomic<OverMenu> s_over{nullptr};
+    static inline MenuClicks s_clicks;  // the window's thread only, once the hook is set
+    static inline std::atomic<int> s_kept{0};
+    HHOOK m_hook = nullptr;  // the menu mouse's thread only
+    DWORD m_thread = 0;
+};
+
 // Windows asks the last hook set first, and drops one that answered too late without a word. So ours is set again after
 // each click and twice a second: with ViceHook alone only the first click was kept (#42, 1.52). Why is not known: the
 // first clicks are told in the log, with what was under the pointer, and those that came past the hook.
@@ -75,6 +156,9 @@ public:
                 vh::log("Menu: its clicks cannot be kept from the game (error %lu)", error);
                 return;
             }
+            RawMouseFilter raw;
+            raw.follow(pointerOverMenu);
+            const int rawBefore = RawMouseFilter::kept(), pressesBefore = s_keptPresses.load();
             const UINT_PTR timer = SetTimer(nullptr, 0, kAgainMs, nullptr);
             while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
                 if (msg.message == kMsgPressed) tellPress(msg.wParam != 0, reinterpret_cast<HWND>(msg.lParam));
@@ -84,8 +168,11 @@ public:
                     UnhookWindowsHookEx(hook);
                     hook = again;
                 }
+                raw.follow(pointerOverMenu);
             }
             KillTimer(nullptr, timer);
+            tellRawKept(raw.active(), RawMouseFilter::kept() - rawBefore, s_keptPresses.load() - pressesBefore);
+            raw.stop();
             UnhookWindowsHookEx(hook);
         });
         WaitForSingleObject(ready, INFINITE);
@@ -106,7 +193,7 @@ public:
         if (s_missedLogs.fetch_add(1) < kMostLogs) vh::log("Menu: a click came past the hook, the game may have had it too; hook set again");
     }
 
-    // How the game's program reads the mouse: raw input does not go through the hook
+    // How the game's program reads the mouse, for the log
     static void tellRawInput() {
         static std::atomic<bool> told{false};
         if (told.exchange(true)) return;
@@ -142,19 +229,46 @@ private:
                 pid == GetCurrentProcessId() ? "" : ", another program");
     }
 
+    // Told as the menu closes, once for each answer
+    static void tellRawKept(bool active, int packets, int presses) {
+        static std::atomic<bool> toldKept{false}, toldNone{false};
+        if (!active || (packets == 0 && presses == 0)) return;
+        if (packets > 0) {
+            if (!toldKept.exchange(true)) vh::log("Menu: raw mouse input kept from the game's program (%d packets, %d clicks)", packets, presses);
+        } else if (!toldNone.exchange(true)) {
+            vh::log("Menu: no raw mouse input seen for %d clicks, the game's program may have had them", presses);
+        }
+    }
+
+    static bool overMenu(HWND under) {
+        const HWND menu = s_menu.load();
+        DWORD inFront = 0;
+        GetWindowThreadProcessId(GetForegroundWindow(), &inFront);
+        return menu && inFront == GetCurrentProcessId() && under == menu;
+    }
+    // Places in real pixels, as the hook gets them, whatever scaling the game's program asked for. Inside each call:
+    // Windows runs a hook with the program's own scaling, not the one its thread has set.
+    struct RealPixels {
+        const DPI_AWARENESS_CONTEXT before = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        ~RealPixels() { if (before) SetThreadDpiAwarenessContext(before); }
+    };
+    static bool pointerOverMenu() {
+        const RealPixels pixels;
+        POINT pt{};
+        return GetCursorPos(&pt) && overMenu(WindowFromPoint(pt));
+    }
+
     static LRESULT CALLBACK proc(int code, WPARAM msg, LPARAM lParam) {
         if (code == HC_ACTION && msg != WM_MOUSEMOVE) {
             const auto& event = *reinterpret_cast<const MSLLHOOKSTRUCT*>(lParam);
-            const HWND menu = s_menu.load();
-            DWORD inFront = 0;
-            GetWindowThreadProcessId(GetForegroundWindow(), &inFront);
+            const RealPixels pixels;
             const HWND under = WindowFromPoint(event.pt);
-            const bool over = menu && inFront == GetCurrentProcessId() && under == menu;
-            const bool kept = s_clicks.take(static_cast<UINT>(msg), over);
+            const bool kept = s_clicks.take(static_cast<UINT>(msg), overMenu(under));
+            if (kept && msg == WM_LBUTTONDOWN) s_keptPresses.fetch_add(1);
             if (msg == WM_LBUTTONDOWN) PostThreadMessageW(GetCurrentThreadId(), kMsgPressed, kept, reinterpret_cast<LPARAM>(under));
             if (kept) {
                 const WPARAM wheel = msg == WM_MOUSEWHEEL ? event.mouseData & 0xFFFF0000u : 0;
-                PostMessageW(menu, kMsgMenuMouse, wheel, static_cast<LPARAM>(msg));
+                PostMessageW(s_menu.load(), kMsgMenuMouse, wheel, static_cast<LPARAM>(msg));
                 return 1;
             }
         }
@@ -163,7 +277,7 @@ private:
 
     static inline std::atomic<HWND> s_menu{nullptr};
     static inline MenuClicks s_clicks;  // the hook's thread only
-    static inline std::atomic<int> s_pressLogs{0}, s_missedLogs{0};
+    static inline std::atomic<int> s_pressLogs{0}, s_missedLogs{0}, s_keptPresses{0};
     std::thread m_thread;
     DWORD m_threadId = 0;  // written before start() returns
 };

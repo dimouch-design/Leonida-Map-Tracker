@@ -735,6 +735,8 @@ void OverlayWindow::threadMain() {
     };
     bool wasOverlayOpen = false;
     AutoSyncDelay autoSync;
+    int loggedDelayMs = -1;
+    bool loggedFrameGen = false;
     bool frameGen = false;
 #ifdef LMAP_RESEARCH
     double radarProbeSec = 0.0;
@@ -788,8 +790,12 @@ void OverlayWindow::threadMain() {
             }
             if (autoSync.update(nowSec, m_mapCam.gameFrameSec(), m_mapCam.gameFrameSamples(), frameGen)) {
                 m_state.autoSyncDelayMs = autoSync.valueMs();
-                vh::log("Auto sync delay: %d ms (game frame %.1f ms, frame generation library %s)",
-                        autoSync.valueMs(), m_mapCam.gameFrameSec() * 1000.0, frameGen ? "loaded" : "not loaded");
+                if (syncDelayWorthLog(loggedDelayMs, autoSync.valueMs(), frameGen != loggedFrameGen)) {
+                    loggedDelayMs = autoSync.valueMs();
+                    loggedFrameGen = frameGen;
+                    vh::log("Auto sync delay: %d ms (game frame %.1f ms, frame generation library %s)",
+                            loggedDelayMs, m_mapCam.gameFrameSec() * 1000.0, frameGen ? "loaded" : "not loaded");
+                }
             }
         }
         m_mapCam.pollSynced(nowSec, m_state.syncDelayMs(), m_state.nativeMap);
