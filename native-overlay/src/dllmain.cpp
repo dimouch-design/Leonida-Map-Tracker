@@ -1551,6 +1551,71 @@ void scriptLoop() {
             }
         }
 
+#ifdef LMAP_RESEARCH
+        // 5a. Research for the statistics page: the lines "<label> <base 0xHEX> <qualifier 0xHEX>" of data/fun_stats.txt,
+        // read as an int and as a float for four owners. fun_stats_log.txt: all at the start, then each change. Read only.
+        if (statNativesOk && progressOk && pedValidTicks > 240 && !tel.screenFadedOut) {
+            struct FunStat { std::string label; uint32_t base = 0, qualifier = 0; };
+            struct FunValue { int ok = -1; uint32_t bits = 0; };
+            static std::vector<FunStat> stats;
+            static std::vector<FunValue> values;
+            static size_t cursor = 0;
+            static bool loaded = false, baseline = true;
+            static uint64_t resumeMs = 0;
+            static std::string text;
+            if (!loaded) {
+                loaded = true;
+                std::ifstream list(dataDir / "data" / "fun_stats.txt");
+                for (std::string line; std::getline(list, line);) {
+                    std::istringstream in(line);
+                    FunStat f;
+                    if (line.empty() || line[0] == '#' || !(in >> f.label >> std::hex >> f.base >> f.qualifier)) continue;
+                    stats.push_back(f);
+                }
+                values.resize(stats.size() * 8);
+                vh::log("Fun stats: %zu statistics to watch (fun_stats_log.txt)", stats.size());
+            }
+            static const char* const ownerNames[4] = {"story000", "none", "charjason", "charlucia"};
+            static const uint32_t owners[4] = {joaat("story000"), 0u, joaat("charjason"), joaat("charlucia")};
+            if (!stats.empty() && nowMs >= resumeMs) {
+                for (int n = 0; n < 24 && cursor < values.size(); ++n, ++cursor) {
+                    const FunStat& f = stats[cursor / 8];
+                    const size_t owner = (cursor / 2) % 4;
+                    const bool asFloat = cursor % 2 != 0;
+                    alignas(16) uint64_t statId[4];
+                    alignas(16) uint64_t value[2] = {0, 0};
+                    lmap::makeStatId(f.base, f.qualifier, owners[owner], statId);
+                    const int ok = vh::invoke<int>(asFloat ? ID_STAT_ID_GET_FLOAT : ID_STAT_ID_GET_INT, reinterpret_cast<uint64_t>(statId),
+                                                   reinterpret_cast<uint64_t>(value)) != 0 ? 1 : 0;
+                    const uint32_t bits = static_cast<uint32_t>(value[0] & 0xFFFFFFFFull);
+                    FunValue& before = values[cursor];
+                    if (before.ok == ok && before.bits == bits) continue;
+                    const auto show = [&](uint32_t b) {
+                        return asFloat ? std::to_string(std::bit_cast<float>(b)) : std::to_string(static_cast<int32_t>(b));
+                    };
+                    // the start: only what the game answers, a zero included
+                    if (!baseline || ok) {
+                        text += std::to_string(std::time(nullptr)) + (baseline ? " start " : " change ") + f.label + ' ' + ownerNames[owner] +
+                                (asFloat ? " float " : " int ") + (ok ? show(bits) : "no answer");
+                        if (!baseline) text += " before " + (before.ok == 1 ? show(before.bits) : std::string("no answer"));
+                        text += '\n';
+                    }
+                    before = {ok, bits};
+                }
+                if (cursor >= values.size()) {
+                    cursor = 0;
+                    resumeMs = nowMs + 3000;
+                    if (!text.empty()) {
+                        std::ofstream(dataDir / "fun_stats_log.txt", std::ios::app) << text;
+                        text.clear();
+                    }
+                    if (baseline) vh::log("Fun stats: first reading done");
+                    baseline = false;
+                }
+            }
+        }
+#endif
+
         // 5b. Research: statistics of data/stat_probe.txt
         if (statProbeCursor < statProbes.size() && scanBaselineDone && pedValidTicks > 240) {
             if (!statNativesOk) {
