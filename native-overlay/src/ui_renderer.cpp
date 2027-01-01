@@ -547,9 +547,16 @@ static void projectCandidates(OverlayAppState& st, const Dataset& ds, const std:
             : projectMapPin(st, ds, i, margin, pin);
         if (layer == OverlayAppState::PinLayer::Hidden) continue;
         const bool blip = layer != OverlayAppState::PinLayer::Overlay || (!st.dotPinIds.empty() && st.underGameBlip(ds.markers[i]));
-        if (!st.mapMask.hidesPin(pin.sx, pin.sy, blip)) st.visiblePins.push_back(pin);
-        if (layer == OverlayAppState::PinLayer::Overlay)
+        const bool hiddenByMask = st.mapMask.hidesPin(pin.sx, pin.sy, blip);
+        if (!hiddenByMask) st.visiblePins.push_back(pin);
+        if (layer == OverlayAppState::PinLayer::Overlay) {
+#ifndef _WIN32
+            // PengVIn's vector overlay cannot erase already-submitted meshes with a transparent clear,
+            // so skip overlay icons covered by the game's pause-map panels directly.
+            if (hiddenByMask) continue;
+#endif
             draw(ds, ds.markers[i], pin.ref, pin.sx, pin.sy, pin.collected);
+        }
     }
 }
 

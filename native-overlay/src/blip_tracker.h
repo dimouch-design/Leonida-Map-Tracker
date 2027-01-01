@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -10,6 +11,7 @@
 #include <vector>
 #include "shared_state.h"
 #include "pause_pin_selection.h"
+#include "seh_guard.h"
 #include "vicehook_dyn.h"
 #include "vise_icons.h"
 
@@ -64,7 +66,6 @@ class BlipTracker {
     std::unordered_map<uint64_t, float> heights;  // marker -> its height on the 3D pause map, under liveMapMtx
     unsigned deferredLogs = 0, clearedLogs = 0, reusedLogs = 0;
 
-#ifdef _WIN32
     // In a full map each published choice occupies exactly one live slot.
     // These are display assignments, never the underlying ADD identities.
     // All access is under liveMapMtx. Invalidate before changing the list.
@@ -108,9 +109,6 @@ class BlipTracker {
         fadeLeft = 0;
         nextFade = 0;
     }
-#else
-    void invalidatePan() {}
-#endif
 
     void retire(Iterator it) {
         invalidatePan();
@@ -139,7 +137,6 @@ class BlipTracker {
         }
     }
 
-#ifdef _WIN32
     // Called inside confirmMovedPin's exception guard. A missing pool or
     // interrupted publication is not positive evidence of handle reuse.
     static bool slotReused(const LiveMapPool& pool, uint32_t id, const Entry& e) {
@@ -153,25 +150,27 @@ class BlipTracker {
         const auto style = *reinterpret_cast<const volatile uint32_t*>(p + 0x88);
         return (flags >> 24) != (id & 255) || (style != e.live.style && pool.owned(id, style));
     }
-#endif
 
     // Either XY is plausible after a display edit, but only for the same
     // published pin. The cached pool may have gone away since present().
     bool confirmMovedPin(Handle& h, const Entry& e) {
         if (!e.live.slot) return true;
-#ifdef _WIN32
         const auto id = static_cast<uint32_t>(h.id);
         const auto& pool = lastPool;
-        __try {
+        enum class PinCheck { Unknown, Owned, Reused };
+        // Read game memory inside the guarded block and keep slot release outside for exception safety.
+        const auto check = runGuardedSeh([&]() -> PinCheck {
             if (auto* p = pool.owned(id, e.live.style)) {
                 return reinterpret_cast<uintptr_t>(p) == e.live.slot &&
-                       e.live.sameLocation(pool, p, e.displayX, e.displayY) &&
-                       e.live.knownXY(LiveMapPin::load(p + 0xD0), e.displayX, e.displayY);
+                               e.live.sameLocation(pool, p, e.displayX, e.displayY) &&
+                               e.live.knownXY(LiveMapPin::load(p + 0xD0), e.displayX, e.displayY)
+                           ? PinCheck::Owned
+                           : PinCheck::Unknown;
             }
-            if (slotReused(pool, id, e)) release(h);
-        } __except (EXCEPTION_EXECUTE_HANDLER) {}
-#endif
-        return false;
+            return slotReused(pool, id, e) ? PinCheck::Reused : PinCheck::Unknown;
+        });
+        if (check == PinCheck::Reused) release(h);
+        return check == PinCheck::Owned;
     }
 
     bool locateAtOrigin(Handle& h, const Entry& e, uint64_t id) {
@@ -252,13 +251,11 @@ public:
         // A live pin can already be hidden on its first update. The native
         // coordinate query can still return the original ADD position.
         float addX = pos.x, addY = pos.y;
-#ifdef _WIN32
         if (pin && !area && live.slot) {
             const auto added = std::bit_cast<LiveMapPin::Pair>(live.registeredXY);
             addX = added.a;
             addY = added.b;
         }
-#endif
         entries.push_back({marker, appearance, addX, addY, pos.x, pos.y, {pin}, {area}});
         const auto it = std::prev(entries.end());
         it->style = ownStyle;
@@ -286,13 +283,10 @@ public:
 
     // A pin can be moved or hidden at ADD, before the first present().
     void rememberPool(const LiveMapPool& pool) {
-#ifdef _WIN32
         if (pool.address && pool.pool && pool.flags && pool.slots) lastPool = pool;
-#endif
     }
 
 private:
-#ifdef _WIN32
     void indexPan(const LiveMapPool& pool, const MapPinView& view, const PausePinSelection& selection,
                   const std::vector<PausePin>& choices) {
         pan.assigned.assign(choices.size(), {});
@@ -439,13 +433,11 @@ private:
             choices[e.loan].marker != e.displayed || !icons) return nullptr;
         return icons->filterArt(choices[e.loan].icon, view.atlas, 2 * view.fade + int(done));
     }
-#endif
 
 public:
     // Only valid while holding liveMapMtx after a successful delta pass.
     const std::vector<SharedBridge::PinEdit>& pinEdits() const { return edits; }
 
-#ifdef _WIN32
     // A full catalogue can contain over 2,000 published images. Limit the
     // writes per pass and coalesce obsolete levels when the pointer moves.
     static constexpr size_t fadeBatch = 128;
@@ -475,13 +467,6 @@ public:
         }
         return true;
     }
-#else
-    // PengVIn fades icons in the overlay. It has no native pictures to update.
-    bool fading() const { return false; }
-    void requestFade(const MapPinView&, const MapPinView&) {}
-    bool advanceFade(const LiveMapPool&, const MapPinView&, double,
-                     const std::unordered_set<uint64_t>&, const std::vector<PausePin>&) { return true; }
-#endif
 
 private:
     // While paused, a filtered-out marker can lend its native slot to a
@@ -542,16 +527,15 @@ private:
         return nullptr;
     }
 
-#ifdef _WIN32
     bool canUpdatePan(const PausePinSelection* movement, const Loans& loans) const {
         return movement && movement->limited() && movement->capacity() == entries.size() &&
                loans.filtered->size() == movement->activeCount() && movement->requested == loans.choices->size() &&
                pending.empty() && !entries.empty() && !icons->pendingArtwork();
     }
-#endif
 
     size_t presentAll(const LiveMapPool& pool, Loans& loans, bool borrowing,
-                      const std::unordered_set<uint64_t>& nearest, size_t& skipped, size_t& visible) {
+                      const std::unordered_set<uint64_t>& nearest, size_t& skipped, size_t& visible,
+                      uint64_t waypoint = 0) {
         invalidatePan();
         if (borrowing) retainLoans(loans);
         size_t updated = 0;
@@ -562,7 +546,7 @@ private:
             if (borrowing && loans.available(e)) shown = borrow(e, loans, replacement);
             else e.loan = SIZE_MAX;
             const bool done = loans.collected.contains(shown ? shown->marker : e.marker);
-            if (presentPin(e, pool, loans.view, done, nearest, loans.filtered, shown, replacement)) {
+            if (presentPin(e, pool, loans.view, done, nearest, loans.filtered, shown, replacement, waypoint)) {
                 ++updated;
                 if (e.live.current) ++visible;
             } else ++skipped;
@@ -571,34 +555,49 @@ private:
     }
 
 public:
+    // Finds the live pin closest to (wx, wy) within maxDist metres (e.g. a map blip targeted as a waypoint).
+    // Checks both uncalibrated base coordinates and the pause-map calibrated offset without relying on borrowed displayXY.
+    uint64_t markerNear(double wx, double wy, double maxDist, double offsetWx = 0.0, double offsetWy = 0.0) const {
+        uint64_t best = 0;
+        double bestD2 = maxDist * maxDist;
+        for (const auto& e : entries) {
+            if (e.leaving || e.spare || !e.pin.id || !e.live.style) continue;
+            const double bdx = e.live.baseX - wx, bdy = e.live.baseY - wy;
+            const double odx = e.live.baseX + offsetWx - wx, ody = e.live.baseY + offsetWy - wy;
+            const double d2 = std::min(bdx * bdx + bdy * bdy, odx * odx + ody * ody);
+            if (d2 <= bestD2) {
+                bestD2 = d2;
+                best = e.marker;
+            }
+        }
+        return best;
+    }
+
     size_t present(const LiveMapPool& pool, MapPinView view, size_t& skipped,
                    const std::unordered_set<uint64_t>& collected = {},
                    const std::unordered_set<uint64_t>& nearest = {},
                    bool* partial = nullptr,
                    const std::unordered_set<uint64_t>* filtered = nullptr,
                    const std::vector<PausePin>* choices = nullptr,
-                   const PausePinSelection* movement = nullptr) {
+                   const PausePinSelection* movement = nullptr,
+                   uint64_t waypoint = 0) {
         if (partial) *partial = false;
         skipped = 0;
         rememberPool(pool);
         Loans loans{view, collected, filtered, choices};
         const bool borrowing = loans.enabled(icons);
-#ifdef _WIN32
         const bool canPan = borrowing && partial && canUpdatePan(movement, loans);
         if (canPan && planPan(pool, view, *movement, *choices, collected) &&
             applyPan(pool, view, *movement, *choices, nearest, *filtered)) {
             *partial = true;
             return pan.free.size();
         }
-#endif
         // Any pool, artwork, filter or view change, or a failed guarded
         // update, goes through the full ownership and retry path.
         size_t visible = 0;
-        const auto updated = presentAll(pool, loans, borrowing, nearest, skipped, visible);
-#ifdef _WIN32
+        const auto updated = presentAll(pool, loans, borrowing, nearest, skipped, visible, waypoint);
         if (canPan && !skipped && updated == entries.size() && visible == movement->activeCount())
             indexPan(pool, view, *movement, *choices);
-#endif
         return updated;
     }
 
@@ -612,7 +611,7 @@ public:
         const auto view = bridge.liveView;
         size_t skipped = 0;
         const auto changed = present(pool, view, skipped, bridge.liveCollected, bridge.liveNearest, partial,
-                                     &bridge.liveFiltered, &bridge.filterPins, movement);
+                                     &bridge.liveFiltered, &bridge.filterPins, movement, bridge.liveWaypoint);
         bridge.liveRetryMs = skipped ? now + (bridge.liveRetryMs ? 1000 : 100) : 0;
         bridge.livePending.store(skipped != 0);
         return changed != 0;
@@ -768,17 +767,27 @@ private:
         return e.leaving || (!shown && (e.spare || (view.visible && filtered && !filtered->contains(e.marker))));
     }
 
+    static bool keepOnRadar(const Entry& e, const MapPinView& view, const std::unordered_set<uint64_t>& nearest) {
+        return !e.leaving && !e.spare && !view.visible && nearest.contains(e.marker);
+    }
+
+    static bool isWaypointPin(const Entry& e, const MapPinView& view, uint64_t waypoint) {
+        return !e.leaving && !e.spare && !view.visible && waypoint != 0 && e.marker == waypoint;
+    }
+
     bool presentPin(Entry& e, const LiveMapPool& pool, const MapPinView& view, bool done,
                     const std::unordered_set<uint64_t>& nearest,
-                    const std::unordered_set<uint64_t>* filtered, const PausePin* shown, const PinArt* replacement) {
+                    const std::unordered_set<uint64_t>* filtered, const PausePin* shown, const PinArt* replacement,
+                    uint64_t waypoint = 0) {
         auto selected = view;
         if (hidePin(e, view, filtered, shown)) selected.visible = false;
-        const bool nearby = !e.leaving && !e.spare && !view.visible && nearest.contains(e.marker);
+        const bool nearby = keepOnRadar(e, view, nearest);
+        const bool targeted = isWaypointPin(e, view, waypoint);
         const auto id = shown ? shown->marker : e.marker;
         if (selected.pauseMap && !selected.mapZ) {
             if (const auto h = heights.find(id); h != heights.end()) selected.mapZ = h->second;
         }
-        if (!e.live.update(pool, e.pin.id, e.displayX, e.displayY, selected, done, nearby, shown, replacement))
+        if (!e.live.update(pool, e.pin.id, e.displayX, e.displayY, selected, done, nearby, shown, replacement, targeted))
             return false;
         const auto& name = shown ? shown->name : e.label;
         if (e.labelKey && e.publishedLabel != name) {

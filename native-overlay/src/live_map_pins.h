@@ -9,6 +9,7 @@
 #include <string>
 #include "game_build.h"
 #include "pin_art.h"
+#include "seh_guard.h"
 
 namespace lmap {
 
@@ -43,7 +44,6 @@ struct PausePin {
     float z = std::numeric_limits<float>::quiet_NaN();  // its height on the 3D map; not a number: the map's plane
 };
 
-#ifdef _WIN32
 struct LiveMapPool {
     static constexpr uintptr_t rva = 0x7BC6828;
     static constexpr size_t stride = 0x150;
@@ -66,24 +66,24 @@ struct LiveMapPool {
 
     static bool supported(void* image, uint32_t version) {
         if (!image || version != kKnownGameBuild) return false;
-        __try {
+        return runGuardedSeh([&]() -> bool {
             const auto* dos = static_cast<const IMAGE_DOS_HEADER*>(image);
             if (dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew < 0x40 || dos->e_lfanew > 0x1000) return false;
             const auto* pe = reinterpret_cast<const IMAGE_NT_HEADERS64*>(static_cast<const uint8_t*>(image) + dos->e_lfanew);
-            // Vodka Native adds 24 KiB to the 1.0.2.1 image. Both renderers use the same fixed locations.
-            constexpr DWORD legacySize = 0x0B06D000, nativeSize = 0x0B073000;
+            // Vodka Native adds 24 KiB to the end of the 1.0.2.1 image; both renderers share the same fixed-location layout.
+            constexpr uint32_t legacySize = 0x0B06D000u, nativeSize = 0x0B073000u;
             const auto size = pe->OptionalHeader.SizeOfImage;
             return pe->Signature == IMAGE_NT_SIGNATURE && pe->FileHeader.Machine == IMAGE_FILE_MACHINE_AMD64 &&
-                   pe->FileHeader.TimeDateStamp == 0x6AF783D4 && (size == legacySize || size == nativeSize) &&
+                   pe->FileHeader.TimeDateStamp == 0x6AF783D4u && (size == legacySize || size == nativeSize) &&
                    fixedLayout(reinterpret_cast<uintptr_t>(image));
-        } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+        });
     }
 
     // Same handle generation and publication checks as VISE
     // map_blip_handles_in_category. Re-resolve the pool for every update.
     static LiveMapPool open(void* image, uint32_t version) {
         if (!supported(image, version)) return {};
-        __try {
+        return runGuardedSeh([&]() -> LiveMapPool {
             LiveMapPool a;
             a.fixedTable = reinterpret_cast<uintptr_t>(image) + fixedTableRva;
             a.address = reinterpret_cast<const uint8_t* const volatile*>(static_cast<uint8_t*>(image) + rva);
@@ -94,8 +94,8 @@ struct LiveMapPool {
             a.flags = *reinterpret_cast<const uint32_t* const*>(a.pool + 0x28);
             a.mask = *reinterpret_cast<const uint32_t*>(a.pool + 0x30);
             if (a.slots && a.flags && a.count == 3300 && *a.address == a.pool) return a;
-        } __except (EXCEPTION_EXECUTE_HANDLER) {}
-        return {};
+            return {};
+        });
     }
 
     bool stillCurrent() const {
@@ -126,12 +126,38 @@ struct LiveMapPool {
 
 struct LiveMapPin {
     struct Pair { float a, b; };
-    using Bits = LONG64;
+    using Bits = int64_t;
+    using Word32 = int32_t;
+    static_assert(sizeof(Bits) == sizeof(Pair), "Bits must be 64-bit to match two floats");
+    static_assert(sizeof(Word32) == sizeof(float), "Word32 must be 32-bit to match one float");
+
+    // Cross-platform 32/64-bit atomic compare-exchange so Linux LP64 writes exact 4/8-byte game slots.
+    static Word32 cas32(volatile Word32* p, Word32 next, Word32 expected) {
+#ifdef _WIN32
+        static_assert(sizeof(LONG) == sizeof(Word32), "Windows LONG must be 32-bit");
+        return static_cast<Word32>(InterlockedCompareExchange(
+            reinterpret_cast<volatile LONG*>(p), static_cast<LONG>(next), static_cast<LONG>(expected)));
+#else
+        __atomic_compare_exchange_n(p, &expected, next, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+        return expected;
+#endif
+    }
+    static Bits cas64(volatile Bits* p, Bits next, Bits expected) {
+#ifdef _WIN32
+        static_assert(sizeof(LONG64) == sizeof(Bits), "Windows LONG64 must be 64-bit");
+        return static_cast<Bits>(InterlockedCompareExchange64(
+            reinterpret_cast<volatile LONG64*>(p), static_cast<LONG64>(next), static_cast<LONG64>(expected)));
+#else
+        __atomic_compare_exchange_n(p, &expected, next, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+        return expected;
+#endif
+    }
+
     static Bits bits(float a, float b) { return std::bit_cast<Bits>(Pair{a, b}); }
     static Bits load(uint8_t* p) { return *reinterpret_cast<volatile Bits*>(p); }
     static bool replace(uint8_t* p, Bits from, Bits to) {
         if (from == to) return load(p) == from;
-        return InterlockedCompareExchange64(reinterpret_cast<volatile Bits*>(p), to, from) == from;
+        return cas64(reinterpret_cast<volatile Bits*>(p), to, from) == from;
     }
 
     double baseX = 0, baseY = 0;
@@ -144,7 +170,7 @@ struct LiveMapPin {
     Bits original = 0, current = 0;
     Bits registeredXY = 0;
     float registeredZ = 0;
-    LONG sourceZ = 0, cachedZ = 0;
+    Word32 sourceZ = 0, cachedZ = 0;
     float requested = 1;
 
     static LiveMapPin pending(uint32_t ourStyle, double wx, double wy, float iconScale, float z) {
@@ -157,8 +183,8 @@ struct LiveMapPin {
         return pin;
     }
 
-    static LONG heightBits(const uint8_t* xyz) {
-        return *reinterpret_cast<const volatile LONG*>(xyz + 8);
+    static Word32 heightBits(const uint8_t* xyz) {
+        return *reinterpret_cast<const volatile Word32*>(xyz + 8);
     }
 
     static bool validScales(Bits scales) {
@@ -170,12 +196,12 @@ struct LiveMapPin {
     // Check both the fixed location and the map's cached XYZ against ADD.
     bool bind(const LiveMapPool& pool, int handle, uint32_t ourStyle, float x, float y,
               double wx, double wy, float iconScale, float z) {
-        __try {
+        return runGuardedSeh([&]() -> bool {
             auto* p = pool.owned(handle, ourStyle);
             if (!p || load(p + 0xD0) != bits(x, y) || !std::isfinite(wx) || !std::isfinite(wy) ||
                 !(iconScale >= 0.5f && iconScale <= 2.0f)) return false;
             auto* source = pool.fixedXY(p);
-            const auto height = std::bit_cast<LONG>(z);
+            const auto height = std::bit_cast<Word32>(z);
             if (!source || load(source) != bits(x, y) || !std::isfinite(z) ||
                 heightBits(source) != height || heightBits(p + 0xD0) != height) return false;
             const auto scales = load(p + 0xE8);
@@ -193,16 +219,16 @@ struct LiveMapPin {
             requested = iconScale;
             style = ourStyle;
             return true;
-        } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+        });
     }
 
     // The title's primary record carries the secondary key at +5C. A
     // variant's key comes from VISE, independently of its revision number.
     static bool matches(uintptr_t record, uint32_t key) {
         if (!record || (record & 15) || !key) return false;
-        __try {
+        return runGuardedSeh([&]() -> bool {
             return *reinterpret_cast<const uint32_t*>(record + 0x5C) == key;
-        } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+        });
     }
 
     // Only the ordinary, named sprite uses VISE 1.0's standard revision bank.
@@ -277,9 +303,9 @@ struct LiveMapPin {
     }
 
     // A single handle can belong to both layers. The radar always shows
-    // the uncollected selection, even when the pause overlay is disabled.
-    static bool visibleOnEitherMap(const MapPinView& view, bool done, bool nearest) {
-        return done ? (view.visible && view.showCollected) : (view.visible || nearest);
+    // the uncollected selection (or a waypoint-targeted pin), even when the pause overlay is disabled.
+    static bool visibleOnEitherMap(const MapPinView& view, bool done, bool nearest, bool targeted = false) {
+        return targeted || (done ? (view.visible && view.showCollected) : (view.visible || nearest));
     }
 
     bool hasValidArt() const {
@@ -288,11 +314,11 @@ struct LiveMapPin {
     }
 
     bool prepareDisplay(MapPinView view, bool done, bool nearest, Display& next,
-                        const PinArt* replacement = nullptr) const {
+                        const PinArt* replacement = nullptr, bool targeted = false) const {
         const auto size = std::bit_cast<Pair>(original);
         const bool full = view.visible;
         if (!full) view.fade = 0;
-        view.visible = visibleOnEitherMap(view, done, nearest);
+        view.visible = visibleOnEitherMap(view, done, nearest, targeted);
         next.picture = originalSprite;
         next.key = originalKey;
         bool checked = false;
@@ -325,11 +351,11 @@ struct LiveMapPin {
         // The game stores both the image ID (+100) and the resolved
         // picture (+E0). Changing just the latter leaves the old ID live.
         if (sprite == next.picture && next.key == imageKey) return true;
-        auto* key = reinterpret_cast<volatile LONG*>(p + 0x100);
+        auto* key = reinterpret_cast<volatile Word32*>(p + 0x100);
         if (pool.owned(handle, style) != p || load(p + 0xD0) != xy ||
             !replace(p + 0xE0, static_cast<Bits>(sprite), static_cast<Bits>(next.picture))) return false;
         if (pool.owned(handle, style) != p) return false;
-        if (uint32_t(InterlockedCompareExchange(key, LONG(next.key), LONG(imageKey))) != imageKey) {
+        if (uint32_t(cas32(key, Word32(next.key), Word32(imageKey))) != imageKey) {
             if (pool.owned(handle, style) == p)
                 replace(p + 0xE0, static_cast<Bits>(next.picture), static_cast<Bits>(sprite));
             return false;
@@ -350,18 +376,18 @@ struct LiveMapPin {
     // A coordinate pin is created at the player's altitude for the radar. On
     // the tilted map that puts distant icons in the air. Change just Z in both
     // copies, never W. Remember each successful write if a refresh interrupts us.
-    bool moveHeight(const LiveMapPool& pool, int handle, uint8_t* p, float x, float y, LONG height) {
+    bool moveHeight(const LiveMapPool& pool, int handle, uint8_t* p, float x, float y, Word32 height) {
         const auto cached = heightBits(p + 0xD0);
         // movePin also validates the fixed XYZ before any XY or artwork change.
         if (height == sourceZ && height == cachedZ) return cached == height;
         if ((cached != cachedZ && cached != sourceZ) || !knownXY(load(p + 0xD0), x, y) ||
             pool.owned(handle, style) != p || !sameLocation(pool, p, x, y)) return false;
-        auto* fixed = reinterpret_cast<volatile LONG*>(sourceXY + 8);
-        if (InterlockedCompareExchange(fixed, height, sourceZ) != sourceZ) return false;
+        auto* fixed = reinterpret_cast<volatile Word32*>(sourceXY + 8);
+        if (cas32(fixed, height, sourceZ) != sourceZ) return false;
         sourceZ = height;
         if (pool.owned(handle, style) != p || !sameLocation(pool, p, x, y)) return false;
-        auto* display = reinterpret_cast<volatile LONG*>(p + 0xD8);
-        const auto before = InterlockedCompareExchange(display, height, cached);
+        auto* display = reinterpret_cast<volatile Word32*>(p + 0xD8);
+        const auto before = cas32(display, height, cached);
         if (before != cached && before != height) return false;
         cachedZ = height;
         return true;
@@ -386,16 +412,16 @@ struct LiveMapPin {
 
     bool applyDisplay(const LiveMapPool& pool, int handle, float& x, float& y, float nx, float ny, float nz,
                       const Display& next) {
-        __try {
+        return runGuardedSeh([&]() -> bool {
             auto* p = checkedSlot(pool, handle);
             if (!p) return false;
-            if (!moveHeight(pool, handle, p, x, y, std::bit_cast<LONG>(nz))) return false;
+            if (!moveHeight(pool, handle, p, x, y, std::bit_cast<Word32>(nz))) return false;
             if (!movePin(pool, handle, p, x, y, nx, ny)) return false;
             const auto xy = bits(nx, ny);
             if (!updatePicture(pool, handle, p, xy, next)) return false;
             if (!updateScales(pool, handle, p, xy, next.scales)) return false;
             return true;
-        } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+        });
     }
 
     // A fade never moves a pin or changes its size. Check the same ownership,
@@ -407,46 +433,30 @@ struct LiveMapPin {
         Display next{originalSprite, originalKey, current, false};
         bool checked = false;
         if (!selectPicture(view, done, hasValidArt(), next, checked, replacement)) return false;
-        __try {
+        return runGuardedSeh([&]() -> bool {
             auto* p = checkedSlot(pool, handle);
             if (!p || !sameLocation(pool, p, x, y)) return false;
             const auto xy = load(p + 0xD0);
             if (!knownXY(xy, x, y)) return false;
             return updatePicture(pool, handle, p, xy, next);
-        } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+        });
     }
 
     bool update(const LiveMapPool& pool, int handle, float& x, float& y, MapPinView view,
                 bool done = false, bool nearest = false,
-                const PausePin* shown = nullptr, const PinArt* replacement = nullptr) {
+                const PausePin* shown = nullptr, const PinArt* replacement = nullptr,
+                bool targeted = false) {
         if (!validView(view)) return false;
         if (shown && !validReplacement(*shown, replacement, view)) return false;
         // ADD can return before the entry is published. Only retry the exact
         // original registration, never rebind a previously accepted pin.
         if (!slot && !bind(pool, handle, style, x, y, baseX, baseY, requested, registeredZ)) return false;
         Display next;
-        if (!prepareDisplay(view, done, nearest, next, replacement)) return false;
+        if (!prepareDisplay(view, done, nearest, next, replacement, targeted)) return false;
         const Pair xy = next.park ? hiddenPosition(handle)
                                   : Pair{static_cast<float>((shown ? shown->x : baseX) + view.dx),
                                          static_cast<float>((shown ? shown->y : baseY) + view.dy)};
         return applyDisplay(pool, handle, x, y, xy.a, xy.b, view.mapZ.value_or(registeredZ), next);
     }
 };
-#else
-// PengVIn has no Windows variant export or compatible title record layout.
-struct LiveMapPool {
-    static bool supported(void*, uint32_t) { return false; }
-    static LiveMapPool open(void*, uint32_t) { return {}; }
-};
-struct LiveMapPin {
-    uint32_t style = 0, imageKey = 0, originalKey = 0;
-    uintptr_t slot = 0, current = 0;
-    std::shared_ptr<const PinArt> art;
-    static LiveMapPin pending(uint32_t, double, double, float, float) { return {}; }
-    bool update(const LiveMapPool&, int, float&, float&, MapPinView, bool, bool,
-                const PausePin* = nullptr, const PinArt* = nullptr) {
-        return false;
-    }
-};
-#endif
 } // namespace lmap

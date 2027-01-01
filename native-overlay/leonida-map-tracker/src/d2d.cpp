@@ -213,7 +213,11 @@ public:
     void clear(const D2D1_COLOR_F& c) {
         if (!m_frame) return;
         const int w = m_frame->width, h = m_frame->height;
-        resetContent();
+        // Only discard the whole frame on an unclipped clear; clipped clears (such as
+        // PauseMapMask::clearPanels) must not wipe previously drawn overlay icons.
+        if (m_clipDepth == 0) {
+            resetContent();
+        }
         if (c.a > 0.0f) {
             const Pt quad[4] = {{0, 0}, {static_cast<float>(w), 0}, {static_cast<float>(w), static_cast<float>(h)}, {0, static_cast<float>(h)}};
             solid(quad, 4, c, false);

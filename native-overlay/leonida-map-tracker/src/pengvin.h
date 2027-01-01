@@ -47,6 +47,11 @@ void viceHookKey(uint8_t vk, bool down, uint16_t repeats, uint8_t modifiers);
 // The registered script, run as a fiber on the script thread from the first tick on; the unload handler
 void startScript();
 void runUnloadHandler();
+// Forward overlay notifications: PengVIn's host toast font only covers Latin glyphs,
+// so route notices through the mod's own FreeType toast once overlay graphics are ready.
+void setOverlayGraphicsReady(bool ready);
+bool overlayGraphicsReady();
+bool takeOverlayNotification(std::string& out);
 
 // VISE as the mod sees it (vise.cpp): GetModuleHandleW(L"vise_core.dll"), null until VISE has answered, and
 // GetProcAddress on it. Listens from the start, asks once at the first tick, when every mod is loaded; a VISE
@@ -58,10 +63,29 @@ HMODULE viseModule();
 bool isViseModule(HMODULE module);
 FARPROC viseProc(const char* name);
 
+// Input passthrough state while the mod menu is open over the pause map (in output pixels)
+struct MenuInputRect {
+    float left = 0.0f, top = 0.0f, right = 0.0f, bottom = 0.0f;
+    bool valid() const { return right > left && bottom > top; }
+    bool contains(float x, float y) const { return valid() && x >= left && x < right && y >= top && y < bottom; }
+};
+
+struct MenuInputState {
+    static constexpr size_t kMaxModKeys = 16;
+    bool passthroughMap = false;   // Pass non-panel input to the pause map while the menu is open
+    bool textInputActive = false;  // Keep all keyboard input while typing, rebinding, or in the setup guide
+    bool draggingPanel = false;    // Keep mouse input while dragging a panel
+    uint8_t modKeys[kMaxModKeys]{};  // Virtual keys kept by the mod while passthroughMap is active
+    uint8_t modKeyCount = 0;
+    MenuInputRect panels[4]{};     // Interactive overlay panels (menu, detail card, tracker, nearby HUD)
+};
+
 // Window side (window.cpp): what PengVIn's input callbacks give, turned into the messages of the overlay window
 bool onKey(uint8_t vk, bool down, uint16_t repeats, uint8_t modifiers);
 bool onMouse(uint8_t buttons, int32_t dx, int32_t dy, int32_t wheel);
 void onTick();  // script thread, every frame
+void setMenuInputState(const MenuInputState& state);
+bool shouldBlockTitleInput();
 bool overlayShown();
 void setOutputSize(int w, int h);
 void releaseWindowFocus();

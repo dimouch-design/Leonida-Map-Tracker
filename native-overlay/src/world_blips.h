@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstring>
 #include "game_build.h"
+#include "seh_guard.h"
 
 namespace lmap {
 
@@ -54,10 +55,9 @@ struct WorldBlipPool {
     // VISE core/src/game_ui.cpp (map_blip_handles_in_category).
     // All additions/removals use the normal natives. Display updates are separate.
     static WorldBlipPool read(void* image, uint32_t version) {
-#ifdef _WIN32
         if (!image || version != kKnownGameBuild) return {};
         constexpr uintptr_t poolRva = 0x7BC6828;
-        __try {
+        return runGuardedSeh([&]() -> WorldBlipPool {
             const auto base = reinterpret_cast<uintptr_t>(image);
             const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
             if (dos->e_magic != IMAGE_DOS_SIGNATURE) return {};
@@ -70,12 +70,8 @@ struct WorldBlipPool {
             if (!*reinterpret_cast<const uintptr_t*>(p) || word(8) != 0x150) return {};
             auto flags = *reinterpret_cast<const uint32_t* const*>(p + 0x28);
             const auto result = countFlags(flags, word(0x0C), word(0x30));
-            if (p == *address) return result;
-        } __except (EXCEPTION_EXECUTE_HANDLER) {
-            return {};
-        }
-#endif
-        return {};
+            return p == *address ? result : WorldBlipPool{};
+        });
     }
 };
 

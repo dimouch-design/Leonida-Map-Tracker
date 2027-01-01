@@ -69,7 +69,7 @@ done
 lib="$out/libleonida_map_tracker.so"
 # libstdc++'s templates are made visible by its headers: only the entry point leaves the library
 printf '{ global: pengvin_mod_entry; local: *; };\n' > "$out/exports.map"
-"$cxx" -shared -o "$lib" "${objs[@]}" -Wl,-z,defs -Wl,--as-needed -Wl,--version-script="$out/exports.map" "${linkextra[@]}" -lpthread
+"$cxx" -shared -o "$lib" "${objs[@]}" -Wl,-z,defs -Wl,--as-needed -Wl,--version-script="$out/exports.map" "${linkextra[@]}" -ldl -lpthread
 (( debug )) || { strip --strip-unneeded "$lib" 2>/dev/null || true; }
 
 exported="$(nm -D --defined-only "$lib" | awk '$2 ~ /^[TDBVW]$/ {print $3}')"

@@ -1,5 +1,8 @@
 #include "overlay_window.h"
 #include "blip_tracker.h"
+#ifndef _WIN32
+#include "pengvin.h"
+#endif
 #include "blip_text.h"
 #include "loot_markers.h"
 #include "rare_vehicles.h"
@@ -184,11 +187,21 @@ bool OverlayWindow::copyAsked() {
 
 bool OverlayWindow::initGraphics(int width, int height) {
     if (!m_copyMode && copyAsked() && !switchToCopyMode()) return false;  // ReShade came after the start
-    if (createGraphics(width, height)) return m_graphicsSeen = true;
+    if (createGraphics(width, height)) {
+#ifndef _WIN32
+        lmap_pv::setOverlayGraphicsReady(true);
+#endif
+        return m_graphicsSeen = true;
+    }
     releaseGraphics();  // nothing half made is ever drawn with
     if (!m_copyMode && m_compositionMissing) {
         vh::log("Overlay: no DirectComposition here (Wine or Proton?), the picture is copied to the window instead");
-        if (switchToCopyMode() && createGraphics(width, height)) return m_graphicsSeen = true;
+        if (switchToCopyMode() && createGraphics(width, height)) {
+#ifndef _WIN32
+            lmap_pv::setOverlayGraphicsReady(true);
+#endif
+            return m_graphicsSeen = true;
+        }
         releaseGraphics();
     }
     return false;
@@ -434,7 +447,83 @@ void OverlayWindow::releaseGraphics() {
     m_dxgiDevice.Reset();
     m_d3dCtx.Reset();
     m_d3dDevice.Reset();
+#ifndef _WIN32
+    lmap_pv::setOverlayGraphicsReady(false);
+#endif
 }
+
+#ifndef _WIN32
+namespace {
+bool isPauseMapNavKey(UINT vk) {
+    static constexpr UINT kNavKeys[] = {
+        'W', 'A', 'S', 'D', 'Q', 'E',
+        VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_PRIOR, VK_NEXT,
+    };
+    for (UINT nav : kNavKeys) {
+        if (vk == nav) return true;
+    }
+    return false;
+}
+
+void addMenuModKey(lmap_pv::MenuInputState& st, UINT vk, bool allowNavKey = false) {
+    if (vk == 0 || vk >= 256) return;
+    if (!allowNavKey && isPauseMapNavKey(vk)) return;
+    const uint8_t key = static_cast<uint8_t>(vk);
+    for (uint8_t i = 0; i < st.modKeyCount; ++i) {
+        if (st.modKeys[i] == key) return;
+    }
+    if (st.modKeyCount < lmap_pv::MenuInputState::kMaxModKeys) {
+        st.modKeys[st.modKeyCount++] = key;
+    }
+}
+void addPauseMenuModKeys(lmap_pv::MenuInputState& st, const Config& cfg) {
+    addMenuModKey(st, VK_ESCAPE, true);
+    addMenuModKey(st, VK_OEM_2);  // '/' opens search
+    addMenuModKey(st, 'H');       // Toggle found markers in the menu
+    const DelayKeys delay = delayKeys();
+    addMenuModKey(st, delay.minus);
+    addMenuModKey(st, delay.plus);
+    for (int i = 0; i < kKeyActions; ++i) {
+        const auto action = static_cast<KeyAction>(i);
+        if (action == KeyAction::Photo) continue;
+        if (action == KeyAction::Source && !cfg.sourceChoice()) continue;
+        const bool essential = (action == KeyAction::Menu || action == KeyAction::Overlay);
+        addMenuModKey(st, cfg.key(action), essential);
+    }
+}
+}  // namespace
+
+void OverlayWindow::drainPengvinNotifications() {
+    std::string pvNotify;
+    while (lmap_pv::takeOverlayNotification(pvNotify)) {
+        const std::wstring text = MapDataStore::utf8ToWide(pvNotify);
+        // Deduplicate against the overlay toast just shown by the mod, while rendering script notices with full Unicode fonts.
+        if (!text.empty() && !(m_state.toastTimer > 0.0 && m_state.toastText == text)) {
+            m_state.showToast(text, 3.0);
+        }
+    }
+}
+
+void OverlayWindow::syncPengvinMenuInput() {
+    lmap_pv::MenuInputState st{};
+    const bool onPauseMap = m_state.nativeMap.active && !m_state.setupOpen;
+    st.textInputActive = m_state.setupOpen || m_state.keyCapture >= 0 || m_state.typingText();
+    st.passthroughMap = m_state.menuOpen && onPauseMap && !st.textInputActive;
+    st.draggingPanel = m_input.draggingPanel();
+    addPauseMenuModKeys(st, m_state.cfg);
+    const float s = uiDpi() / 96.0f;
+    const auto toPxRect = [s](const D2D1_RECT_F& r) -> lmap_pv::MenuInputRect {
+        return {r.left * s, r.top * s, r.right * s, r.bottom * s};
+    };
+    if (m_state.menuOpen) {
+        st.panels[0] = toPxRect(m_state.menuRect);
+        if (m_state.activeDetailMarker().valid()) st.panels[1] = toPxRect(m_state.detailRect);
+        if (m_state.cfg.showTracker && m_state.cfg.overlayEnabled) st.panels[2] = toPxRect(m_state.trackerRect);
+        if (!m_state.nativeMap.active && m_state.cfg.showNearbyHud) st.panels[3] = toPxRect(m_state.nearbyRect);
+    }
+    lmap_pv::setMenuInputState(st);
+}
+#endif
 
 void OverlayWindow::setMenuMode(bool open, bool refocusGame) {
     if (m_state.menuOpen == open) return;
@@ -452,6 +541,10 @@ void OverlayWindow::setMenuMode(bool open, bool refocusGame) {
     if (m_bridge) {
         m_bridge->menuOpen.store(open, std::memory_order_release);
     }
+#ifndef _WIN32
+    // Sync passthrough state before SetForegroundWindow takes focus, preventing a spurious block_title on the pause map.
+    syncPengvinMenuInput();
+#endif
 
     if (!m_hwnd) return;
     applyOverlayStyle(m_hwnd, open, m_copyMode);
@@ -1303,9 +1396,7 @@ void OverlayWindow::threadMain() {
                         lastCollection = m_state.data.collectionRevision;
                         m_state.searchDirty = true;
                     }
-                    m_bridge->liveView = view;
-                    m_bridge->liveRetryMs = 0;
-                    m_bridge->livePending.store(true);
+                    m_bridge->setLiveView(view);
                 }
                 bool partial = false;
                 const bool applied = pausedMap && tracker.flushView(
@@ -1578,6 +1669,10 @@ void OverlayWindow::threadMain() {
             m_bridge->typingText.store(m_state.menuOpen && m_state.typingText(), std::memory_order_release);
             m_input.updateFrame(m_state, *m_bridge, tel, m_gameHwnd, uiDpi(), dt);
         }
+#ifndef _WIN32
+        drainPengvinNotifications();
+        syncPengvinMenuInput();
+#endif
 
         if (!m_visible) m_redraw.reset();
         if (!m_state.nativeMap.active && drawn + leftAsIs > 0) {
@@ -1610,6 +1705,9 @@ void OverlayWindow::threadMain() {
             // A copied window lets the mouse through where it is see-through: the open menu takes it everywhere
             m_ui.setBackdrop(m_copyMode && m_state.menuOpen ? 1.0f / 255.0f : 0.0f);
             m_ui.render(m_d2dCtx.Get(), m_state, m_icons, tel, viewW, viewH);
+#ifndef _WIN32
+            syncPengvinMenuInput();
+#endif
             if (m_input.syncHoverToVisiblePins(m_state)) {
                 m_redraw.reset();
             }

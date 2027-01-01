@@ -63,10 +63,7 @@ public:
         m_tried = core != nullptr || !kViseMayComeLater;
         if (!core) return false;
         auto get = reinterpret_cast<GetApiFn>(GetProcAddress(core, "vise_core_get_gameui_api"));
-        VariantFn variant = nullptr;
-#ifdef _WIN32
-        variant = reinterpret_cast<VariantFn>(GetProcAddress(core, "vise_world_map_variant_v1"));
-#endif
+        auto variant = reinterpret_cast<VariantFn>(GetProcAddress(core, "vise_world_map_variant_v1"));
         return attachTo(get, variant);
     }
 
@@ -170,7 +167,13 @@ public:
             m_lastError = "waiting for a minimap blip to retire";
             return false;
         }
-        if (put(0, kWorldOwner, *base, 1.f) != VISE_OK || !slot.revision) {
+        // Register the shared base style with a same-size transparent placeholder so creating or
+        // toggling native pins does not flash the first category's icon (ATM dollar sign).
+        IconPixels placeholder;
+        placeholder.width = base->width;
+        placeholder.height = base->height;
+        placeholder.rgba.assign(static_cast<size_t>(base->width) * static_cast<size_t>(base->height) * 4u, 0u);
+        if (put(0, kWorldOwner, placeholder, 1.f) != VISE_OK || !slot.revision) {
             empty(slot);
             return false;
         }
