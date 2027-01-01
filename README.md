@@ -114,7 +114,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 #### 🗺️ Sur la grande carte
 - **Des icônes dessinées pour le mod**, une par famille d'objets, en **quatre thèmes** : Néon, Arcade, Stickers et Braise. Le menu, les fiches et le suivi de collecte prennent le même style. Le thème se change d'un clic, en haut des réglages.
 - **Icônes au choix**, séparément du thème : réglage « Icônes » : celles du thème, « Style jeu » (comme les lieux du jeu), « Pastilles » (rondes, en couleur) ou « Sombres ».
-- **Plus de 5 000 marqueurs** : ceux de MapGenie, complétés par ce que seul Gamersky avait (645 marqueurs : événements aléatoires, easter eggs, missions… décochés au départ), et les 1 411 coffres jaunes du jeu, éteints au départ. Tous sont posés au bon endroit sur la carte du jeu, y compris sur écran ultralarge, sans clignotement pendant les déplacements.
+- **Plus de 5 000 marqueurs** : ceux de MapGenie, complétés par ce que seul Gamersky avait (645 marqueurs : événements aléatoires, easter eggs, missions… décochés au départ), et 1 411 coffres jaunes, 133 conteneurs et 277 caisses SCOOP, 321 coffres-forts avec leur code s'il est connu, 519 rencontres de rue et d'autres lieux, éteints au départ. Tous sont posés au bon endroit sur la carte du jeu, y compris sur écran ultralarge, sans clignotement pendant les déplacements.
 - **Fiche détaillée** au survol d'une icône : titre, emplacement expliqué en français (3 155 descriptions traduites), distance, et si l'objet est déjà collecté.
 - **À la souris comme à la manette** : la fiche s'ouvre aussi quand le sélecteur de la manette passe sur une icône ; **maintenir Y/△** la marque trouvée, **maintenir X/□** y téléporte (loin des icônes du jeu, X pose aussi un repère du jeu : un appui court sur X le retire).
 - **Guide de configuration** à la première ouverture de la carte : langue, marqueurs, premier filtre, mini-carte, son… Il se rouvre depuis les réglages.
@@ -267,6 +267,7 @@ Il y a des exceptions, données dans le tableau.
 | En partie : missions secondaires, rencontres de rue, abonnements des salles de sport, mini-golf, billard, bornes d'arcade, épaves de Wyman | ✅ au chargement, pour ceux que le jeu déclare faits | ✅ tout seul |
 | Véhicules remarquables (237) | ✋ à la main : le jeu ne donne que leur nombre | ✅ celui que vous venez de scanner |
 | Coffres jaunes (1 411) | ✅ au chargement, pour ceux que le jeu garde en mémoire ; ✋ à la main pour les plus anciens, qu'il oublie | ✅ tout seul, sauf deux marqueurs imprécis |
+| Conteneurs (133) et caisses (277) SCOOP | ✅ au chargement, pour ceux que le jeu garde en mémoire | ✅ tout seul |
 | Distributeurs ordinaires, contacts | ✋ à la main | ✋ à la main |
 | Véhicules remarquables, le reste | ✋ à la main | ✋ à la main |
 
@@ -455,7 +456,7 @@ If the icons lag behind or run ahead while the map moves, try **Automatic Sync D
 - **Icons drawn for the mod**, one per family of items, in **four themes**: Neon, Arcade, Stickers and Ember. The menu, the cards and the collection tracker take the same look. Change the theme with one click, at the top of the settings.
 - **Pick the icons apart from the theme**: the "Icons" setting has the theme's own, "As the game" (like the places of the game), "Dots" (round, in full colour) or "Dark".
 - **Setup guide** the first time you open the map: language, markers, your first filter, minimap, sound… It can be opened again from the settings.
-- **On the pause map**: 5,000+ markers at the right place, ultrawide included, no flicker while panning: MapGenie's, completed with what only Gamersky had (645 markers: random events, easter eggs, missions… hidden at first), and the game's 1,411 yellow boxes, off at first. A detailed card on hover (title, location, distance, collected or not), **with the mouse or the controller's map selector**. With the controller, **hold Y/△** on the card's item to mark it found, **hold X/□** to teleport there (away from the game's icons, X also adds a game marker: a short press on X removes it). Menu (`N`) with filters (**kept from one session to the next**), **your own filter presets** (up to 8 named selections, one click to switch), search and settings; teleport (`G`) and manual marking (`C`).
+- **On the pause map**: 5,000+ markers at the right place, ultrawide included, no flicker while panning: MapGenie's, completed with what only Gamersky had (645 markers: random events, easter eggs, missions… hidden at first), and 1,411 yellow boxes, 133 SCOOP containers, 277 SCOOP crates, 321 safes with their code when it is known, 519 street encounters and other places, off at first. A detailed card on hover (title, location, distance, collected or not), **with the mouse or the controller's map selector**. With the controller, **hold Y/△** on the card's item to mark it found, **hold X/□** to teleport there (away from the game's icons, X also adds a game marker: a short press on X removes it). Menu (`N`) with filters (**kept from one session to the next**), **your own filter presets** (up to 8 named selections, one click to switch), search and settings; teleport (`G`) and manual marking (`C`).
 <p align="center">
   <img src="docs/images/themes.webp" alt="The mod's menu in its four themes: Neon, Arcade, Stickers and Ember" width="100%">
   <br><sub>The menu in its four themes: Neon, Arcade, Stickers and Ember (drawn by the mod outside the game).</sub>
@@ -532,6 +533,7 @@ There are exceptions, given in the table.
 | In part: side missions, street encounters, gym memberships, mini-golf, pool, arcade machines, Wyman's Untowables | ✅ when the save loads, for those the game reports as done | ✅ automatically |
 | Standout vehicles (237) | ✋ by hand: the game only gives their number | ✅ the one you have just scanned |
 | Yellow boxes (1,411) | ✅ at load, for those the game still remembers; ✋ by hand for the oldest, which it forgets | ✅ by itself, except two imprecise markers |
+| SCOOP containers (133) and crates (277) | ✅ at load, for those the game still remembers | ✅ by itself |
 | Ordinary ATMs, contacts | ✋ by hand | ✋ by hand |
 | Standout vehicles, the rest | ✋ by hand | ✋ by hand |
 
@@ -613,7 +615,7 @@ Leonida-Map-Tracker is an **unofficial derivative** of **LeonidaInteractiveMap 1
 - **Controller menu, search circle, routes and tours**: ideas and methods of [CompletionistVI](https://github.com/bigFloofster/completionistVI) by bigFloofster, rewritten in C++; the names of the game's controls read and switched off by the controller menu are theirs. MIT, see [licenses/CompletionistVI-MIT.txt](licenses/CompletionistVI-MIT.txt).
 - **Item names on the game's card**: the text object `MAP::_BLIP_SET_TEXT` reads was worked out by [MP Framework](https://github.com/MP-Framework/Multiplayer-Framework) for its player blips; the mod's own route beside the player's destination uses `VISE::_START_GPS_ROUTE_TO_BLIP` of [VISE](https://github.com/letilav0/VISE) (0.9.8).
 - **List of the 100% checklist** (lines, goals, weights and codes): [SumoNoir Achievements](https://github.com/Sumo1433/SumoNoir-Achievements), © 2026 SumoNoir, MIT, see [licenses/SumoNoir-Achievements-MIT.txt](licenses/SumoNoir-Achievements-MIT.txt). The mod asks the game itself for the figures.
-- **Positions of doubloons, basketball hoops and yellow boxes**: map data from [jeanropke's interactive map](https://jeanropke.github.io/GTAVIMap/).
+- **Positions of doubloons, basketball hoops, yellow boxes, SCOOPs, more safes with their codes, street encounters and the group More Places**: map data from [jeanropke's interactive map](https://jeanropke.github.io/GTAVIMap/).
 - **Map icons and the four themes**: drawn for Leonida-Map-Tracker, MIT like the code. The flat packs ("As the game", "Dots", "Dark") use glyphs from [Material Design Icons](https://pictogrammers.com/library/mdi/), © Pictogrammers, Apache-2.0, see [licenses/Material-Design-Icons-Apache-2.0.txt](licenses/Material-Design-Icons-Apache-2.0.txt).
 - **Map data and the original icons**: [MapGenie](https://mapgenie.io/grand-theft-auto-6/maps/leonida) and [Gamersky](https://www.gamersky.com/tools/map/gta6/), as shipped by the original project. French texts are translations of MapGenie's and Gamersky's descriptions.
 - **Idea of syncing with the game's own collectible ids, and the list of still-unnamed collectible ids**: [LootGoblinTracker](https://github.com/Matotoru/LootGoblinTracker) by Matotoru. None of its code is included.

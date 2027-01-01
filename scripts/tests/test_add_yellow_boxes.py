@@ -44,6 +44,25 @@ class AllYellowBoxes(unittest.TestCase):
         self.assertEqual((len(first), len(others), len(every)), (100, 1311, 1409))
         for m in others:
             self.assertGreaterEqual(min(math.hypot(m["wx"] - k["wx"], m["wy"] - k["wy"]) for k in first), 2.98)
+        for (category, name, base), count in zip(boxes.SCOOPS.values(), (133, 277)):
+            scoops = [m for m in mapgenie["markers"] if m["catId"] == category]
+            self.assertEqual(len(scoops), count)
+            self.assertTrue(all(m["id"] >= base and m["title"].startswith(name + " – ") for m in scoops))
+
+    def test_more_places(self):
+        mapgenie = json.loads((DATA / "mapgenie.json").read_text(encoding="utf-8"))
+        texts = json.loads((ROOT / "scripts" / "data" / "more_places_texts.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(texts), set(boxes.LOOT_NAMES))
+        for _, category, name, _, base in boxes.MORE.values():
+            places = [m for m in mapgenie["markers"] if m["catId"] == category]
+            self.assertTrue(places)
+            self.assertTrue(all(base <= m["id"] < base + 2 ** 32 for m in places))
+            for lang in texts:
+                self.assertIn(name, texts[lang]["categories"])
+        for lang in set(texts) - {"ar"}:  # Arabic shows the encounters in English
+            for m in mapgenie["markers"]:
+                if m["id"] >= 40_000_000_000 and m["desc"]:
+                    self.assertTrue(m["desc"] in texts[lang]["phrases"] or m["desc"].startswith("Code: "), m["desc"])
 
 
 if __name__ == "__main__":

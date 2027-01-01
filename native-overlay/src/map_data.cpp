@@ -822,15 +822,27 @@ static void applyTexts(Dataset& ds, const Json& from, bool onlyMissing = false) 
             }
         }
     }
-    // "<kind> – <place>" without a text of its own (the yellow boxes, a thousand of them): the kind's name alone is translated
+    // "<kind> – <place>" without a text of its own (the groups Loot and More Places, a few thousand): the kind's name alone is translated
     if (const Json* names = from.get("categories"); names && names->isObject() && ds.source == MapSource::MapGenie) {
+        const Json* phrases = from.get("phrases");
         constexpr std::string_view kDash = " \xE2\x80\x93 ";
         for (auto& m : ds.markers) {
-            if (!m.wtitleLocal.empty() || m.catId != kYellowBoxCategory) continue;
-            const size_t dash = m.title.find(kDash);
+            if (!m.wtitleLocal.empty() || m.id < kLootIdBase) continue;
+            const size_t dash = m.title.rfind(kDash);
             if (dash == std::string::npos) continue;
-            if (const Json* t = names->get(m.title.substr(0, dash)); t && t->isString()) {
-                m.wtitleLocal = MapDataStore::utf8ToWide(t->str + m.title.substr(dash));
+            const std::string kind = m.title.substr(0, dash);
+            const Json* t = names->get(kind);
+            if (!t && phrases) t = phrases->get(kind);
+            if (t && t->isString()) m.wtitleLocal = MapDataStore::utf8ToWide(t->str + m.title.substr(dash));
+        }
+        // Their texts are a few sentences said again and again, and "Code: 1234"
+        for (auto& m : ds.markers) {
+            if (!phrases || m.id < kLootIdBase || m.desc.empty() || !m.wdescLocal.empty()) continue;
+            const size_t colon = m.desc.find(": ");
+            if (const Json* t = phrases->get(m.desc); t && t->isString()) m.wdescLocal = MapDataStore::utf8ToWide(t->str);
+            else if (colon == std::string::npos) continue;
+            else if (const Json* word = phrases->get(m.desc.substr(0, colon)); word && word->isString()) {
+                m.wdescLocal = MapDataStore::utf8ToWide(word->str + m.desc.substr(colon));
             }
         }
     }

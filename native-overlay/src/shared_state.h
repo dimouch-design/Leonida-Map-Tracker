@@ -9,6 +9,7 @@
 #include <utility>
 #include <unordered_set>
 #include <vector>
+#include "opened_list.h"
 #include "game_progress.h"
 #include "game_sync.h"
 #include "icon_pixels.h"
@@ -63,7 +64,8 @@ struct TeleportRequest {
     bool pending = false;
     double wx = 0.0;
     double wy = 0.0;
-    bool hasZ = false;  // the height a player stood at there (surveys)
+    bool hasZ = false;     // the height a player stood at there (surveys)
+    bool markerZ = false;  // with hasZ: that of the marker instead, from the game's data
     float z = 0.0f;
     std::string label;
     // Texts of the player's language (UTF-8), chosen by the overlay thread for the script thread
@@ -135,15 +137,15 @@ struct SharedBridge {
     };
     std::vector<FoundAt> foundAt;
 
-    // Yellow boxes just opened (box_watch.h): where each one is
-    std::vector<std::pair<double, double>> boxesOpened;
-    void pushBoxOpened(double wx, double wy) {
+    // What the game says was opened: a yellow box just now (box_watch.h), all its list remembers (opened_list.h)
+    std::vector<OpenedThing> thingsOpened;
+    void pushOpened(const OpenedThing& thing) {
         std::lock_guard<std::mutex> lk(foundMtx);
-        boxesOpened.emplace_back(wx, wy);
+        thingsOpened.push_back(thing);
     }
-    std::vector<std::pair<double, double>> takeBoxesOpened() {
+    std::vector<OpenedThing> takeOpened() {
         std::lock_guard<std::mutex> lk(foundMtx);
-        return std::exchange(boxesOpened, {});
+        return std::exchange(thingsOpened, {});
     }
 
     // Surveys: the script thread tells a pickup at once, then its object's id as soon as the game gives it
@@ -365,13 +367,14 @@ struct SharedBridge {
 
     void requestTeleport(double wx, double wy, const std::string& label,
                          const std::string& notReadyText, const std::string& failedText,
-                         const std::string& doneFormat, bool hasZ = false, float z = 0.0f) {
+                         const std::string& doneFormat, bool hasZ = false, float z = 0.0f, bool markerZ = false) {
         std::lock_guard<std::mutex> lk(tpMtx);
         tpReq.pending = true;
         tpReq.wx = wx;
         tpReq.wy = wy;
         tpReq.hasZ = hasZ;
         tpReq.z = z;
+        tpReq.markerZ = markerZ;
         tpReq.label = label;
         tpReq.notReadyText = notReadyText;
         tpReq.failedText = failedText;

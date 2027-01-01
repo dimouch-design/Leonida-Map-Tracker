@@ -51,7 +51,8 @@
     "Events & Secrets": "الأحداث والأسرار",
     "Missions": "المهام",
     "Extras": "إضافات",
-    "Loot": "غنائم"
+    "Loot": "غنائم",
+    "More Places": "أماكن أخرى"
   },
   "categories": {
     "ATM": "صرّاف آلي",
@@ -218,7 +219,19 @@
     "Real-Life Location": "موقع من العالم الحقيقي",
     "Player Note": "ملاحظة لاعب",
     "Other Find (unverified)": "اكتشاف آخر (غير مؤكد)",
-    "Yellow Phone Box": "صندوق هاتف أصفر"
+    "Yellow Phone Box": "صندوق هاتف أصفر",
+    "SCOOP Container": "حاوية SCOOP",
+    "SCOOP Crate": "صندوق SCOOP",
+    "Other Safe": "خزنة أخرى",
+    "Street Encounter": "لقاء في الشارع",
+    "Helipad": "مهبط مروحيات",
+    "Kirk Effigy": "تمثال كيرك",
+    "Message in a Bottle": "رسالة في زجاجة",
+    "Keypad Door": "باب برمز",
+    "Other Arcade Machine": "جهاز ألعاب آخر",
+    "Other Pool Table": "طاولة بلياردو أخرى",
+    "Other Magazine or Book": "مجلة أو كتاب آخر",
+    "Safe with a Code": "خزنة برمز"
   },
   "markers": {
     "1089807": {
@@ -22806,5 +22819,10 @@
         "desc": "اكسرها لفتحها: سندات لحاملها ونقود."
       }
     }
+  },
+  "phrases": {
+    "Code": "الرمز",
+    "No code in the game's data.": "لا يوجد رمز في بيانات اللعبة.",
+    "The game sets the code while you play.": "تحدد اللعبة الرمز أثناء اللعب."
   }
 }

@@ -23,6 +23,7 @@
 #include "../src/menu_mouse.h"
 #include "../src/box_watch.h"
 #include "../src/opened_list.h"
+#include "../src/loot_markers.h"
 #include "../src/game_sync.h"
 #include "../src/ui_strings.h"
 #include "../src/json_mini.h"
@@ -290,7 +291,7 @@ static int checkHiddenHover(lmap::OverlayAppState& st, const lmap::PlayerTelemet
 static int verifyCategoryCatalog(const std::filesystem::path& assetsDir) {
     auto source = std::make_unique<lmap::MapDataStore>();
     CHECK(source->loadAll(assetsDir));
-    CHECK(source->mapgenie.categories.size() == 164);
+    CHECK(source->mapgenie.categories.size() == 176);
     std::unordered_set<std::string> designs;
     for (const auto& cat : source->mapgenie.categories) {
         CHECK(!cat.nativeIcon.empty());
@@ -319,7 +320,7 @@ static int verifyCategoryCatalog(const std::filesystem::path& assetsDir) {
         }
     }
     CHECK(designs.empty());
-    std::puts("[PASS] 164 MapGenie categories share 93 designs, identical artwork with zero or all selected across six sets");
+    std::puts("[PASS] 176 MapGenie categories share 93 designs, identical artwork with zero or all selected across six sets");
     return 0;
 }
 
@@ -554,8 +555,8 @@ int main(int argc, char** argv) {
                 CHECK(boxes.nearestKeyOfCategory(123456789, -6322.457, 4495.937, 1e9).empty());
 
                 lmap::SharedBridge bridge;
-                bridge.pushBoxOpened(1.0, 2.0);
-                CHECK(bridge.takeBoxesOpened().size() == 1 && bridge.takeBoxesOpened().empty());
+                bridge.pushOpened({lmap::kYellowBoxModel64, 1.0f, 2.0f, 3.0f});
+                CHECK(bridge.takeOpened().size() == 1 && bridge.takeOpened().empty());
                 std::puts("[PASS] Yellow boxes: one opened is ticked at its own marker, another save ticks nothing");
             }
             {
@@ -588,20 +589,33 @@ int main(int argc, char** argv) {
                 head.at = 0x7FF000000000ull;
                 CHECK(!lmap::readOpenedList(reinterpret_cast<uintptr_t>(&head), lmap::copyGameMemory, list));
 
-                // Its boxes, both kinds, told once after three looks in a row
-                lmap::OpenedBoxes opened;
+                // Its things told once after three looks in a row
+                lmap::OpenedThings opened;
                 CHECK(opened.due(1000) && !opened.due(3999) && opened.due(4000));
                 CHECK(read());
                 CHECK(opened.look(list).empty() && opened.look(list).empty());
                 std::swap(list[0], list[1]);  // the order says nothing
                 const auto fresh = opened.look(list);
-                CHECK(fresh.size() == 2);
+                CHECK(fresh.size() == 3);
                 CHECK(opened.look(list).empty());
                 lmap::MapDataStore boxes;
                 CHECK(boxes.loadAll(assetsDir));
-                for (const auto& box : fresh) {
-                    CHECK(!boxes.nearestKeyOfCategory(lmap::kYellowBoxCategory, box.x, box.y, lmap::kBoxMarkerM).empty());
-                }
+                for (const auto& thing : fresh) CHECK(lmap::lootMarkerOf(boxes, thing).empty() == !lmap::isYellowBox(thing.model));
+                // The SCOOPs: two containers of the list of 2027-01-01, one that the map does not have, and a crate
+                const auto categoryOf = [&](const lmap::OpenedThing& thing) {
+                    const lmap::Marker* m = boxes.getMarker(boxes.refOf(lmap::lootMarkerOf(boxes, thing)));
+                    return m ? m->catId : 0;
+                };
+                CHECK(categoryOf({lmap::kScoopContainerModel64, -5435.2f, 3713.0f, 0.0f}) == lmap::kScoopContainerCategory);
+                CHECK(categoryOf({lmap::kScoopContainerModel64, -6645.6f, 2649.0f, 0.0f}) == lmap::kScoopContainerCategory);
+                CHECK(categoryOf({lmap::kScoopContainerModel64, 562.4f, -795.0f, 0.0f}) == 0);
+                CHECK(categoryOf({lmap::kScoopCrateModel64, -1471.2f, 2775.3f, 10.3f}) == lmap::kScoopCrateCategory);  // opened that day
+                CHECK(categoryOf({lmap::kScoopContainerModel64, -1471.2f, 2775.3f, 10.3f}) == 0);  // a container is no crate
+                CHECK(categoryOf({7, -1471.2f, 2775.3f, 10.3f}) == 0);  // something else there
+                CHECK(categoryOf({0x5B0A420BC93C830Cull, -2807.823f, 4507.312f, 23.697f}) == lmap::kSafeWithCodeCategory);  // of that list
+                CHECK(categoryOf({0x5B0A420BC93C830Cull, -2807.823f, 4508.312f, 23.697f}) == 0);  // what lies in it
+                CHECK(boxes.mapgenie.categories[boxes.mapgenie.catIdToIndex.at(lmap::kScoopContainerCategory)].totalCount == 133 &&
+                      boxes.mapgenie.categories[boxes.mapgenie.catIdToIndex.at(lmap::kScoopCrateCategory)].totalCount == 277);
                 // All the boxes of the game, off at first; those without a text are named after the kind alone
                 const auto& yellow = boxes.mapgenie.categories[boxes.mapgenie.catIdToIndex.at(lmap::kYellowBoxCategory)];
                 CHECK(!yellow.enabled && yellow.totalCount == 1411);
@@ -613,12 +627,18 @@ int main(int argc, char** argv) {
                 CHECK(boxes.applyMarkerLanguage(assetsDir / "data", "fr"));
                 CHECK(more->displayTitle().rfind(L"Coffre jaune \u2013 ", 0) == 0 && yellow.displayName() == L"Coffre jaune");
                 for (const auto& b : boxes.mapgenie.markers) {
-                    if (b.catId == lmap::kYellowBoxCategory) CHECK(!b.wtitleLocal.empty());
+                    if (b.catId != lmap::kYellowBoxCategory && b.id < lmap::kLootIdBase) continue;
+                    CHECK(!boxes.mapgenie.categories[b.catIndex].enabled && b.district < 0);
+                    CHECK(!b.wtitleLocal.empty() || b.catId == 900109 || b.catId == 900112);  // the names of a door or a book stay
+                    CHECK(b.desc.empty() || !b.wdescLocal.empty());
                 }
+                const lmap::Marker* withCode = boxes.getMarker(boxes.refOf("mg:40040563654"));
+                CHECK(withCode && withCode->guideText() == L"Code: 3718");
+                CHECK(boxes.applyMarkerLanguage(assetsDir / "data", "es") && withCode->guideText() == L"C\u00F3digo: 3718");
                 // Gone from one look: counted again from nothing
-                lmap::OpenedBoxes other;
+                lmap::OpenedThings other;
                 CHECK(other.look(list).empty() && other.look(list).empty() && other.look({}).empty());
-                CHECK(other.look(list).empty() && other.look(list).empty() && other.look(list).size() == 2);
+                CHECK(other.look(list).empty() && other.look(list).empty() && other.look(list).size() == 3);
                 // Another save: the looks start again, what was told is not told twice
                 other.restart();
                 list.push_back({lmap::kYellowBoxModel64, 5.0f, 6.0f, 7.0f});
@@ -627,12 +647,12 @@ int main(int argc, char** argv) {
                 CHECK(other.look(list).empty() && other.look(list).empty() && other.look(list).size() == 1);
                 // Resync: everything again
                 other.forget();
-                CHECK(other.look(list).empty() && other.look(list).empty() && other.look(list).size() == 3);
+                CHECK(other.look(list).empty() && other.look(list).empty() && other.look(list).size() == 4);
                 // The same thing twice in the list is one
-                lmap::OpenedBoxes twice;
+                lmap::OpenedThings twice;
                 const std::vector<lmap::OpenedThing> both{list[0], list[0]};
                 CHECK(twice.look(both).empty() && twice.look(both).empty() && twice.look(both).size() == 1);
-                std::puts("[PASS] Yellow boxes: those in the game's list are told once, both kinds, after three looks in a row");
+                std::puts("[PASS] Loot: what the game's list remembers is told once, after three looks in a row, and is ticked at its own marker");
             }
             // A survey can move a marker while the pause camera stays still.
             lmap::MarkerEdits edits;
@@ -2972,7 +2992,7 @@ int main(int argc, char** argv) {
             for (const auto& m : st.data.gamersky.markers) CHECK(m.displayTitle() == m.wtitle && m.guideText() == m.wdesc);
             for (const auto& g : st.data.mapgenie.groups) CHECK(!g.wnameLocal.empty());
             for (const auto& c : st.data.mapgenie.categories) CHECK(!c.wnameLocal.empty());
-            for (const auto& m : st.data.mapgenie.markers) CHECK(!m.wtitleLocal.empty());
+            for (const auto& m : st.data.mapgenie.markers) CHECK(!m.wtitleLocal.empty() || m.catId == 900109 || m.catId == 900112);  // names of doors and books
             for (const auto& d : st.data.districts) CHECK(!d.wnameLocal.empty());
             CHECK(lmap::Config::normalizeLanguage("zh-CN") == "zh");
             CHECK(lmap::Config::normalizeLanguage("zh_cn") == "zh");
@@ -4906,7 +4926,7 @@ int main(int argc, char** argv) {
             st.data.presetsPath = tmpDir / "presets.txt";
             CHECK(click(C0 + lmap::kMarkersCreate) && lmap::setupPageCount(st) == 9);
             CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Filter);
-            CHECK(lmap::setupChoices(st).size() == st.data.mapgenie.groups.size() - 1 && !lmap::anyFamilyShown(st));
+            CHECK(lmap::setupChoices(st).size() == st.data.mapgenie.groups.size() - 2 && !lmap::anyFamilyShown(st));
             CHECK(st.setupFilterName == L"Mon filtre");
             CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Filter && st.data.presets.empty());  // nothing ticked
             CHECK(click(C0 + 1) && click(C0 + 3) && click(C0 + 3) && click(C0 + 5));

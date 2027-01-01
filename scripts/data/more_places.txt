@@ -1,0 +1,990 @@
+# More safes, street encounters and other places: map data from jeanropke's interactive map (2027-01-01),
+# https://jeanropke.github.io/GTAVIMap/ ("You may reuse the data collected by GTAVIMap, subject to the rights of
+# the game's owners"). What the map had already is left out. Read by scripts/add_yellow_boxes.py.
+# <kind>|<8 hex digits>|<x>|<y>|<z>|<name, empty: the kind's>|<text>
+arcade|17b90285|-6366.388|3235.669|4.625||
+arcade|2c61accd|-6339.042|3215.805|4.459||
+arcade|2ce6d9da|-1286.491|366.123|1.256||
+arcade|306885c6|-4039.450|625.419|2.796||
+arcade|3a2b19cb|-2657.232|643.927|3.202||
+arcade|3f312fed|-2669.646|-6096.877|7.867||
+arcade|3f34410c|-2442.954|2647.270|10.183||
+arcade|6a1219d1|494.833|1419.560|1.313||
+arcade|6c52936e|-6433.636|3233.752|4.635||
+arcade|75109561|-6433.646|3235.545|4.292||
+arcade|7b7ca583|495.397|1419.149|1.313||
+arcade|84f1b00b|-6622.460|-382.031|3.230||
+arcade|878e526f|-6365.462|3233.440|4.298||
+arcade|8fd89feb|-6431.497|3705.631|8.767||
+arcade|902e0fd7|-6436.811|3234.762|4.249||
+arcade|9ef335dc|-6335.371|3216.141|4.440||
+arcade|a41954ce|-6437.294|3234.783|4.586||
+arcade|a5fb21a7|-6333.327|3210.954|4.917||
+arcade|aca76dc0|-1276.321|370.182|1.248||
+arcade|c4fe0867|-6338.401|3215.155|4.466||
+arcade|d3c1461c|-6437.718|3235.459|4.471||
+arcade|d596572c|-6623.192|-382.663|3.230||
+arcade|de0aa602|-6366.242|3233.377|4.290||
+arcade|ebdbee3c|-1277.224|378.293|1.252||
+arcade|f0865b8b|-6624.899|-377.981|3.230||
+arcade|f6d9ecdb|-4040.218|624.941|2.793||
+bottle|30016784|-3739.716|-5873.161|1.201||
+bottle|376ca39d|-2869.355|-5641.655|2.234||
+bottle|47065712|-2839.948|-5462.921|0.263||
+bottle|a908363e|-3141.052|-5948.250|0.418||
+bottle|ae65f227|-1976.985|-4652.972|1.929||
+bottle|d962c2b1|-2547.746|-5092.007|0.623||
+door|1827b594|-1070.364|1260.490|4.177||Code: 1426
+door|24351c87|-1075.451|1256.578|3.952||Code: 1426
+door|56a5ca15|-2544.969|609.629|2.345||Code: 9810
+door|6ea8a5d4|-2607.987|1389.962|7.566||Code: 789987
+door|8606df12|-2952.145|-6366.466|2.068||Code: 0420
+door|9f0fa678|-2535.290|621.164|3.345||Code: 9810
+door|a703abe8|-1168.083|-660.180|2.336||Code: 1680
+door|cc3e3e5f|-2678.295|-3482.707|6.981||Code: 8651
+door|6016c081|-3591.555|3988.934|49.548|La Vieja Garage|Code: 120113
+door|ff7bd412|-4547.147|7527.353|2.894|Nancy's Garage|Code: 6156
+door|09ff2b0d|-5872.250|5237.105|67.959|Scrumpy's Orchard Garage|Code: 360782
+effigy|02cf2756|-4190.527|-4092.365|1.654||
+effigy|0b796b7d|-3585.637|-3527.086|2.400||
+effigy|75c817c0|-4013.176|-4277.707|1.660||
+effigy|7b139ff2|-4012.291|-3581.481|1.617||
+effigy|7c7e5beb|-3810.184|-3837.441|2.331||
+effigy|92703ac7|-3616.728|-3715.997|1.611||
+effigy|951dfede|-3720.565|-4110.167|1.785||
+effigy|e21ace48|-3735.574|-4337.169|1.671||
+effigy|e5770a51|-4061.900|-4049.300|1.600||
+encounter|27b9ddda|1466.599|1751.754|4.939|ATM Theft|A theft can take place at the cash machine.
+encounter|009ac06e|-2044.023|277.393|3.090|Armored Truck Robbery|Look for the Stockade armored truck.
+encounter|2520a4f4|-442.019|638.120|2.685|Armored Truck Robbery|Look for the Stockade armored truck.
+encounter|bda71df5|-1021.806|-7.547|2.702|Armored Truck Robbery|Look for the Stockade armored truck.
+encounter|c7640edc|-861.952|999.409|2.236|Armored Truck Robbery|Look for the Stockade armored truck.
+encounter|04a2f30b|-2270.422|324.086|2.906|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|0dc10e39|-4304.030|-380.547|12.794|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|0fb3ac81|-2047.550|5730.070|41.183|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|106fc284|-1962.969|-1990.609|4.514|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|1839db84|-1939.101|-1966.131|4.457|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|1e478c97|-2034.301|2894.793|19.579|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|1f9c7b18|-2552.568|-3153.734|8.445|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|2e68e9cb|-3036.212|8137.546|6.653|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|30a493e3|-6190.584|2073.838|69.028|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|395963c9|-294.043|1925.431|3.444|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|3f4ac239|-1281.456|542.999|2.451|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|410d1e09|-1130.425|950.479|6.272|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|4918db23|-2279.674|307.370|2.976|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|4fdef91b|-1703.858|433.504|2.757|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|539756c7|-594.675|628.487|2.508|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|5a80cf3f|-728.100|438.834|2.031|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|6ff2e4c0|-5455.880|3935.243|46.760|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|72539ff6|-3312.801|1679.566|5.666|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|74caed1c|-1699.988|519.575|2.787|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|76d99979|-1441.114|774.479|3.084|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|77cbefef|-3794.571|-3141.579|5.167|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|7c7ced82|-3421.726|1671.522|5.822|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|80ae10f0|-793.323|449.365|2.366|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|8da5a6a1|-2007.875|2831.196|22.076|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|95ade55b|-4493.177|-207.635|13.357|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|a048811c|-4728.127|-3052.923|3.728|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|a75ab1dc|-3003.654|8126.042|6.570|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|a7f9ef1e|-1367.737|-1067.641|3.096|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|a9ec43d5|-5488.659|3991.107|43.077|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|adc01d0b|-2563.737|-3095.963|8.961|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|cdc18971|-1402.854|-1050.748|3.429|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|cfb6a9bd|-5580.620|6786.641|12.883|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|d6ea6a12|-1120.171|867.470|4.605|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|d7b5ddf2|-177.349|1922.009|2.519|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|e0725e61|-1243.580|-648.447|2.899|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|e5c51c6a|-630.253|1625.503|2.481|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|e9cca133|-1333.531|344.157|1.418|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|eea29424|-2085.577|5813.613|43.590|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|ef4cb029|-2936.928|6884.843|120.259|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|f35de1b2|-3106.484|6968.608|138.830|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|f55df927|-1082.993|1298.534|4.350|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|fb5d1f10|-3659.081|-3135.265|5.044|Attempted Carjacking|Someone may try to take your vehicle in this area.
+encounter|0c9a25d8|-1139.856|6471.029|32.104|Banana Holdup|A convenience store holdup involving a banana can happen near here.
+encounter|1e97833f|-4937.628|-3410.595|2.495|Banana Holdup|A convenience store holdup involving a banana can happen near here.
+encounter|685efc88|-1107.604|1187.878|4.890|Banana Holdup|A convenience store holdup involving a banana can happen near here.
+encounter|7ac01b68|-2037.529|1154.636|5.725|Banana Holdup|A convenience store holdup involving a banana can happen near here.
+encounter|9166a865|-1125.650|-870.595|1.100|Banana Holdup|A convenience store holdup involving a banana can happen near here.
+encounter|c3e7892d|1657.543|1702.035|4.766|Banana Holdup|A convenience store holdup involving a banana can happen near here.
+encounter|c5af64a5|1841.364|34.001|2.364|Banana Holdup|A convenience store holdup involving a banana can happen near here.
+encounter|e1100c10|-600.279|1893.322|2.301|Banana Holdup|A convenience store holdup involving a banana can happen near here.
+encounter|e44baf5b|-3823.326|2923.987|32.017|Banana Holdup|A convenience store holdup involving a banana can happen near here.
+encounter|a8f90c0b|-573.667|-312.688|2.887|Bank Robbery Getaway|A getaway vehicle from a bank robbery may appear here.
+encounter|0012f57d|-2702.448|5480.163|27.838|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|1aae5b2a|-4871.635|5295.883|120.098|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|1c7c95b2|-2388.544|8035.373|7.988|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|1cc6f335|-4763.621|4707.190|5.311|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|20a8ed4e|-2722.688|6870.662|132.507|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|5d1dbab3|-1856.645|6835.834|52.786|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|6d658551|-2070.834|6571.491|133.927|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|9100eab2|-3836.704|6584.521|188.531|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|9f27d1d6|-3978.498|7865.256|74.488|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|b86a77aa|-4618.827|7374.252|8.448|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|ba41dc07|-4521.695|1983.486|7.313|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|d8deb17e|-3085.183|6193.016|278.547|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|d9899d3c|-2793.547|7925.914|26.892|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|e5a941d0|-2773.906|6026.090|124.034|Bear Encounter|A hiker may be in trouble near a bear.
+encounter|392d706f|-6404.293|3913.800|17.574|Botched Robbery|A robbery may spill out into the street.
+encounter|3dacbc60|-1153.747|1011.513|6.708|Botched Robbery|A robbery may spill out into the street.
+encounter|ae2dcb19|-1655.157|-2046.292|4.908|Botched Robbery|A robbery may spill out into the street.
+encounter|4516f713|-2776.647|2742.218|9.451|Bridge Jumpers|A group may challenge you to jump from the bridge.
+encounter|71614274|-5035.790|4541.532|19.068|Bridge Jumpers|A group may challenge you to jump from the bridge.
+encounter|9a4781d4|-4464.773|1699.052|10.940|Bridge Jumpers|A group may challenge you to jump from the bridge.
+encounter|9fc40b85|-4860.909|894.374|9.915|Bridge Jumpers|A group may challenge you to jump from the bridge.
+encounter|9fdfcbee|-2770.401|1481.336|9.704|Bridge Jumpers|A group may challenge you to jump from the bridge.
+encounter|b3f383d5|-3329.228|918.127|11.330|Bridge Jumpers|A group may challenge you to jump from the bridge.
+encounter|c6190ba8|-2774.863|2952.981|10.109|Bridge Jumpers|A group may challenge you to jump from the bridge.
+encounter|c7cf4640|-2857.450|2915.791|9.256|Bridge Jumpers|A group may challenge you to jump from the bridge.
+encounter|c9348136|-4529.705|3672.083|19.786|Bridge Jumpers|A group may challenge you to jump from the bridge.
+encounter|ffe40739|-2775.813|2785.173|9.451|Bridge Jumpers|A group may challenge you to jump from the bridge.
+encounter|024f31a9|-497.128|624.375|14.540|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|0c78d55c|163.184|492.071|13.930|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|0f4cdb8f|-3263.724|3104.924|1.925|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|0feb66bc|-6308.370|3230.750|4.806|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|133d6fe5|-5944.856|3750.176|55.627|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|16c105d7|-5337.795|2560.805|40.585|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|177875ff|-5206.186|4729.208|34.996|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|35389d9d|1636.906|1748.598|2.821|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|43a2d9e4|-2777.274|-6288.246|4.609|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|485bb70b|-1010.182|-108.286|16.491|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|499c82fe|-4540.523|3790.650|19.887|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|53ee4ec0|-609.383|4097.248|14.475|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|5fefd60a|1607.772|139.452|2.590|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|6158c150|-6329.960|2847.420|9.674|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|61ea0171|-3283.945|4253.318|29.678|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|66b9316b|-5578.273|4216.500|23.063|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|67231479|-100.076|1943.528|2.601|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|67ebc019|-3699.524|5342.894|50.631|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|6da5c7d9|-5612.839|3588.889|80.898|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|6f49b2c5|-1079.892|730.730|4.264|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|70611666|-3737.452|3432.128|3.707|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|7d784b44|-632.076|1925.497|2.721|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|840988fa|-1542.597|-2223.656|14.889|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|86e7e044|-3981.058|2144.487|5.500|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|8cfc4c68|-4512.796|3793.470|19.644|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|b239ee7e|-1076.647|201.179|2.575|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|b3640020|-737.922|1446.404|10.780|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|ca2ad05a|-1010.327|-558.380|30.210|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|d10b4b72|-2940.339|-6494.881|4.000|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|d9bf2851|-1486.333|5373.028|27.933|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|dc73a3f5|-2664.461|4130.276|23.365|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|de7c49a1|-2024.435|-5333.633|5.617|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|e1d8e136|-2028.494|268.071|17.208|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|e2b9ff7b|-2742.616|895.825|3.406|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|ebe54005|-1018.889|527.624|33.701|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|ef3bbc43|-1532.692|397.906|14.837|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|fdf42def|-1465.979|-1647.983|10.933|Broken-Down Car|A stranded driver and a broken-down car may appear here.
+encounter|181f83f7|-6767.566|4079.271|4.501|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|369fb6a0|-2963.139|5149.683|30.392|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|475d327a|-2796.639|6795.656|118.653|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|4d0a8275|-7393.794|1752.112|2.582|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|4ef4a5ae|-5480.531|4246.689|19.147|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|553eee1a|-4313.670|5323.499|151.374|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|581f7d29|-5916.164|5716.215|36.321|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|6114557c|-2883.980|7624.421|73.607|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|6122f383|-2643.700|7429.458|63.822|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|65945b8e|-3804.484|7924.284|100.638|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|6f2f9287|-3588.550|8419.855|6.003|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|7811eca8|-4825.984|5997.983|227.314|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|785523d9|-2257.681|7533.466|43.377|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|7cc2030c|-3017.700|8142.745|8.066|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|81cdbbfb|-5957.885|3188.948|36.979|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|8ff42294|-5146.569|4392.996|13.391|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|911e581f|-3550.542|8012.067|93.611|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|9482bfae|-5472.889|4173.072|23.195|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|c89ed435|-5252.728|5147.703|56.936|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|dcfd18e2|-3726.182|7767.179|126.423|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|de2a4279|-2262.171|7537.742|43.581|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|e59165ba|-5718.900|3610.632|89.565|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|e919a49f|-4466.051|2551.241|12.129|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|f382e822|-5713.416|4648.108|5.780|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|f54eab86|-2235.479|6830.839|106.121|Bud the Alien Hunter|Bud may be around looking for signs of alien activity.
+encounter|a692b8ef|-2363.942|1327.202|6.133|Bulletproof Car Demonstration|Look for the Asterope used in the demonstration.
+encounter|0ad5e5f4|-393.865|1768.457|2.992|Burning Car Crash|A crash can leave someone trapped in a burning car near this spot.
+encounter|149cc6ba|-1132.005|-1370.689|2.625|Burning Car Crash|A crash can leave someone trapped in a burning car near this spot.
+encounter|59fd4f13|-1351.061|2817.805|10.963|Burning Car Crash|A crash can leave someone trapped in a burning car near this spot.
+encounter|5c6bbbd2|1319.396|2545.244|2.125|Burning Car Crash|A crash can leave someone trapped in a burning car near this spot.
+encounter|7f7b02f7|-415.989|1500.919|1.794|Burning Car Crash|A crash can leave someone trapped in a burning car near this spot.
+encounter|856eac2d|1660.739|-142.853|3.054|Burning Car Crash|A crash can leave someone trapped in a burning car near this spot.
+encounter|85fb2282|1609.543|649.134|3.312|Burning Car Crash|A crash can leave someone trapped in a burning car near this spot.
+encounter|a05cb970|-668.559|152.303|3.466|Burning Car Crash|A crash can leave someone trapped in a burning car near this spot.
+encounter|cd65e326|-2711.598|864.034|3.697|Burning Car Crash|A crash can leave someone trapped in a burning car near this spot.
+encounter|fb5d8a68|-1024.273|-1560.044|3.236|Burning Car Crash|A crash can leave someone trapped in a burning car near this spot.
+encounter|154562e6|-3471.163|2760.417|17.746|Capture Tootsie the Cow|Look for Tootsie near the ranch hands.
+encounter|32c2b40a|-4532.689|3314.649|37.661|Capture Tootsie the Cow|Look for Tootsie near the ranch hands.
+encounter|78a86035|-537.235|1441.514|2.451|Car Dealership Theft|A crew may try to steal cars from the dealership.
+encounter|b819fad1|-2248.640|-1676.618|5.556|Chimpanzee Sanctuary Protest|Protesters may gather outside the sanctuary.
+encounter|19994247|-19.630|2244.713|2.584|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|269ad146|-603.993|1873.321|3.417|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|2e4ab710|-6428.012|3752.006|12.251|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|32022dd7|-6385.382|287.128|8.832|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|3b8f3397|-2654.719|-3187.094|6.553|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|4cab1ba6|-2811.910|-3304.130|4.484|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|53518bdd|-737.490|1266.007|2.494|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|57c9cbe0|-2383.891|-3494.963|8.883|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|746186fb|-6747.884|4046.691|3.691|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|748ffb98|-5723.957|-52.360|3.796|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|997d7359|-6914.076|598.537|2.174|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|a510c879|-6306.229|3077.252|6.197|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|d67a0572|-6337.096|2837.186|9.829|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|daf36cdf|-1244.591|650.295|2.970|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|e1490ee7|-2525.378|-3491.918|8.672|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|e60e9dac|-740.648|922.420|2.829|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|f11d0b92|-6107.996|4386.189|15.926|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|f2804058|-6295.271|3653.211|9.003|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|f8094684|-6755.434|116.760|10.636|Corrupt Police Shakedown|Corrupt officers may stop a driver near this spot.
+encounter|151f6d8e|-6272.635|-735.246|7.379|Couch Trap|Someone may ask for help moving a couch.
+encounter|190ac51d|279.852|3787.865|3.446|Couch Trap|Someone may ask for help moving a couch.
+encounter|1d2c383c|-1968.097|-1991.770|5.037|Couch Trap|Someone may ask for help moving a couch.
+encounter|3069f15b|-1144.490|76.242|2.510|Couch Trap|Someone may ask for help moving a couch.
+encounter|34820a8e|-1205.636|6457.359|34.183|Couch Trap|Someone may ask for help moving a couch.
+encounter|390c4051|-2767.619|-3130.932|8.140|Couch Trap|Someone may ask for help moving a couch.
+encounter|3f69c420|-789.653|1545.652|3.713|Couch Trap|Someone may ask for help moving a couch.
+encounter|4e717c0f|-1960.128|-2174.655|5.050|Couch Trap|Someone may ask for help moving a couch.
+encounter|894d24b5|-1079.265|781.067|4.485|Couch Trap|Someone may ask for help moving a couch.
+encounter|8d2f4309|-1208.555|4000.593|48.409|Couch Trap|Someone may ask for help moving a couch.
+encounter|95343f5a|-5494.002|6965.477|4.441|Couch Trap|Someone may ask for help moving a couch.
+encounter|a371204d|-1199.662|2942.226|13.172|Couch Trap|Someone may ask for help moving a couch.
+encounter|bec8613f|-1344.066|-861.089|3.012|Couch Trap|Someone may ask for help moving a couch.
+encounter|c034d137|-2692.144|629.964|3.350|Couch Trap|Someone may ask for help moving a couch.
+encounter|de7005d2|-1149.341|1448.901|4.815|Couch Trap|Someone may ask for help moving a couch.
+encounter|f83c689f|-764.227|1226.895|2.691|Couch Trap|Someone may ask for help moving a couch.
+encounter|fa191307|-4799.836|-3342.688|2.851|Couch Trap|Someone may ask for help moving a couch.
+encounter|b31db3cf|-4041.686|4063.931|39.266|Crop Dusting Job|You may be asked to help dust crops at the farm.
+encounter|0cb8e3a8|-2776.734|-3383.877|4.357|Drive-By Shooting|A vehicle may pull up and its occupants may open fire.
+encounter|22568c73|-2765.609|-3280.937|4.381|Drive-By Shooting|A vehicle may pull up and its occupants may open fire.
+encounter|234f1d87|-723.167|1199.111|2.648|Drive-By Shooting|A vehicle may pull up and its occupants may open fire.
+encounter|893ed5c4|-1032.191|1466.943|4.245|Drive-By Shooting|A vehicle may pull up and its occupants may open fire.
+encounter|a613e061|-660.518|1992.726|-0.638|Drive-By Shooting|A vehicle may pull up and its occupants may open fire.
+encounter|a8c62370|-797.102|713.121|2.273|Drive-By Shooting|A vehicle may pull up and its occupants may open fire.
+encounter|be0438ce|-362.544|1805.891|2.677|Drive-By Shooting|A vehicle may pull up and its occupants may open fire.
+encounter|c77052ab|-2573.301|-3216.138|8.887|Drive-By Shooting|A vehicle may pull up and its occupants may open fire.
+encounter|c9492f79|-1097.381|704.874|4.252|Drive-By Shooting|A vehicle may pull up and its occupants may open fire.
+encounter|d269a925|-1147.921|1323.595|5.013|Drive-By Shooting|A vehicle may pull up and its occupants may open fire.
+encounter|2e4e174b|-4258.836|7174.222|65.626|Drive-Thru Argument|An argument may break out in the drive-thru.
+encounter|3b5efcb7|-1293.255|2538.852|10.925|Drive-Thru Argument|An argument may break out in the drive-thru.
+encounter|5cafa709|-19.905|4219.059|4.598|Drive-Thru Argument|An argument may break out in the drive-thru.
+encounter|ab676488|-5253.358|3529.540|65.336|Drive-Thru Argument|An argument may break out in the drive-thru.
+encounter|f19129d3|-631.240|4849.835|26.486|Drive-Thru Argument|An argument may break out in the drive-thru.
+encounter|37964ca3|-2671.288|-6140.215|4.535|Drunk on a Police Car|A person may climb onto a police car.
+encounter|b72fe559|-3001.757|-6461.565|4.338|Drunk on a Police Car|A person may climb onto a police car.
+encounter|c198f493|-6430.424|-6337.217|2.246|Drunk on a Police Car|A person may climb onto a police car.
+encounter|c276794a|-2019.962|-5263.300|5.405|Drunk on a Police Car|A person may climb onto a police car.
+encounter|ffe1b8a6|-4369.882|-7174.575|2.722|Drunk on a Police Car|A person may climb onto a police car.
+encounter|275b5ceb|-6321.378|-6544.867|2.769|Drunken Sea Captain|You may run into Jimmy near the waterfront.
+encounter|60652fab|-2527.050|-5715.363|3.141|Drunken Sea Captain|You may run into Jimmy near the waterfront.
+encounter|ca4c059f|-2262.109|-5263.543|3.975|Drunken Sea Captain|You may run into Jimmy near the waterfront.
+encounter|33248329|1626.229|150.724|2.080|Escape from a Police Stop|A driver may try to get away from a police stop.
+encounter|40e63ef8|1714.852|-141.098|3.004|Escape from a Police Stop|A driver may try to get away from a police stop.
+encounter|5b4b40d7|1817.773|1719.582|3.509|Escape from a Police Stop|A driver may try to get away from a police stop.
+encounter|66d498ba|1943.774|352.881|2.485|Escape from a Police Stop|A driver may try to get away from a police stop.
+encounter|897024b0|1526.024|1798.008|4.530|Escape from a Police Stop|A driver may try to get away from a police stop.
+encounter|9552573d|1723.605|1496.432|4.312|Escape from a Police Stop|A driver may try to get away from a police stop.
+encounter|cac50b95|1852.667|1149.686|3.351|Escape from a Police Stop|A driver may try to get away from a police stop.
+encounter|591d0329|-4976.281|2108.626|26.728|Escaped Prisoners|Escaped prisoners may be in this area.
+encounter|1530131d|-4347.583|5616.016|109.281|Gang Execution|A gang execution may take place near this spot.
+encounter|1dfa7a02|-909.090|4028.741|29.296|Gang Execution|A gang execution may take place near this spot.
+encounter|254f91b8|-2899.022|4123.483|24.005|Gang Execution|A gang execution may take place near this spot.
+encounter|3decaeb4|-3790.699|4243.197|45.412|Gang Execution|A gang execution may take place near this spot.
+encounter|4567395b|-5229.496|-2908.538|2.141|Gang Execution|A gang execution may take place near this spot.
+encounter|563422bd|-5330.822|6684.421|62.197|Gang Execution|A gang execution may take place near this spot.
+encounter|6224b554|-1918.969|501.133|2.971|Gang Execution|A gang execution may take place near this spot.
+encounter|7dd466c5|-1705.303|336.490|2.982|Gang Execution|A gang execution may take place near this spot.
+encounter|7ea22f10|-5137.370|470.933|14.756|Gang Execution|A gang execution may take place near this spot.
+encounter|8b1f6b31|-775.879|4372.760|20.085|Gang Execution|A gang execution may take place near this spot.
+encounter|9da72b34|-4873.371|-1641.318|24.343|Gang Execution|A gang execution may take place near this spot.
+encounter|a4740f4d|-5888.304|-2445.919|2.279|Gang Execution|A gang execution may take place near this spot.
+encounter|ba627b4b|-2298.728|3320.076|18.123|Gang Execution|A gang execution may take place near this spot.
+encounter|d77a0c3d|-1744.480|1839.383|2.186|Gang Execution|A gang execution may take place near this spot.
+encounter|de090c46|-2301.564|786.463|3.053|Gang Execution|A gang execution may take place near this spot.
+encounter|e3ffb5e6|-4381.571|-265.703|12.681|Gang Execution|A gang execution may take place near this spot.
+encounter|ec3a46f8|-2594.466|500.211|3.023|Gang Execution|A gang execution may take place near this spot.
+encounter|536b62ae|-1283.950|6353.600|39.860|Gas Station Robbery|A robbery can take place at the gas station.
+encounter|618b06e0|-629.430|1908.730|2.850|Gas Station Robbery|A robbery can take place at the gas station.
+encounter|83613b9b|-82.530|1935.300|2.940|Gas Station Robbery|A robbery can take place at the gas station.
+encounter|df983794|-1302.290|1004.350|4.450|Gas Station Robbery|A robbery can take place at the gas station.
+encounter|f15fd3d7|-2748.750|916.720|3.910|Gas Station Robbery|A robbery can take place at the gas station.
+encounter|379c448f|-92.013|1931.214|2.902|Gasoline Bath|A man may be filling a bathtub with gasoline near the pumps.
+encounter|469d9ec4|-1570.907|-62.957|3.202|Gasoline Bath|A man may be filling a bathtub with gasoline near the pumps.
+encounter|60a20015|-4083.017|-2379.241|26.460|Gasoline Bath|A man may be filling a bathtub with gasoline near the pumps.
+encounter|6bb9e01c|-6393.996|-6408.250|2.368|Gasoline Bath|A man may be filling a bathtub with gasoline near the pumps.
+encounter|9259db95|-5316.481|1121.209|56.980|Gasoline Bath|A man may be filling a bathtub with gasoline near the pumps.
+encounter|a1f0dc2d|-2580.443|-3039.000|10.798|Gasoline Bath|A man may be filling a bathtub with gasoline near the pumps.
+encounter|bbba7250|-4824.950|-3389.932|2.772|Gasoline Bath|A man may be filling a bathtub with gasoline near the pumps.
+encounter|cf836ba4|-5290.244|3562.394|64.839|Gasoline Bath|A man may be filling a bathtub with gasoline near the pumps.
+encounter|de1e93d1|-2016.086|-5348.375|5.621|Gasoline Bath|A man may be filling a bathtub with gasoline near the pumps.
+encounter|f22e9c5a|-2663.408|4149.941|23.527|Gasoline Bath|A man may be filling a bathtub with gasoline near the pumps.
+encounter|fc8e7211|-3631.766|752.662|3.933|Gasoline Bath|A man may be filling a bathtub with gasoline near the pumps.
+encounter|ff9a2fae|-3257.803|-2951.573|8.393|Gasoline Bath|A man may be filling a bathtub with gasoline near the pumps.
+encounter|0165edc8|-2756.625|7540.946|62.304|Haunted Road|You may catch a glimpse of something strange near the road.
+encounter|07c91971|-2044.475|7529.740|48.029|Haunted Road|You may catch a glimpse of something strange near the road.
+encounter|96aee1dc|-3919.014|7449.594|54.142|Haunted Road|You may catch a glimpse of something strange near the road.
+encounter|ca38445c|-5790.111|6230.827|31.147|Haunted Road|You may catch a glimpse of something strange near the road.
+encounter|e0c78128|-4677.548|7168.142|45.546|Haunted Road|You may catch a glimpse of something strange near the road.
+encounter|e25fcfcd|-4465.854|2785.533|15.168|Haunted Road|You may catch a glimpse of something strange near the road.
+encounter|0b41d6fe|-5743.889|1791.471|43.898|Hunting Accident|An injured hunter and a pickup may be nearby.
+encounter|1f73d45a|-2649.057|-3894.923|2.992|Hunting Accident|An injured hunter and a pickup may be nearby.
+encounter|35763dad|-2229.643|6111.386|86.762|Hunting Accident|An injured hunter and a pickup may be nearby.
+encounter|3f53bd93|-4306.681|591.699|1.712|Hunting Accident|An injured hunter and a pickup may be nearby.
+encounter|4a509974|-4935.579|4479.729|10.087|Hunting Accident|An injured hunter and a pickup may be nearby.
+encounter|828bf31e|-4724.620|-3691.526|1.042|Hunting Accident|An injured hunter and a pickup may be nearby.
+encounter|97a45ba0|-5964.709|-1197.286|15.168|Hunting Accident|An injured hunter and a pickup may be nearby.
+encounter|b62009d0|-3455.513|2127.725|4.064|Hunting Accident|An injured hunter and a pickup may be nearby.
+encounter|c52949f7|-4331.773|5197.377|141.198|Hunting Accident|An injured hunter and a pickup may be nearby.
+encounter|c85af77f|-3820.897|1026.637|3.254|Hunting Accident|An injured hunter and a pickup may be nearby.
+encounter|e2aa1c09|-5523.472|-1682.242|18.608|Hunting Accident|An injured hunter and a pickup may be nearby.
+encounter|3a22853b|-129.941|1961.434|13.056|Influencer on the Bridge|An influencer may be filming from the bridge.
+encounter|471f7742|-1202.180|-1021.894|10.081|Influencer on the Bridge|An influencer may be filming from the bridge.
+encounter|64a14ddb|-132.158|1995.417|13.056|Influencer on the Bridge|An influencer may be filming from the bridge.
+encounter|8617dea2|60.795|2916.594|20.433|Influencer on the Bridge|An influencer may be filming from the bridge.
+encounter|b842cb61|-442.299|628.883|12.089|Influencer on the Bridge|An influencer may be filming from the bridge.
+encounter|f662c256|49.828|2933.844|20.120|Influencer on the Bridge|An influencer may be filming from the bridge.
+encounter|c829a3e2|-4229.992|7333.749|48.847|Influencers Looking for Trouble|Two people filming a video may try to provoke you.
+encounter|03bc0eef|-6115.366|3797.495|37.332|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|251cdbfa|-3170.276|5084.954|22.208|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|4372a843|-4980.602|4609.218|7.511|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|4afb774f|-5665.569|1857.314|49.163|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|4fdb33c6|-4941.019|4226.917|35.080|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|5788a141|-3770.519|7911.746|93.278|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|5fe96c8e|-1807.304|7829.179|2.401|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|950b01f0|-2509.718|7773.781|48.814|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|a2c65b2e|-6211.019|4976.441|3.522|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|b0f93d5c|-5511.052|6142.149|124.056|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|bb544f9b|-3850.910|935.155|3.831|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|c09401ea|-3796.554|7428.844|38.519|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|d08091d7|-2520.178|8097.691|1.897|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|f443fa53|-5706.521|6123.750|74.848|Informal Target Practice|Two men may be practicing with a pickup nearby.
+encounter|21e694b9|236.196|5415.564|1.077|Jet Ski Dog Destination|This is one of the beaches the dog can take you to. The encounter starts while you are swimming offshore.
+encounter|25694b99|-3800.419|-5231.671|1.085|Jet Ski Dog Destination|This is one of the beaches the dog can take you to. The encounter starts while you are swimming offshore.
+encounter|2744303f|-8698.943|-100.540|2.377|Jet Ski Dog Destination|This is one of the beaches the dog can take you to. The encounter starts while you are swimming offshore.
+encounter|4794eb50|-1012.682|8309.614|0.632|Jet Ski Dog Destination|This is one of the beaches the dog can take you to. The encounter starts while you are swimming offshore.
+encounter|8354ea1a|-6638.579|6792.976|2.820|Jet Ski Dog Destination|This is one of the beaches the dog can take you to. The encounter starts while you are swimming offshore.
+encounter|bf49a663|-9280.202|3686.969|1.283|Jet Ski Dog Destination|This is one of the beaches the dog can take you to. The encounter starts while you are swimming offshore.
+encounter|f5f0962b|-6386.707|-2254.051|1.270|Jet Ski Dog Destination|This is one of the beaches the dog can take you to. The encounter starts while you are swimming offshore.
+encounter|3339d4aa|-5903.801|3753.650|60.905|Kolt & Associates Ambush|Kolt & Associates may set up an ambush on the road.
+encounter|35d48b67|-5643.586|3328.118|72.228|Kolt & Associates Ambush|Kolt & Associates may set up an ambush on the road.
+encounter|4300c212|-5837.266|6107.154|39.617|Kolt & Associates Ambush|Kolt & Associates may set up an ambush on the road.
+encounter|4a140435|-5721.338|2861.333|50.515|Kolt & Associates Ambush|Kolt & Associates may set up an ambush on the road.
+encounter|54699554|-6187.655|5160.525|26.856|Kolt & Associates Ambush|Kolt & Associates may set up an ambush on the road.
+encounter|7341b40c|-5793.572|6186.943|33.930|Kolt & Associates Ambush|Kolt & Associates may set up an ambush on the road.
+encounter|a78c34d7|-5979.171|4388.386|23.239|Kolt & Associates Ambush|Kolt & Associates may set up an ambush on the road.
+encounter|b3b3c72c|-5765.274|2886.397|52.068|Kolt & Associates Ambush|Kolt & Associates may set up an ambush on the road.
+encounter|e24ed3f5|-6048.930|4438.439|16.743|Kolt & Associates Ambush|Kolt & Associates may set up an ambush on the road.
+encounter|fc614586|-5901.492|3696.180|66.819|Kolt & Associates Ambush|Kolt & Associates may set up an ambush on the road.
+encounter|0ad40bcc|-4971.622|-7156.825|2.451|Late-Night Unloading|People may turn up here to unload cargo from a pickup.
+encounter|0ef4114b|-2313.615|-3572.924|3.139|Late-Night Unloading|People may turn up here to unload cargo from a pickup.
+encounter|004f1f28|-2607.821|-3164.023|8.866|M7 Gang Initiation|You may come across an M7 initiation.
+encounter|09612acc|-2702.932|-3375.593|6.318|M7 Gang Initiation|You may come across an M7 initiation.
+encounter|5881da23|-2534.490|-3724.781|8.668|M7 Gang Initiation|You may come across an M7 initiation.
+encounter|caaaabf4|-2558.275|-3540.937|9.124|M7 Gang Initiation|You may come across an M7 initiation.
+encounter|e8170720|-2828.169|-3524.870|5.739|M7 Gang Initiation|You may come across an M7 initiation.
+encounter|0e73a90a|-2826.780|-6359.707|5.585|Missing Wife|A man may ask for help finding his wife.
+encounter|633b14a9|-2632.996|-6191.835|5.895|Missing Wife|A man may ask for help finding his wife.
+encounter|beea3522|2016.330|477.337|2.648|Mobility Scooter Race|You may be challenged to a mobility scooter race here.
+encounter|098dd261|-6369.190|-6495.981|2.327|Mobility Scooter Robber|A robber on a mobility scooter may show up here.
+encounter|62302a5d|-6470.114|3307.402|4.140|Mobility Scooter Robber|A robber on a mobility scooter may show up here.
+encounter|6a3b6171|-6334.593|3587.986|7.110|Mobility Scooter Robber|A robber on a mobility scooter may show up here.
+encounter|8970184e|-6337.339|2953.139|8.225|Mobility Scooter Robber|A robber on a mobility scooter may show up here.
+encounter|e7bb15fb|-2033.641|-5648.186|2.714|Mobility Scooter Robber|A robber on a mobility scooter may show up here.
+encounter|ef858ddc|-2910.295|-6334.633|3.228|Mobility Scooter Robber|A robber on a mobility scooter may show up here.
+encounter|22180ba2|-4760.121|5423.361|102.059|Overpass Vandals|People may throw objects onto the road below.
+encounter|386aeeb4|-2716.703|5183.850|38.017|Overpass Vandals|People may throw objects onto the road below.
+encounter|3e195836|-2986.387|833.951|13.084|Overpass Vandals|People may throw objects onto the road below.
+encounter|51632488|-5918.888|593.274|33.272|Overpass Vandals|People may throw objects onto the road below.
+encounter|533349fa|-2742.714|5174.887|37.961|Overpass Vandals|People may throw objects onto the road below.
+encounter|5ca18b19|-5238.507|3337.734|65.818|Overpass Vandals|People may throw objects onto the road below.
+encounter|60648d17|-3713.854|336.671|15.331|Overpass Vandals|People may throw objects onto the road below.
+encounter|7372aac3|-5906.499|625.871|34.207|Overpass Vandals|People may throw objects onto the road below.
+encounter|7a3ba05d|-3708.186|303.566|15.415|Overpass Vandals|People may throw objects onto the road below.
+encounter|e86ee54d|-3055.075|826.567|12.204|Overpass Vandals|People may throw objects onto the road below.
+encounter|1cecb9f6|-2534.964|-3013.433|11.243|Package Delivery|A driver may ask for help delivering packages.
+encounter|22969046|-3354.549|-1083.257|6.272|Package Delivery|A driver may ask for help delivering packages.
+encounter|2a280d7d|-1443.014|-924.897|12.637|Package Delivery|A driver may ask for help delivering packages.
+encounter|39d81351|-1405.983|-1515.895|10.449|Package Delivery|A driver may ask for help delivering packages.
+encounter|400f3e1f|-1050.840|-580.060|30.266|Package Delivery|A driver may ask for help delivering packages.
+encounter|84e4a122|-2150.723|-85.260|10.488|Package Delivery|A driver may ask for help delivering packages.
+encounter|92ec9fb3|-979.049|106.462|10.554|Package Delivery|A driver may ask for help delivering packages.
+encounter|ca767496|108.999|-528.152|17.982|Package Delivery|A driver may ask for help delivering packages.
+encounter|cdccadbc|-545.535|-1703.501|8.816|Package Delivery|A driver may ask for help delivering packages.
+encounter|0d37e867|-2259.705|6164.840|113.587|Paleo Bro|A paleontology enthusiast may be around.
+encounter|16599d87|-2375.597|7401.082|72.208|Paleo Bro|A paleontology enthusiast may be around.
+encounter|32758822|-3367.763|8322.456|15.966|Paleo Bro|A paleontology enthusiast may be around.
+encounter|38626074|-2277.047|7968.573|10.460|Paleo Bro|A paleontology enthusiast may be around.
+encounter|6f90657f|-4963.539|7112.946|9.156|Paleo Bro|A paleontology enthusiast may be around.
+encounter|8ce72d6b|-2457.365|6186.620|151.193|Paleo Bro|A paleontology enthusiast may be around.
+encounter|93da646b|-4879.223|5269.333|125.391|Paleo Bro|A paleontology enthusiast may be around.
+encounter|b636726c|-4705.460|6281.942|268.265|Paleo Bro|A paleontology enthusiast may be around.
+encounter|e443d946|-5205.424|3872.733|11.300|Paleo Bro|A paleontology enthusiast may be around.
+encounter|0e1870db|-984.160|568.537|2.580|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|42e81827|258.164|2955.273|21.403|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|4c7213a3|-2729.079|1031.933|12.779|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|5f7b82b7|-1596.190|-2431.590|10.508|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|6416b9a8|-2647.920|1070.743|12.481|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|65eb5293|-3640.203|7283.616|63.748|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|712e8972|-935.129|576.570|2.591|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|76504f3d|-2014.471|238.354|17.544|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|7ad3544a|-80.740|4737.253|9.600|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|7c24c579|-1562.202|-2430.490|10.508|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|8a7f79d4|-3660.423|7308.461|63.908|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|936642a5|-4240.954|306.517|12.064|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|d93c0b09|-4290.050|328.544|11.735|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|d968e56d|-2017.618|265.830|17.544|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|e611cd58|-59.970|4755.955|7.242|Polar Bear Protest|Protesters may gather near a truck transporting polar bears.
+encounter|0f7b3bb7|-229.315|1828.833|2.678|Police Drug Bust|Police may arrest someone during a drug stop.
+encounter|37481a50|-957.391|1280.882|3.533|Police Drug Bust|Police may arrest someone during a drug stop.
+encounter|4e098735|-1025.385|1125.654|5.431|Police Drug Bust|Police may arrest someone during a drug stop.
+encounter|99adcf19|-869.289|1461.933|3.151|Police Drug Bust|Police may arrest someone during a drug stop.
+encounter|9ba532c8|-1131.641|1191.623|4.769|Police Drug Bust|Police may arrest someone during a drug stop.
+encounter|f5a714fb|-928.543|1445.745|3.123|Police Drug Bust|Police may arrest someone during a drug stop.
+encounter|4fbde5fa|-1034.400|-1483.661|11.098|Police Pursuit of the Fox|Police may be looking for a person in a fox costume.
+encounter|6e680ddd|1837.268|704.172|9.832|Police Pursuit of the Fox|Police may be looking for a person in a fox costume.
+encounter|a23b34cf|-1372.079|1112.714|8.065|Police Pursuit of the Fox|Police may be looking for a person in a fox costume.
+encounter|a4f6c245|751.208|563.167|4.063|Police Pursuit of the Fox|Police may be looking for a person in a fox costume.
+encounter|bf9fbcac|-731.337|83.866|13.001|Police Pursuit of the Fox|Police may be looking for a person in a fox costume.
+encounter|3c36e4bd|-1046.813|6365.217|31.735|Police Raid|Officers may gather for a raid in this area.
+encounter|3da65050|-4796.782|-3325.562|2.426|Police Raid|Officers may gather for a raid in this area.
+encounter|88744518|-6375.098|4323.024|11.387|Police Raid|Officers may gather for a raid in this area.
+encounter|2350d35a|-6424.595|3633.222|7.402|Revenge on Kolt & Associates|Look for the wounded man.
+encounter|3bbbe8ae|-6340.801|2720.550|12.720|Revenge on Kolt & Associates|Look for the wounded man.
+encounter|5daeff55|-6180.925|4545.780|14.923|Revenge on Kolt & Associates|Look for the wounded man.
+encounter|a3704057|-6367.961|3511.013|6.809|Revenge on Kolt & Associates|Look for the wounded man.
+encounter|d0ed47ac|-6377.633|3799.511|17.666|Revenge on Kolt & Associates|Look for the wounded man.
+encounter|1f171ce1|1882.390|300.653|3.456|Roadside Arrest|A police stop may end in an arrest.
+encounter|2cb2225b|1828.904|1099.515|4.186|Roadside Arrest|A police stop may end in an arrest.
+encounter|652f4096|1544.650|1361.362|3.444|Roadside Arrest|A police stop may end in an arrest.
+encounter|6d0cfbf5|1960.207|1197.916|5.204|Roadside Arrest|A police stop may end in an arrest.
+encounter|82d9304d|1831.236|1561.753|6.071|Roadside Arrest|A police stop may end in an arrest.
+encounter|9ed282d0|-839.614|396.594|2.630|Roadside Arrest|A police stop may end in an arrest.
+encounter|bd1877b5|1842.690|165.567|2.942|Roadside Arrest|A police stop may end in an arrest.
+encounter|c94347ab|1943.639|762.009|3.404|Roadside Arrest|A police stop may end in an arrest.
+encounter|fac79ce2|1838.705|-50.658|2.919|Roadside Arrest|A police stop may end in an arrest.
+encounter|3439726f|-2522.695|-3225.595|9.550|Roadside Police Search|Police officers may search someone near a patrol car here.
+encounter|7f92b121|-2593.726|-3649.213|8.425|Roadside Police Search|Police officers may search someone near a patrol car here.
+encounter|b4c4da6b|-2289.804|-3234.920|9.935|Roadside Police Search|Police officers may search someone near a patrol car here.
+encounter|07f931d4|1892.847|966.435|5.456|Robbed Naked Man|Look for a man who has been stripped of his clothes.
+encounter|1968d90f|1734.784|242.988|3.538|Robbed Naked Man|Look for a man who has been stripped of his clothes.
+encounter|3daff47e|1719.585|145.494|3.355|Robbed Naked Man|Look for a man who has been stripped of his clothes.
+encounter|4a9d6a9d|1808.094|946.254|3.661|Robbed Naked Man|Look for a man who has been stripped of his clothes.
+encounter|50f4c5f7|1909.779|898.115|5.090|Robbed Naked Man|Look for a man who has been stripped of his clothes.
+encounter|52c633b8|1886.941|53.641|3.760|Robbed Naked Man|Look for a man who has been stripped of his clothes.
+encounter|788e6dfa|1906.890|471.185|3.219|Robbed Naked Man|Look for a man who has been stripped of his clothes.
+encounter|9e8f930d|1626.091|588.602|3.075|Robbed Naked Man|Look for a man who has been stripped of his clothes.
+encounter|fd8e8619|-913.510|-898.866|3.336|Robbed Naked Man|Look for a man who has been stripped of his clothes.
+encounter|0ecfbced|-1242.286|7034.276|28.882|Scarlet Sun|Look for the aura reading stand.
+encounter|363399f1|-5675.917|6804.636|7.290|Scarlet Sun|Look for the aura reading stand.
+encounter|998e3a5d|-1891.070|7931.395|2.383|Scarlet Sun|Look for the aura reading stand.
+encounter|08158f84|-4650.614|-3567.891|3.681|Skunk Ape Traces|Look around for signs of the Skunk Ape.
+encounter|3817fa12|-2956.217|-3783.291|2.668|Skunk Ape Traces|Look around for signs of the Skunk Ape.
+encounter|8c80101c|-3636.823|-3217.069|3.529|Skunk Ape Traces|Look around for signs of the Skunk Ape.
+encounter|93d8a0d9|-2989.242|-5170.899|3.795|Skunk Ape Traces|Look around for signs of the Skunk Ape.
+encounter|9dff72e0|-3448.200|-3440.720|2.724|Skunk Ape Traces|Look around for signs of the Skunk Ape.
+encounter|af80028f|-3255.818|-4696.476|2.943|Skunk Ape Traces|Look around for signs of the Skunk Ape.
+encounter|d5cd72a2|1629.777|389.047|2.915|Smash and Grab|A smash-and-grab crew can turn up here with a van.
+encounter|40b82f14|-4379.069|5563.431|108.905|Smuggling Plane Crash|A smuggling plane crash can draw a group with a van to this area.
+encounter|0acb4018|-2320.960|-5752.716|3.726|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|13250da9|1466.027|1515.930|5.192|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|1d153f82|-885.868|-998.441|2.348|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|211e3628|-2464.839|-5904.041|3.326|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|2f63e8dc|-1343.565|-1821.248|3.259|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|3247e249|1921.416|481.499|3.121|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|4134535c|-1110.254|-2077.192|2.421|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|4e0b97e3|1463.701|2094.574|4.263|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|5c02f750|-2044.106|-5389.705|5.521|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|63441aa0|1680.793|-90.109|3.329|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|634b3014|1871.804|1381.756|3.454|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|657d309d|-788.630|-138.479|2.260|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|6f3c74de|-721.336|-1079.775|2.887|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|6f798130|-562.502|-60.715|2.844|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|72ab3f72|-1205.229|-1811.627|4.170|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|801c631a|-1130.285|-1649.884|3.497|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|8054adc7|1861.769|565.903|2.172|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|80c575bd|1636.606|1190.509|2.867|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|8a8c7741|-2109.127|-5216.224|5.131|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|9109e77c|-2830.250|-6406.250|5.477|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|9e2f2984|-470.041|87.796|2.051|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|ab5d74d1|1933.985|612.973|2.851|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|b1ba5d88|1429.433|299.750|2.844|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|b66595ea|1446.258|1185.776|2.778|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|c174c79e|-849.846|-1477.536|2.654|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|c625a231|1585.126|1376.243|2.562|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|cf852d94|1792.673|951.937|3.371|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|e7e9545c|-3245.655|-6689.459|3.013|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|ecf52966|1823.261|1865.455|3.812|Sobriety Test|Police may stop a driver for a sobriety test here.
+encounter|027ff6ad|-902.519|870.451|3.000|Store Holdup|You may happen upon a store holdup.
+encounter|0a201cb7|-693.166|1165.918|2.607|Store Holdup|You may happen upon a store holdup.
+encounter|0b0fad05|-1963.133|177.266|2.895|Store Holdup|You may happen upon a store holdup.
+encounter|c836d63c|-1554.996|-78.175|2.919|Store Holdup|You may happen upon a store holdup.
+encounter|fb85aa8e|-766.224|640.126|2.501|Store Holdup|You may happen upon a store holdup.
+encounter|2af2c7a3|-624.748|1617.231|2.740|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|2fb5b0fe|-1308.695|615.373|2.355|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|3ac19d85|-1018.704|1496.815|4.392|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|4443d77d|-202.368|1933.488|3.304|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|4fd4251b|-1138.305|762.691|5.300|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|538e69ff|-2024.534|-5308.726|5.709|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|5bfa58c9|-1280.213|625.968|2.718|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|7dd86dbc|-6376.326|-6418.141|2.258|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|809242bb|-891.397|1518.794|3.899|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|88a8bc98|-1092.774|1324.042|4.916|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|8cc46c52|-2774.977|-6286.358|4.506|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|c4b9443c|-1244.852|673.024|3.925|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|c6cdc3cd|-1045.852|-924.353|2.854|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|c7877a00|-1202.362|118.962|1.042|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|d183f511|-786.301|-922.427|2.356|Street Ambush|A group may jump out of a vehicle and attack nearby.
+encounter|32cf497d|-6758.747|148.848|10.472|Street Percussionist|Listen for the street drummer.
+encounter|7ae651f1|-6847.277|207.599|13.500|Street Percussionist|Listen for the street drummer.
+encounter|91f9827f|-6923.456|179.117|14.582|Street Percussionist|Listen for the street drummer.
+encounter|d0b4f4f7|-6817.525|313.498|11.564|Street Percussionist|Listen for the street drummer.
+encounter|d371ec16|-7133.402|-114.513|4.901|Street Percussionist|Listen for the street drummer.
+encounter|06771696|-5689.524|3325.378|69.186|Suspicious Abandoned Car|Look for an abandoned car by the road.
+encounter|26391508|-5428.528|2322.018|43.547|Suspicious Abandoned Car|Look for an abandoned car by the road.
+encounter|86ddbd26|-4497.958|2598.373|10.513|Suspicious Abandoned Car|Look for an abandoned car by the road.
+encounter|9c8ca581|-1362.995|4040.665|45.855|Suspicious Abandoned Car|Look for an abandoned car by the road.
+encounter|b1877ea7|-5443.632|4755.494|3.548|Suspicious Abandoned Car|Look for an abandoned car by the road.
+encounter|bc531f32|-4717.250|-2054.463|0.373|Swamp Witch|A woman known as the Swamp Witch may be nearby.
+encounter|2aac11d3|1889.070|82.939|3.599|Tow Truck Scuffle|A dispute may break out beside a tow truck.
+encounter|36d8eba1|1959.719|548.521|3.142|Tow Truck Scuffle|A dispute may break out beside a tow truck.
+encounter|577ba8d7|1725.606|542.781|2.910|Tow Truck Scuffle|A dispute may break out beside a tow truck.
+encounter|7f7483a5|-616.977|178.093|2.918|Tow Truck Scuffle|A dispute may break out beside a tow truck.
+encounter|9812c18c|-538.467|-522.613|3.064|Tow Truck Scuffle|A dispute may break out beside a tow truck.
+encounter|9e0eadb4|2069.055|940.669|3.159|Tow Truck Scuffle|A dispute may break out beside a tow truck.
+encounter|c3bbe63c|-697.764|-1199.496|2.042|Tow Truck Scuffle|A dispute may break out beside a tow truck.
+encounter|c50e9239|1600.022|359.642|4.052|Tow Truck Scuffle|A dispute may break out beside a tow truck.
+encounter|dbca89ff|1880.350|727.514|4.899|Tow Truck Scuffle|A dispute may break out beside a tow truck.
+encounter|f82b1c50|1910.948|206.936|3.887|Tow Truck Scuffle|A dispute may break out beside a tow truck.
+encounter|488438de|-6530.546|0.909|8.106|VR Gamer|Someone may be playing with a VR headset nearby.
+encounter|834c2e0c|-6742.345|22.132|11.106|VR Gamer|Someone may be playing with a VR headset nearby.
+encounter|bd56766b|-2591.195|4099.894|23.218|VR Gamer|Someone may be playing with a VR headset nearby.
+encounter|2a30d214|-3233.468|4240.957|28.850|Van Cargo Robbery|You may come across a robbery involving cargo in a van.
+encounter|35b1ea82|1961.148|889.511|4.386|Van Cargo Robbery|You may come across a robbery involving cargo in a van.
+encounter|5d270bfc|1885.499|380.441|3.137|Van Cargo Robbery|You may come across a robbery involving cargo in a van.
+encounter|b7c392c7|-1400.134|2519.979|14.582|Van Cargo Robbery|You may come across a robbery involving cargo in a van.
+encounter|f7f6505d|-652.651|1206.382|2.771|Van Cargo Robbery|You may come across a robbery involving cargo in a van.
+encounter|13509cf6|-4349.034|-7267.945|1.912|Van Stuck in the Mud|A van can get stuck here, and the people with it may ask for help.
+encounter|25ddba5a|-4154.825|1798.622|4.166|Van Stuck in the Mud|A van can get stuck here, and the people with it may ask for help.
+encounter|373f5764|-3116.979|-4313.680|2.068|Van Stuck in the Mud|A van can get stuck here, and the people with it may ask for help.
+encounter|48fd8510|-5789.806|3669.523|78.591|Van Stuck in the Mud|A van can get stuck here, and the people with it may ask for help.
+encounter|6073bdca|-3254.725|1589.817|3.208|Van Stuck in the Mud|A van can get stuck here, and the people with it may ask for help.
+encounter|938f5589|-2906.712|-4954.037|2.296|Van Stuck in the Mud|A van can get stuck here, and the people with it may ask for help.
+encounter|a0a98739|-4432.676|-3453.939|2.673|Van Stuck in the Mud|A van can get stuck here, and the people with it may ask for help.
+encounter|a3055204|-4502.568|1094.652|3.686|Van Stuck in the Mud|A van can get stuck here, and the people with it may ask for help.
+encounter|b3adb8e5|-3857.970|892.448|3.131|Van Stuck in the Mud|A van can get stuck here, and the people with it may ask for help.
+encounter|cf0f0081|-5875.358|3192.298|40.514|Van Stuck in the Mud|A van can get stuck here, and the people with it may ask for help.
+encounter|d33378ab|-4334.187|-2457.738|4.676|Van Stuck in the Mud|A van can get stuck here, and the people with it may ask for help.
+encounter|f975a28a|-2800.701|-6282.849|3.992|Van Stuck in the Mud|A van can get stuck here, and the people with it may ask for help.
+encounter|fb42bb29|-3018.543|-4529.447|2.952|Van Stuck in the Mud|A van can get stuck here, and the people with it may ask for help.
+helipad|00425ba2|-785.804|766.822|24.000||
+helipad|072f9fbb|1036.941|2118.717|48.200||
+helipad|0e99d390|1981.706|-325.770|146.800||
+helipad|1782e2d1|-513.338|562.911|183.170||
+helipad|19596ae3|-801.748|-429.872|160.173||
+helipad|1e34aefa|-473.978|-164.507|92.024||
+helipad|25b48053|-842.525|-1540.180|127.001||
+helipad|2c02cc78|-1134.270|-2048.708|93.551||
+helipad|32743920|-797.663|-1120.705|159.827||
+helipad|3519fd39|-617.401|-784.843|131.723||
+helipad|3804fdf3|-744.331|-165.079|57.000||
+helipad|3cafb112|-4.836|-955.394|203.967||
+helipad|421ecdaf|-481.754|-853.448|185.237||
+helipad|457309b6|-752.561|-989.229|162.291||
+helipad|4ba88184|-572.093|-557.190|195.340||
+helipad|4f03cd65|-887.232|-133.941|100.300||
+helipad|52b3b0c5|-1114.921|-1202.668|93.083||
+helipad|5b05fcee|-1158.462|-1976.635|92.612||
+helipad|5c6838f7|-1360.316|-2170.723|95.000||
+helipad|6085d247|-695.443|764.182|54.500||
+helipad|69339e6c|-909.870|61.768|157.500||
+helipad|6e5e5a75|-398.911|-511.711|152.126||
+helipad|7028af2d|1863.891|1947.768|117.700||
+helipad|77456b34|-1031.391|973.525|24.000||
+helipad|799ee306|1959.517|-1227.005|9.100||
+helipad|80503b59|-470.357|-237.934|145.313||
+helipad|873dff40|-744.044|285.474|56.036||
+helipad|994b0a18|1709.417|2256.410|80.000||
+helipad|9e26ce01|1504.440|383.342|21.100||
+helipad|ab7d689a|-626.795|-927.733|145.650||
+helipad|ac10ac83|46.401|-1075.867|158.130||
+helipad|b26659db|-1353.734|-2025.313|96.000||
+helipad|b50b9dc2|-1110.801|-1457.442|94.459||
+helipad|c20cad54|-1191.957|-1409.376|179.250||
+helipad|c561694d|-1354.186|-2091.903|95.185||
+helipad|db179c15|-507.409|-794.622|164.931||
+helipad|dc7a580c|-871.960|-832.984|106.335||
+helipad|e921fe97|1985.721|1396.603|55.700||
+helipad|ee4c3a8e|1622.189|2513.375|204.500||
+helipad|f03acfd6|-902.485|295.485|49.448||
+helipad|f7570bcf|-470.491|-302.362|110.150||
+pool|0c684edd|-6768.119|835.112|5.625||
+pool|0ea8e3b0|1513.584|2561.907|3.999||
+pool|0f89a22e|-2809.916|711.240|2.953||
+pool|1f5c68d5|-2810.442|714.407|2.957||
+pool|2b783c45|-6626.852|-382.113|3.233||
+pool|2d4a1235|-6423.129|3213.263|4.520||
+pool|31123f20|493.011|1218.573|1.869||
+pool|3b096250|-6311.029|3060.406|5.825||
+pool|445d92ad|-7057.395|-18.290|6.715||
+pool|6c5c5d50|451.066|1481.081|2.399||
+pool|7b0cc906|-1086.313|-1364.297|2.587||
+pool|87b95e0b|-2768.889|725.196|2.925||
+pool|977d4b15|-623.054|-798.143|33.408||
+pool|b9889a3b|-1731.132|-2421.182|3.986||
+pool|c42fb3fc|-619.198|-796.193|33.407||
+pool|c4516ef7|-1118.973|-941.518|40.469||
+pool|c47695b4|-2769.085|720.558|2.924||
+pool|d05abaef|-3.173|-1749.483|8.302||
+pool|dcce9ac9|1061.684|114.763|8.296||
+pool|ee112758|-2783.131|4069.609|22.693||
+reading|218206c3|-5300.379|1089.218|58.022|Ashes of Glory|
+reading|26efc2da|341.668|4437.179|3.830|Ashes of Glory|
+reading|56853655|-3022.811|3874.083|21.663|Ashes of Glory|
+reading|109f94a3|-576.275|1103.836|5.338|Children of Wizard Wang|
+reading|6798a435|-1300.125|-766.805|3.138|Children of Wizard Wang|
+reading|48400642|1815.641|37.787|2.594|Dicked Down in Deep Space: An Alien Love Saga|
+reading|3cbf1a67|1668.885|1863.533|4.058|Help Me Help You Help Me|
+reading|4bb82af1|-1659.647|-2049.700|4.926|Help Me Help You Help Me|
+reading|4cd5eee8|-1394.001|2793.151|10.265|Help Me Help You Help Me|
+reading|a5b64bdd|1992.937|1574.403|4.646|Help Me Help You Help Me|
+reading|dc6af379|-5126.099|-3074.874|4.051|Help Me Help You Help Me|
+reading|c4b39a69|1839.604|1878.195|5.496|Law & Litigation In Leonida|
+reading|00598bbd|-892.720|313.553|7.389|Lethal By Design|
+reading|70337f32|1679.588|1129.802|6.069|Lethal By Design|
+reading|9950da07|1911.493|1578.734|5.582|Lethal By Design|
+reading|ee57ea91|1503.111|1174.239|9.932|Lethal By Design|
+reading|213289da|-1249.186|-1606.485|8.424|Lights, Camera, Affirmative Action|
+reading|265f4dc3|-362.430|-2633.299|2.954|Lights, Camera, Affirmative Action|
+reading|b83bd860|-6.407|-939.302|193.333|Lights, Camera, Affirmative Action|
+reading|bf561c79|-677.140|1201.856|3.009|Lights, Camera, Affirmative Action|
+reading|c8512cef|-470.836|1801.810|4.024|Lights, Camera, Affirmative Action|
+reading|7f5e6448|-9.148|-920.047|183.784|Orca: A Whole Different Animal|
+reading|91500564|120.117|5014.354|5.085|Orca: A Whole Different Animal|
+reading|e65735f2|-888.205|-133.798|6.549|Orca: A Whole Different Animal|
+reading|1b274fc8|648.439|1152.311|7.393|Passion B.C.|
+reading|6c207f5e|-1125.670|239.501|6.458|Passion B.C.|
+reading|149ab162|-628.318|1919.517|2.151|Ratface (La Perle)|
+reading|4e31583c|-15.340|-962.157|183.784|Remote Strike|
+reading|919eb95d|-628.318|1919.517|2.151|Special Friends Force (La Perle)|
+reading|87aa1df9|-1950.746|7047.129|44.201|The Cowboy's Prayer Is To Die Young|
+reading|2bf3a55a|-1418.877|-1956.289|4.856|Two Pricks In The Bush|
+reading|5b9951d5|-7426.064|546.768|7.601|Two Pricks In The Bush|
+reading|b2faf4e0|-167.700|2183.635|2.685|Two Pricks In The Bush|
+safe|0124d990|-718.689|6924.311|29.960||No code in the game's data.
+safe|0208ffec|-2769.759|4383.406|23.181||The game sets the code while you play.
+codesafe|026af3c6|-762.910|4373.326|19.146||Code: 3718
+safe|059324cc|-1506.056|4489.517|22.526||No code in the game's data.
+safe|06de9bb7|-332.634|2278.083|2.040||The game sets the code while you play.
+safe|07d9f646|-2241.309|-5390.151|5.848||No code in the game's data.
+safe|08dc31a1|858.282|3406.831|7.748||No code in the game's data.
+codesafe|0a459b2e|-2610.044|1390.908|7.568||Code: 031462
+safe|0b829809|-1182.054|2642.460|11.208||No code in the game's data.
+safe|0b834d1f|-408.906|1615.659|3.914||No code in the game's data.
+safe|0b9ae929|-1636.896|-559.145|2.590||No code in the game's data.
+safe|0c76b2cf|-3259.374|4088.310|28.986||No code in the game's data.
+safe|0c8ef268|-3760.294|2951.808|29.385||No code in the game's data.
+safe|0cbe8650|-1662.739|-2072.508|4.133||The game sets the code while you play.
+safe|0f16dc85|-2024.539|-2047.596|5.227||No code in the game's data.
+safe|11250d0f|-1982.779|6984.858|56.766||No code in the game's data.
+safe|1284a724|1092.210|-58.260|8.928||The game sets the code while you play.
+safe|1299fd28|-4585.065|-2930.041|2.161||No code in the game's data.
+safe|1371a778|933.270|1310.334|3.181||No code in the game's data.
+safe|1388c90a|-1160.762|-203.238|3.277||The game sets the code while you play.
+safe|1389372a|-125.743|3983.426|6.373||No code in the game's data.
+safe|141dab63|-320.077|969.455|4.117||No code in the game's data.
+safe|14278efb|-1208.495|-40.155|6.598||No code in the game's data.
+safe|142c46aa|-7564.381|1958.595|7.051||No code in the game's data.
+safe|14ed1048|167.979|1223.694|3.011||No code in the game's data.
+safe|153ccce9|-126.343|3979.611|5.623||The game sets the code while you play.
+safe|1546505c|-6837.654|221.164|12.733||The game sets the code while you play.
+safe|1626203f|-3385.080|2816.261|12.569||No code in the game's data.
+safe|1ab45b76|-1100.639|6479.462|34.906||No code in the game's data.
+safe|1bbf5311|-6631.163|68.595|8.552||No code in the game's data.
+safe|1e0202fa|-7306.223|260.346|2.834||No code in the game's data.
+safe|1e38eb25|369.035|1262.767|6.721||No code in the game's data.
+safe|1fa13312|1938.764|1709.469|5.423||No code in the game's data.
+safe|200885b2|-1395.931|3047.304|18.127||No code in the game's data.
+safe|202a8ecf|-2743.252|-3166.913|5.998||No code in the game's data.
+safe|207a083e|-4110.652|-2365.785|27.333||No code in the game's data.
+safe|2437fd43|-587.965|1091.439|8.064||No code in the game's data.
+safe|25547b6f|1775.009|675.520|4.173||No code in the game's data.
+safe|261a9708|889.638|1284.978|3.230||No code in the game's data.
+safe|26f80af9|-3287.548|-2966.279|9.580||No code in the game's data.
+safe|289c1f99|-1203.685|-1708.170|2.944||The game sets the code while you play.
+safe|29081948|-7815.570|4260.615|30.174||No code in the game's data.
+safe|29532789|-1008.269|1356.574|4.392||No code in the game's data.
+safe|2aafa5d9|-1397.831|3041.713|18.295||No code in the game's data.
+safe|2aebb6c1|-3623.282|724.871|4.856||No code in the game's data.
+safe|2bdaed88|-296.357|94.265|3.252||No code in the game's data.
+safe|2cd74d77|-2642.380|4354.107|23.136||No code in the game's data.
+safe|2d921833|-1045.675|-2669.860|3.247||No code in the game's data.
+safe|2e337232|-1935.036|-5438.451|3.057||No code in the game's data.
+safe|2e8b063c|-1293.420|1307.088|4.677||No code in the game's data.
+safe|2ee38136|-977.222|-1231.384|9.588||No code in the game's data.
+safe|2f84f81d|-2241.322|-5394.520|5.848||No code in the game's data.
+safe|2fa66a4e|-1041.580|157.705|2.963||No code in the game's data.
+safe|3004d6d8|-384.198|2134.273|3.048||No code in the game's data.
+safe|3031f415|-2015.858|448.349|5.124||No code in the game's data.
+safe|33351da3|-2942.276|-2659.189|9.041||
+safe|360e8084|-6491.443|3792.163|12.128||The game sets the code while you play.
+safe|361a0cc7|-249.992|-2547.555|3.199||No code in the game's data.
+safe|3654eb6d|-310.635|4247.384|5.277||No code in the game's data.
+safe|377668f9|-6940.236|287.018|17.345||
+safe|3919eea1|-2794.309|4368.181|26.319||No code in the game's data.
+safe|3a205857|-2789.632|4378.077|22.931||No code in the game's data.
+safe|3b7aa645|1958.410|1351.943|3.276||The game sets the code while you play.
+safe|3bfd83a5|1124.807|-806.657|30.364||No code in the game's data.
+safe|3d53631c|-2628.936|4352.557|22.309||No code in the game's data.
+safe|3de01313|-7669.866|4553.921|30.283||No code in the game's data.
+safe|3f4cb7d9|-589.275|1088.870|8.682||No code in the game's data.
+safe|3fa91ef7|1557.578|230.379|7.996||The game sets the code while you play.
+safe|40026497|-1328.734|-1787.762|3.912||No code in the game's data.
+safe|417a52fe|-2950.223|-6367.872|2.985||No code in the game's data.
+codesafe|41ed4371|-1353.578|622.851|26.481||Code: 5454
+safe|420336b1|-310.321|452.804|2.197||No code in the game's data.
+safe|420c156a|-2592.301|4099.896|22.293||No code in the game's data.
+safe|42fd8cc3|-7658.542|4685.588|6.348||No code in the game's data.
+safe|44b80320|-712.056|-167.541|2.792||No code in the game's data.
+safe|45b1c8fe|-2727.884|-3167.372|9.467||No code in the game's data.
+codesafe|4637ae31|-3952.983|-4096.832|2.420||Code: 0072
+codesafe|468bc67b|-8353.795|-327.387|0.979||Code: 731997
+safe|468f3283|-736.637|1224.393|3.261||No code in the game's data.
+safe|469752c9|-2650.915|-3174.081|9.845||No code in the game's data.
+safe|46c27837|-2776.324|4533.625|23.946||No code in the game's data.
+safe|47157e5a|-1808.615|-1063.139|11.162||The game sets the code while you play.
+safe|47af268f|-719.761|-154.174|2.000||
+safe|4ba6be6b|-863.534|1585.083|5.011||The game sets the code while you play.
+safe|4c63e0d1|-2699.857|-6137.403|5.080||No code in the game's data.
+safe|4cf4ed5f|-1734.239|-498.075|3.717||
+safe|4f113aac|-1035.879|83.048|3.461||No code in the game's data.
+safe|500a6bd7|-6533.774|3974.046|9.213||No code in the game's data.
+safe|510b46b9|1621.925|243.714|8.896||The game sets the code while you play.
+safe|514bf080|-1449.454|796.354|6.912||The game sets the code while you play.
+safe|51a0b887|1775.306|1170.865|3.990||No code in the game's data.
+safe|53066b27|-6097.967|4369.018|16.427||No code in the game's data.
+safe|53dc2ea9|-6411.072|3909.371|17.912||No code in the game's data.
+safe|54a0d95e|1472.216|2164.157|4.833||No code in the game's data.
+safe|5527e119|-6858.352|114.899|10.867||The game sets the code while you play.
+safe|55b9342d|-1910.201|7059.626|47.567||No code in the game's data.
+safe|55f483d3|-2653.725|-3174.729|9.226||No code in the game's data.
+safe|568aa43a|-6422.610|3052.985|5.699||No code in the game's data.
+safe|58499a37|-1570.659|645.211|4.022||No code in the game's data.
+safe|591f99fe|-2696.435|4303.079|23.303||No code in the game's data.
+safe|594548b7|-2765.746|4382.810|23.077||No code in the game's data.
+safe|5bdff4bd|-1717.580|762.648|4.885||No code in the game's data.
+safe|5c7d7521|-288.964|2214.240|6.116||The game sets the code while you play.
+safe|5cd689de|-2369.929|494.629|3.189||No code in the game's data.
+codesafe|5cf949f1|148.499|5274.981|-0.063||Code: 2975
+safe|5d36105e|-1058.051|761.284|4.654||No code in the game's data.
+safe|5d9f2e53|-2675.271|594.574|3.022||The game sets the code while you play.
+safe|5e62e3af|-6637.071|71.040|9.227||No code in the game's data.
+safe|5e6e626e|-1263.679|-1689.115|3.782||No code in the game's data.
+safe|60183548|-14.014|3534.474|3.539||No code in the game's data.
+safe|6028a0d8|-197.522|4077.886|5.624||The game sets the code while you play.
+safe|603ec9ee|-2909.056|-6592.352|5.666||No code in the game's data.
+safe|608c7100|-2674.162|-3532.095|14.640||No code in the game's data.
+safe|60a7e238|-1940.229|-5434.391|2.382||No code in the game's data.
+safe|6141270c|-1925.913|6994.300|58.358||No code in the game's data.
+safe|62540503|-1158.490|1007.371|7.093||No code in the game's data.
+safe|63261ee8|1514.846|1822.619|5.815||No code in the game's data.
+safe|65c18a4e|-1281.195|1008.828|5.578||No code in the game's data.
+safe|664313d8|-6412.513|-6349.569|1.722||The game sets the code while you play.
+safe|66ca6c76|-2780.404|4518.394|23.946||No code in the game's data.
+safe|68244774|1147.190|2314.998|4.741||The game sets the code while you play.
+safe|6844a477|-6842.766|536.176|2.788||No code in the game's data.
+safe|689de36d|-975.027|-1254.870|5.485||No code in the game's data.
+safe|69bfb2c3|294.658|4678.384|6.118||No code in the game's data.
+safe|6adc37a7|-1036.567|-1031.463|36.405||No code in the game's data.
+safe|6b9e0932|629.639|1115.130|2.625||No code in the game's data.
+safe|6c12eaf3|976.779|1314.293|3.144||No code in the game's data.
+safe|6c310683|-3255.006|4088.379|28.986||No code in the game's data.
+safe|6c66fd78|-1009.516|1266.426|4.676||No code in the game's data.
+safe|6ca119dd|-2578.808|4098.862|23.119||No code in the game's data.
+safe|6d2fcc4a|-2238.709|-5638.880|4.330||The game sets the code while you play.
+safe|6d55bda2|-1671.488|-557.108|11.876||No code in the game's data.
+safe|6d595ac0|-680.136|1182.541|3.236||No code in the game's data.
+safe|6dd2914b|-6539.861|10.455|8.118||No code in the game's data.
+safe|6e1581b4|-61.838|1940.329|4.157||No code in the game's data.
+safe|6ea3b31d|-2063.271|1152.449|6.519||No code in the game's data.
+codesafe|706e135d|-2049.436|3791.047|25.252||Code: 62412
+safe|73a1c4bf|-2240.695|-5395.145|2.798||No code in the game's data.
+safe|74dfc658|-2763.502|-6495.513|6.631||No code in the game's data.
+safe|75364c1b|-733.879|1223.548|3.879||No code in the game's data.
+safe|754e9ddf|-6676.355|-363.441|3.372||No code in the game's data.
+safe|755fa5f4|710.415|3691.370|8.119||No code in the game's data.
+safe|75711542|-1450.345|799.098|6.294||The game sets the code while you play.
+safe|76e446c2|-2767.134|-6497.940|6.631||No code in the game's data.
+safe|77b20e8d|-6808.222|-208.660|4.862||No code in the game's data.
+safe|78127241|-2202.305|7970.286|4.314||No code in the game's data.
+safe|78fe9fcf|-1183.464|1110.698|5.141||No code in the game's data.
+safe|7a119976|-6793.505|142.031|15.389||No code in the game's data.
+safe|7a1b7285|-1450.345|799.098|3.443||The game sets the code while you play.
+safe|7b20ea0e|528.572|1131.958|2.625||No code in the game's data.
+safe|7b40091d|-2204.595|7969.529|4.384||No code in the game's data.
+safe|7c094c0a|-1050.152|759.360|4.654||No code in the game's data.
+safe|7f9b45e6|-1176.049|1109.512|4.322||The game sets the code while you play.
+safe|7fb77e35|-6379.739|3848.368|16.679||The game sets the code while you play.
+safe|7fe4c40b|-665.955|1544.043|3.861||
+safe|7fe62e16|1710.197|54.899|2.373||
+safe|8000c512|-7080.646|453.265|6.009||No code in the game's data.
+safe|813de1c7|-6640.107|78.750|9.378||No code in the game's data.
+safe|81d4eb94|-1282.869|-1687.869|2.986||
+safe|81f11da2|-2730.695|-3168.020|8.848||No code in the game's data.
+safe|8354351b|1791.678|314.027|3.748||The game sets the code while you play.
+safe|8705c14b|-1055.286|-1294.424|2.775||No code in the game's data.
+safe|87203f64|-7408.305|-6258.102|29.714||No code in the game's data.
+codesafe|8906427e|1792.031|305.690|3.748||Code: 1739
+safe|89136ac9|-623.067|1636.194|3.140||No code in the game's data.
+safe|8ae9569c|-587.964|1091.440|5.064||No code in the game's data.
+safe|8c501a61|-3024.543|-4107.311|2.747||No code in the game's data.
+safe|8cff7001|-1044.496|1610.842|8.593||The game sets the code while you play.
+safe|8d400a2b|-1922.583|409.973|3.798||No code in the game's data.
+safe|8e51b703|-3164.296|4054.686|27.036||No code in the game's data.
+safe|8e88402a|-1837.964|-2879.410|4.748||No code in the game's data.
+safe|8efeb663|-7551.231|1950.904|2.598||The game sets the code while you play.
+safe|8fb1e595|-700.021|-96.666|2.001||The game sets the code while you play.
+safe|90beffad|-2542.943|622.332|4.245||No code in the game's data.
+safe|94a3547f|614.140|-860.886|30.364||No code in the game's data.
+safe|94c7302a|1797.283|520.953|3.363||The game sets the code while you play.
+safe|95d3c3e5|1759.947|1295.773|2.858||
+safe|96bd8905|-6362.028|3593.904|8.303||No code in the game's data.
+safe|9820d581|-616.197|1131.775|8.539||No code in the game's data.
+codesafe|992048db|-1156.778|5334.771|34.341||Code: 1818
+safe|9933ab98|-3522.479|-2018.991|3.733||No code in the game's data.
+safe|9937254a|-2500.416|7940.738|25.355||No code in the game's data.
+codesafe|995a887b|-398.811|1273.048|2.911||Code: 7869
+safe|9964eb84|162.458|1225.789|3.179||No code in the game's data.
+safe|99b13511|-1002.492|2964.824|11.968||No code in the game's data.
+safe|99cc56a5|-294.052|174.154|3.253||No code in the game's data.
+safe|99f0bcc6|-3495.210|-4516.271|3.297||No code in the game's data.
+safe|9a68454d|-1170.788|233.080|1.583||The game sets the code while you play.
+safe|9b1b7a8c|-1405.190|6444.225|39.569||No code in the game's data.
+safe|9b6070d4|926.512|627.336|4.639||No code in the game's data.
+safe|9bd32287|-1162.332|-200.818|2.659||No code in the game's data.
+safe|9bf9b2fd|-769.523|888.036|2.551||The game sets the code while you play.
+safe|9e5688d4|-935.440|-1089.217|2.678||The game sets the code while you play.
+codesafe|9f5db578|-644.440|658.875|3.168||Code: 955214
+safe|9fbd046d|-1127.422|6483.359|31.577||No code in the game's data.
+safe|9fe68b68|-2541.620|-3642.647|8.312||The game sets the code while you play.
+safe|a005102c|1722.179|196.660|3.005||No code in the game's data.
+safe|a05bacc8|-1353.623|813.684|4.562||The game sets the code while you play.
+codesafe|a08f2ad2|-4084.390|2038.574|11.138||Code: 23554
+safe|a09e3b44|1782.609|1015.938|3.605||The game sets the code while you play.
+safe|a0dc7c0e|-6824.521|160.543|15.436||No code in the game's data.
+codesafe|a3429139|-3841.076|-4955.832|3.197||Code: 44017
+safe|a4a20e20|-2585.733|-3283.584|9.347||No code in the game's data.
+safe|a50bd004|1657.291|1361.563|2.039||The game sets the code while you play.
+safe|a55d9aa7|-1734.510|-510.120|4.612||No code in the game's data.
+safe|a7b18945|1401.024|367.298|3.617||The game sets the code while you play.
+safe|a82809c2|1808.086|20.225|5.489||No code in the game's data.
+safe|a8a4ceca|1769.747|676.967|3.273||The game sets the code while you play.
+safe|a8dd6a6b|-995.303|1045.914|5.861||No code in the game's data.
+safe|a9cba93d|-614.304|-156.819|3.298||The game sets the code while you play.
+safe|a9cf6534|-3007.607|-3240.847|10.211||No code in the game's data.
+safe|a9d0ea70|-666.080|1174.911|6.868||No code in the game's data.
+safe|a9d9f909|-3560.781|844.343|3.906||No code in the game's data.
+safe|accae7ee|-6813.403|-261.280|3.331||No code in the game's data.
+safe|ad8df0f9|-964.987|-1260.853|5.587||No code in the game's data.
+safe|ad967a69|-1432.540|6366.033|41.277||No code in the game's data.
+safe|ae0dbf66|-483.742|4469.603|6.187||No code in the game's data.
+safe|af28c9e4|-1970.051|173.564|3.249||No code in the game's data.
+safe|b06c0f09|1627.663|32.852|2.165||
+safe|b123837f|-4867.863|-3416.565|2.455||The game sets the code while you play.
+safe|b400fe45|-2740.441|-3166.265|6.616||No code in the game's data.
+codesafe|b44170a3|-2106.271|315.547|9.335||Code: 5721
+safe|b475616c|-53.206|3677.745|3.676||No code in the game's data.
+safe|b4e006b4|-479.096|1805.421|3.961||No code in the game's data.
+safe|b4e29655|-2774.290|4541.244|23.947||No code in the game's data.
+safe|b643856e|-2634.962|4350.416|22.985||No code in the game's data.
+safe|b6ea4bbb|591.933|465.423|3.241||No code in the game's data.
+safe|b7677622|1661.058|1358.605|2.875||No code in the game's data.
+safe|b9dede7b|-4942.254|-3181.017|2.596||No code in the game's data.
+safe|bb3c0aea|-5405.956|3676.155|67.147||No code in the game's data.
+safe|bbd0d307|424.649|1418.140|6.737||The game sets the code while you play.
+safe|bc8debd4|421.115|2232.937|4.695||No code in the game's data.
+safe|bcc04fc2|-1291.773|449.729|2.397||No code in the game's data.
+safe|be3e1a2a|-2905.425|-6589.924|5.666||No code in the game's data.
+codesafe|bea4dc98|-8774.167|-6755.377|-43.164||Code: 80085
+safe|bf129aa7|-1654.449|-2035.182|4.926||No code in the game's data.
+codesafe|bf20a782|-6495.325|-4399.850|5.023||Code: 0521
+safe|bf3ec428|-6535.701|3.289|7.967||No code in the game's data.
+safe|c2d3ca9f|-5062.575|-3283.966|3.039||The game sets the code while you play.
+safe|c2dbe0a9|-2691.333|4305.613|23.003||No code in the game's data.
+safe|c34a94fb|-454.426|1815.970|8.461||The game sets the code while you play.
+safe|c36ad8bd|-785.221|897.902|2.963||No code in the game's data.
+safe|c3836714|-883.018|-135.795|2.992||No code in the game's data.
+safe|c38504f1|-2017.994|7045.301|43.843||No code in the game's data.
+safe|c40755c2|-3164.264|6977.885|139.811||No code in the game's data.
+safe|c4593794|184.996|2366.781|4.969||No code in the game's data.
+safe|c46bd213|89.263|3344.020|3.572||No code in the game's data.
+safe|c4aa1c69|1513.965|1811.441|5.819||No code in the game's data.
+safe|c4b3f06d|-1636.493|-562.001|3.209||No code in the game's data.
+safe|c4c6a62e|-624.048|1666.523|2.240||The game sets the code while you play.
+safe|c523924e|-6740.665|24.197|10.889||No code in the game's data.
+safe|c648aab3|-6748.902|-200.508|8.893||No code in the game's data.
+safe|c6584350|53.946|2094.477|3.135||No code in the game's data.
+safe|c665f8db|-949.874|-940.719|2.856||No code in the game's data.
+safe|c86e6069|-2763.301|-6494.522|3.601||No code in the game's data.
+safe|c870e057|-2205.704|-3194.300|9.969||No code in the game's data.
+safe|c8c158ef|1083.700|10.236|4.865||No code in the game's data.
+safe|c924704f|-6769.671|2354.858|18.465||No code in the game's data.
+safe|c94a519e|-1175.172|226.504|1.623||No code in the game's data.
+safe|c99786d7|1776.986|1166.259|3.090||
+safe|c9dc4431|-2650.196|-3519.188|9.424||The game sets the code while you play.
+safe|cde621bb|-317.582|2306.969|3.469||The game sets the code while you play.
+safe|cf7a5777|-5758.554|6623.647|14.872||No code in the game's data.
+safe|cf8e1cf1|-1155.531|-589.080|3.129||No code in the game's data.
+codesafe|d1755845|-978.779|1494.981|7.190||Code: 4124
+codesafe|d25e1d2c|-6383.489|3591.056|7.587||Code: 2008
+safe|d363c457|756.995|1381.336|3.315||No code in the game's data.
+safe|d4154a27|-899.911|111.625|11.881||No code in the game's data.
+safe|d4c10c88|1506.357|1834.283|4.915||
+safe|d52f87f3|-2586.362|4102.267|22.968||No code in the game's data.
+safe|d5d6c0d5|-7056.859|4645.374|30.283||No code in the game's data.
+safe|d61556f3|-1958.140|7041.226|47.379||No code in the game's data.
+safe|d63d480f|-4025.061|6862.282|103.714||No code in the game's data.
+safe|d8094d80|-313.878|942.713|4.117||No code in the game's data.
+safe|d8d0991d|1805.220|19.896|6.107||No code in the game's data.
+safe|d8d46686|-6823.421|135.730|12.164||No code in the game's data.
+safe|d9cccebd|-6229.263|-791.545|7.662||No code in the game's data.
+safe|db482dab|-2310.704|-5721.864|4.026||No code in the game's data.
+safe|ddaa1970|-589.275|1088.871|5.682||No code in the game's data.
+safe|de6b1931|-489.901|1522.453|2.957||No code in the game's data.
+safe|df8ad753|-1919.205|-3422.622|3.535||No code in the game's data.
+safe|e0cf5d6e|-81.499|3296.133|3.832||No code in the game's data.
+safe|e0d84e2e|-2653.966|4155.251|23.689||No code in the game's data.
+codesafe|e10433c2|2035.026|-499.741|3.052||Code: 02605
+safe|e146ea9b|-951.782|-1240.828|13.405||No code in the game's data.
+safe|e14b84b1|-994.260|1042.611|5.861||No code in the game's data.
+safe|e1a244f4|-2700.743|-6141.424|3.884||
+safe|e269c9c4|-773.504|-227.958|3.018||The game sets the code while you play.
+safe|e548b35e|-1245.934|-3.289|2.366||No code in the game's data.
+safe|e5a96be3|1677.553|1132.600|5.918||No code in the game's data.
+safe|e5d6eebd|-1449.454|796.354|4.062||The game sets the code while you play.
+safe|e5fc0cdb|533.438|1284.485|2.640||No code in the game's data.
+safe|e6cf0030|-6529.491|1.760|7.291||No code in the game's data.
+safe|e8b68257|927.760|1312.456|3.013||No code in the game's data.
+safe|e9384d28|1476.662|-539.009|30.761||No code in the game's data.
+safe|ea006559|-5109.384|-1785.736|7.326||No code in the game's data.
+safe|eb6d3c04|-4746.425|2468.841|17.369||No code in the game's data.
+safe|ed7b4ad7|-1262.365|6351.936|40.867||No code in the game's data.
+safe|ee9c4384|295.478|1260.945|2.451||No code in the game's data.
+safe|eef82869|-346.457|4501.784|4.711||No code in the game's data.
+safe|ef19f989|-1769.262|-2222.109|5.196||
+codesafe|ef2b18f4|-2224.985|-3265.446|9.433||Code: 1046
+safe|f0315ab2|-5064.741|-3277.514|3.132||No code in the game's data.
+safe|f0c79c1d|-4758.108|-3143.093|5.995||No code in the game's data.
+safe|f16b32f7|-6746.065|26.009|10.589||No code in the game's data.
+safe|f1b488bc|-4411.791|-249.164|12.736||No code in the game's data.
+safe|f1ba4157|-1449.162|-574.061|2.153||The game sets the code while you play.
+safe|f1cafdb5|-2025.535|-2040.937|5.105||No code in the game's data.
+safe|f270b372|-7340.433|691.102|3.316||No code in the game's data.
+codesafe|f35e7d0c|-4575.440|-3234.644|8.651||Code: 0135
+safe|f4e64ec3|-613.628|1130.465|9.157||No code in the game's data.
+safe|f612e14e|-363.033|-2629.422|6.403||The game sets the code while you play.
+safe|f95a4d10|-7920.894|4654.713|24.749||No code in the game's data.
+safe|f9b1e22d|-1406.066|2801.062|14.843||The game sets the code while you play.
+safe|f9e3656c|-1187.156|702.533|4.813||No code in the game's data.
+safe|faaeb3f0|831.530|1282.580|2.577||No code in the game's data.
+safe|fbc4b369|-361.850|1613.343|2.846||The game sets the code while you play.
+safe|fc09e565|-4047.382|7171.637|65.803||No code in the game's data.
+safe|fdb4f3a9|-6348.273|3371.631|4.897||The game sets the code while you play.
+codesafe|fef434aa|-2807.823|4507.312|23.697||Code: 4242
+safe|ff898359|-592.832|-291.206|2.444||

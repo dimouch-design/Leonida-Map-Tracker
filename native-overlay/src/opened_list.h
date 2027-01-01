@@ -62,9 +62,9 @@ inline bool readOpenedList(uintptr_t at, const CopyMemory& copy, std::vector<Ope
     return true;
 }
 
-// Tells each yellow box of the list once. Only after several looks in a row: while a save comes in, the list may
+// Tells each thing of the list once. Only after several looks in a row: while a save comes in, the list may
 // still be another's.
-class OpenedBoxes {
+class OpenedThings {
 public:
     static constexpr uint64_t kEveryMs = 3000;
     static constexpr int kLooks = 3;
@@ -74,7 +74,7 @@ public:
         m_nextMs = nowMs + kEveryMs;
         return true;
     }
-    // Another save may be coming in: the looks start again. What was told stays so, a box unticked by hand with it
+    // Another save may be coming in: the looks start again. What was told stays so, a marker unticked by hand with it
     void restart() { m_seen.clear(); }
     // Everything is told again (resync asked by the player)
     void forget() {
@@ -85,7 +85,6 @@ public:
         std::vector<OpenedThing> fresh;
         std::map<OpenedThing::Id, int> seen;
         for (const auto& t : list) {
-            if (t.model != kYellowBoxModel64 && t.model != kYellowPhoneBoxModel64) continue;
             const auto id = t.id();
             if (m_told.count(id) || seen.count(id)) continue;
             const auto before = m_seen.find(id);

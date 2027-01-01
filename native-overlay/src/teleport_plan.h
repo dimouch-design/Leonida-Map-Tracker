@@ -80,6 +80,24 @@ inline bool teleportKnownZ(bool hasFloor, float floorZ, float knownZ, float& out
     return true;
 }
 
+// A marker's own height, from the game's data: nobody stood there, and it may be that of a thing on a shelf, in a
+// room or under water. Under water the surface is right, as ever.
+inline bool teleportMarkerZUsable(const TeleportFloor& f, float markerZ) { return !(f.hasWater && f.waterZ > markerZ + 1.0f); }
+
+// Looked for in vain from high above: the room may only load once the player is in it
+constexpr uint64_t kTeleportCloserMs = 700;
+inline float teleportHoldZ(float highZ, float markerZ, uint64_t lookedMs) { return lookedMs < kTeleportCloserMs ? highZ : markerZ + 1.0f; }
+
+// No floor just under the marker in the end: the ground further down, when the marker is nearer to it than to the
+// roof the usual way would give. False: the usual way.
+inline bool teleportBelowMarkerZ(bool hasFloor, float floorZ, const TeleportFloor& f, float markerZ, float& outZ) {
+    if (!hasFloor || floorZ > markerZ + 0.5f || !f.hasGround || f.groundZ <= markerZ + 0.5f) return false;
+    if (f.hasWater && f.waterZ > floorZ + 1.0f) return false;
+    if (markerZ - floorZ > f.groundZ - markerZ) return false;
+    outZ = floorZ + 1.2f;
+    return true;
+}
+
 // Where to put the player: on the ground, or at the surface when the ground is under water. Out at
 // sea the game gives no ground at all: the water is enough then, once the ground had its chance
 // (waterAlone), as a ground still loading must not be mistaken for the sea. False: nowhere to land.

@@ -117,6 +117,7 @@ struct ActiveTeleport {
     bool hasVelocity = false;
     bool hasWater = false;
     bool groundWorks = false;    // the ground function answered where the player stood
+    uint64_t lookedSinceMs = 0;  // for the floor under the marker, in vain so far
     uint64_t watchUntilMs = 0;   // landed on water alone: the ground is looked for a little longer
 
     bool active() const { return phase != Phase::None; }
@@ -219,8 +220,10 @@ void tickTeleport(ActiveTeleport& tp) {
     }
 
     const bool going = tp.phase == ActiveTeleport::Phase::Going;
-    holdAt(tp, going ? tp.hold : tp.origin);
     const uint64_t nowMs = GetTickCount64();
+    vh::Vector3 hold = going ? tp.hold : tp.origin;
+    if (going && tp.req.hasZ && tp.req.markerZ && tp.lookedSinceMs != 0) hold.z = lmap::teleportHoldZ(hold.z, tp.req.z, nowMs - tp.lookedSinceMs);
+    holdAt(tp, hold);
     const auto action = tp.wait.tick(nowMs, g_bridge.nativeMapOpen.load(std::memory_order_relaxed),
                                      hasCollisionLoadedAroundEntity(tp.target) != FALSE);
     if (action == lmap::TeleportWait::Action::Wait) return;
@@ -235,22 +238,26 @@ void tickTeleport(ActiveTeleport& tp) {
     const lmap::TeleportFloor floor = probeFloor(tp.hold, tp.hasWater);
     float finalZ = 0.0f;
     bool arrived = false;
+    if (tp.req.hasZ && tp.req.markerZ && !lmap::teleportMarkerZUsable(floor, tp.req.z)) tp.req.hasZ = false;
+    float gz = 0.0f;
+    bool found = false;
     if (tp.req.hasZ) {
-        float gz = 0.0f;
         vh::Vector3 normal{};
         const vh::Vector3 from{tp.hold.x, tp.hold.y, tp.req.z + 0.5f, 0.0f};
-        const bool found = getGroundZAndNormal(from, &gz, &normal) && std::isfinite(gz);
+        found = getGroundZAndNormal(from, &gz, &normal) && std::isfinite(gz);
         arrived = lmap::teleportKnownZ(found, gz, tp.req.z, finalZ);
     }
     // That floor may load a little after the ground below
-    if (!arrived && tp.req.hasZ && !giveUp && tp.wait.elapsedMs(nowMs) < 2500) return;
+    if (!arrived && tp.req.hasZ && tp.lookedSinceMs == 0) tp.lookedSinceMs = nowMs;
+    if (!arrived && tp.req.hasZ && !giveUp && nowMs - tp.lookedSinceMs < 1800) return;
+    if (!arrived && tp.req.hasZ && tp.req.markerZ) arrived = lmap::teleportBelowMarkerZ(found, gz, floor, tp.req.z, finalZ);
     if (!arrived) arrived = lmap::teleportArrivalZ(floor, tp.groundWorks && (giveUp || tp.wait.waterAlone(nowMs)), finalZ);
     if (!arrived && !giveUp) return;
-    vh::log("Teleport to (%.0f, %.0f): %s after %llu ms, collision %d ticks, ground %s %.1f, water %s %.1f, ground function %s",
+    vh::log("Teleport to (%.0f, %.0f): %s after %llu ms, collision %d ticks, ground %s %.1f, water %s %.1f, ground function %s, marker %.1f, put at %.1f",
             tp.hold.x, tp.hold.y, arrived ? "arrived" : "given up",
             static_cast<unsigned long long>(tp.wait.elapsedMs(nowMs)), tp.wait.loadedTicks(),
             floor.hasGround ? "yes" : "no", floor.groundZ, floor.hasWater ? "yes" : "no", floor.waterZ,
-            tp.groundWorks ? "ok" : "silent");
+            tp.groundWorks ? "ok" : "silent", tp.req.hasZ ? tp.req.z : 0.0f, finalZ);
     if (arrived) {
         holdAt(tp, vh::Vector3{tp.hold.x, tp.hold.y, finalZ, 0.0f});
         releaseTeleport(tp);
@@ -770,7 +777,7 @@ void scriptLoop() {
                              vh::nativeAvailable(ID_STAT_ID_GET_INT);
     vh::log("Yellow boxes: %s", hasBoxWatch ? "ticked as they are opened" : "not available on this build");
     // And those the game has in its list of what was opened, before the mod too (opened_list.h)
-    lmap::OpenedBoxes openedBoxes;
+    lmap::OpenedThings openedLooks;
     std::vector<lmap::OpenedThing> openedThings;
     const bool hasOpenedList = g_bridge.gameVersion == kSyncBuild && g_bridge.gameBase;
     bool openedListLogged = false;
@@ -927,7 +934,7 @@ void scriptLoop() {
             g_bridge.cancelPickups(!whereKnown);
             pickupWatch.reset();
             boxWatch.reset();
-            openedBoxes.restart();
+            openedLooks.restart();
             openPickups.clear();
             if (scanBaselineDone) vh::log("Game sync: a save is loading, the finds are read again");
             syncFlags.reset(scanReported, opReported, opAnswered, kitReported, &discReported, &discAnswered, &famReported);
@@ -954,7 +961,7 @@ void scriptLoop() {
         // told to the overlay too, which unticks it. One whole pass of each kind of question, a minute at most.
         if (g_bridge.resyncRequested.exchange(false, std::memory_order_acq_rel) && !resyncActive) {
             restartSync(false);
-            openedBoxes.forget();
+            openedLooks.forget();
             told.clear();  // what this save holds is told again, and what it finds later too
             g_bridge.saveReloaded.store(true, std::memory_order_release);  // sets are counted again from nothing
             resyncActive = true;
@@ -1011,14 +1018,14 @@ void scriptLoop() {
                 if (lmap::findNearestObjectInPoolByModel64(g_bridge.gameBase, g_bridge.gameVersion, static_cast<float>(tel.wx),
                                                            static_cast<float>(tel.wy), static_cast<float>(tel.wz), lmap::kBoxReachM,
                                                            lmap::kYellowBoxModel64, box)) {
-                    g_bridge.pushBoxOpened(box.wx, box.wy);
+                    g_bridge.pushOpened({lmap::kYellowBoxModel64, box.wx, box.wy, box.wz});
                 } else {  // a phone box, or a bank's deposit box
                     vh::log("Yellow boxes: the game counts one more (%d), no box known here (%.1f, %.1f, %.1f)", count, tel.wx, tel.wy, tel.wz);
                 }
             }
         }
         if (hasOpenedList && pedValidTicks > 120 && !tel.screenFadedOut && g_bridge.gameSyncEnabled.load(std::memory_order_relaxed) &&
-            openedBoxes.due(nowMs)) {
+            openedLooks.due(nowMs)) {
             const bool read = lmap::readOpenedList(reinterpret_cast<uintptr_t>(g_bridge.gameBase) + lmap::kRvaOpenedList,
                                                    lmap::copyGameMemory, openedThings);
             if (!openedListLogged) {
@@ -1026,8 +1033,8 @@ void scriptLoop() {
                 if (read) vh::log("Yellow boxes: the game's list of what was opened has %zu things", openedThings.size());
                 else vh::log("Yellow boxes: the game's list of what was opened cannot be read");
             }
-            if (!read) openedBoxes.restart();
-            else for (const auto& box : openedBoxes.look(openedThings)) g_bridge.pushBoxOpened(box.x, box.y);
+            if (!read) openedLooks.restart();
+            else for (const auto& thing : openedLooks.look(openedThings)) g_bridge.pushOpened(thing);
         }
         if (!g_bridge.surveysOn.load(std::memory_order_relaxed) || !scanBaselineDone || counters.empty()) {
             pickupWatch.reset();

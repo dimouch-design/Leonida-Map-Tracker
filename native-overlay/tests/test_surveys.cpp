@@ -652,6 +652,17 @@ int testKnownHeight() {
     CHECK(!teleportKnownZ(true, 4.0f, 101.7f, z));   // the street
     CHECK(!teleportKnownZ(true, 103.0f, 101.7f, z)); // a floor above
     CHECK(!teleportKnownZ(false, 0.0f, 101.7f, z));  // nothing loaded, or water
+    // A marker's own height: in a room, on a shelf; under water the surface
+    CHECK(teleportMarkerZUsable({true, 21.7f, false, 0.0f}, 2.0f) && teleportMarkerZUsable({true, 4.0f, true, 0.3f}, -0.1f));
+    CHECK(!teleportMarkerZUsable({true, -60.0f, true, 0.3f}, -36.0f));
+    CHECK(teleportKnownZ(true, 2.0f, 2.04f, z) && std::fabs(z - 3.2f) < 0.01f);  // the crate of Decor District, its roof at 21.7
+    CHECK(teleportHoldZ(150.0f, 2.0f, 0) == 150.0f && teleportHoldZ(150.0f, 2.0f, kTeleportCloserMs) == 3.0f);
+    // The card "Amber" at 13.1: no floor by it, the street at 4.8 and the roof at 33.5
+    CHECK(teleportBelowMarkerZ(true, 4.8f, {true, 33.5f, false, 0.0f}, 13.1f, z) && std::fabs(z - 6.0f) < 0.01f);
+    CHECK(!teleportBelowMarkerZ(true, 4.8f, {true, 15.0f, false, 0.0f}, 13.1f, z));   // the roof is nearer
+    CHECK(!teleportBelowMarkerZ(true, 4.8f, {true, 4.8f, false, 0.0f}, 13.1f, z));    // no roof: the usual way
+    CHECK(!teleportBelowMarkerZ(true, -9.0f, {true, 33.5f, true, 0.3f}, 13.1f, z));   // the bottom of the water, under a bridge
+    CHECK(!teleportBelowMarkerZ(false, 0.0f, {true, 33.5f, false, 0.0f}, 13.1f, z));
     std::printf("[PASS] Teleport to a known height\n");
     return 0;
 }

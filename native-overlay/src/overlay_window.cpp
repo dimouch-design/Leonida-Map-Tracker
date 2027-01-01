@@ -1,7 +1,7 @@
 #include "overlay_window.h"
 #include "blip_tracker.h"
 #include "blip_text.h"
-#include "box_watch.h"
+#include "loot_markers.h"
 #include "gamersky_fold.h"
 #include "reshade.h"
 #include "game_build.h"
@@ -840,13 +840,17 @@ void OverlayWindow::threadMain() {
             m_bridge->takeFound(foundHashes);
             foundAt.clear();
             m_bridge->takeFoundAt(foundAt);
-            const auto boxesOpened = m_bridge->takeBoxesOpened();
-            if ((!foundHashes.empty() || !foundAt.empty() || !boxesOpened.empty()) && hasGameItems && m_state.cfg.gameSync) {
+            const auto thingsOpened = m_bridge->takeOpened();
+            if ((!foundHashes.empty() || !foundAt.empty() || !thingsOpened.empty()) && hasGameItems && m_state.cfg.gameSync) {
                 foundKeys.clear();
                 gameSyncResolver.resolve(gameItems, foundHashes, foundKeys, &learnedItems);
-                for (const auto& [wx, wy] : boxesOpened) {
-                    const std::string key = m_state.data.nearestKeyOfCategory(kYellowBoxCategory, wx, wy, kBoxMarkerM);
-                    vh::log("Game sync: yellow box opened at (%.1f, %.1f): %s", wx, wy, key.empty() ? "not one of the map's" : key.c_str());
+                for (const auto& thing : thingsOpened) {
+                    const bool box = isYellowBox(thing.model);
+                    const bool scoop = isScoop(thing.model);
+                    const std::string key = lootMarkerOf(m_state.data, thing);
+                    if (!box && !scoop && key.empty()) continue;
+                    vh::log("Game sync: %s opened at (%.1f, %.1f): %s", box ? "yellow box" : scoop ? "SCOOP" : "safe", thing.x, thing.y,
+                            key.empty() ? "not one of the map's" : key.c_str());
                     if (!key.empty()) positionMarked += m_state.data.markCollectedKeys({key});
                 }
                 // Items with no name on the map: their learnt marker, else the nearest uncollected

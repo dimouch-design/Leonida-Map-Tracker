@@ -350,11 +350,13 @@ void InputController::teleportTo(OverlayAppState& st, SharedBridge& bridge, cons
         double wx = 0.0, wy = 0.0;
         st.markerWorldPos(*m, wx, wy);
         const auto& title = m->displayTitle();
+        const bool there = !st.data.vague(*m) && st.cfg.offsetWx == 0.0 && st.cfg.offsetWy == 0.0;
+        const bool markerZ = there && !m->moved && m->exact3d && m->hasWz;
         bridge.requestTeleport(wx, wy, MapDataStore::wideToUtf8(title),
                                MapDataStore::wideToUtf8(tr(st, "teleport.not_ready")),
                                MapDataStore::wideToUtf8(tr(st, "teleport.failed")),
                                MapDataStore::wideToUtf8(tr(st, "teleport.done")),
-                               m->moved && !st.data.vague(*m) && st.cfg.offsetWx == 0.0 && st.cfg.offsetWy == 0.0, m->oz);
+                               (there && m->moved) || markerZ, markerZ ? m->wz : m->oz, markerZ);
         st.showToast(std::wstring(tr(st, "input.teleporting_to")) + title, 2.5);
         if (st.menuOpen && m_onToggleMenu) m_onToggleMenu(false);
     }

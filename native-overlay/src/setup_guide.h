@@ -84,7 +84,7 @@ inline std::vector<SetupFamily> setupFamilies(OverlayAppState& st) {
     for (Dataset* ds : {&st.data.mapgenie, &st.data.gamersky}) {
         if (!ds->loaded || (st.cfg.source != MapSource::Both && st.cfg.source != ds->source)) continue;
         for (const auto& g : ds->groups) {
-            if (ds->source == MapSource::MapGenie && g.id == kLootGroup) continue;  // an extra, for the Filters tab: not to start with
+            if (ds->source == MapSource::MapGenie && g.id >= kFirstExtraGroup) continue;  // an extra, for the Filters tab: not to start with
             out.push_back({ds, &g});
         }
     }
