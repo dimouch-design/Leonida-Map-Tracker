@@ -2,6 +2,8 @@
 // Plain shapes only (lines, discs, rectangles, pictures): the PengVIn build draws nothing else.
 #include "ui_renderer.h"
 #include "ui_text.h"
+#include "pad_menu.h"
+#include "todo_line.h"
 #include <algorithm>
 #include <cmath>
 #include <string_view>
@@ -453,6 +455,210 @@ void UiRenderer::renderRecord(ID2D1DeviceContext* dc, OverlayAppState& st, IconA
     drawWords(dc, figure(statText(line.kind, st.board.stats.get(id), f)), m_fontHead.Get(), D2D1::RectF(r.left + 54.0f, r.top + 6.0f, r.right - (fresh ? 70.0f : 6.0f), r.top + 28.0f), kInk);
     if (fresh) drawWords(dc, tr(st, "record.tag"), m_fontEnd.Get(), D2D1::RectF(r.right - 74.0f, r.top + 6.0f, r.right - 9.0f, r.top + 28.0f), kWarn);
     drawWords(dc, tr(st, line.textKey), m_fontNote.Get(), D2D1::RectF(r.left + 54.0f, r.top + 28.0f, r.right - 6.0f, r.bottom - 2.0f), kSoft);
+}
+
+// The controller menu's head: where the route goes, or the nearest one left, and what it asks to do
+void UiRenderer::drawPadTarget(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const PlayerTelemetry& tel, bool routing, const D2D1_RECT_F& r) {
+    const Category* chosen = st.padCategory();
+    MarkerRef ref = routing ? st.routeMarker : MarkerRef{};
+    double distance = -1.0;
+    if (routing) {
+        if (tel.valid) distance = std::hypot(st.routeWx - tel.wx, st.routeWy - tel.wy);
+    } else if (tel.valid) {
+        ref = st.data.nearestUncollectedRef(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy,
+                                            chosen ? st.padCatSource : st.cfg.source, chosen ? st.padCat : -1);
+    }
+    drawCard(dc, r);
+    const Marker* m = st.data.getMarker(ref);
+    const Category* cat = m ? st.data.getCategory(ref) : nullptr;
+    if (!m) {
+        drawWords(dc, tr(st, tel.valid ? "input.route_none" : "progress.unknown"), m_fontDesc.Get(), D2D1::RectF(r.left + 12.0f, r.top + 22.0f, r.right - 12.0f, r.bottom), kSoft);
+        return;
+    }
+    if (distance < 0.0 && tel.valid) {
+        double wx = 0.0, wy = 0.0;
+        st.markerWorldPos(*m, wx, wy);
+        distance = std::hypot(wx - tel.wx, wy - tel.wy);
+    }
+    if (routing) {
+        m_brush->SetColor(rgba(kMain, 0.95f));
+        dc->DrawRoundedRectangle(round(inset(r, 0.8f, 0.8f), 8.0f), m_brush.Get(), 1.6f);
+    }
+    renderMarkerIcon(dc, icons, ref.source, cat, r.left + 31.0f, r.top + 35.0f, 18.0f, false, false);
+    const float left = r.left + 60.0f, right = r.right - 84.0f;
+    wchar_t head[160];
+    if (routing && st.tourActive()) std::swprintf(head, 160, tr(st, "pad.card_stop"), static_cast<int>(st.tourIndex + 1), static_cast<int>(st.tourStops.size()));
+    else std::swprintf(head, 160, L"%ls", tr(st, routing ? "pad.card_route" : "pad.card_near"));
+    drawWords(dc, head, m_fontSmall.Get(), D2D1::RectF(left, r.top + 5.0f, right, r.top + 22.0f), routing ? kMain : kSoft);
+    drawWords(dc, m->displayTitle(), m_fontBody.Get(), D2D1::RectF(left, r.top + 21.0f, r.right - 84.0f, r.top + 41.0f), kInk);
+    const char* todo = cat ? todoKey(cat->id) : nullptr;
+    const bool named = cat && cat->displayName() != m->displayTitle();  // else the same words twice
+    drawWords(dc, todo ? std::wstring(tr(st, todo)) : named ? cat->displayName() : std::wstring(), m_fontSmall.Get(), D2D1::RectF(left, r.top + 41.0f, r.right - 10.0f, r.top + 60.0f), todo ? kWarn : kSoft);
+    if (distance >= 0.0) {
+        StatFormat f = statFormat(st);
+        f.miles = false;  // as on the cards
+        drawWords(dc, figure(statText(StatKind::Metres, distance, f)), m_fontFigure.Get(), D2D1::RectF(r.right - 86.0f, r.top + 12.0f, r.right - 6.0f, r.top + 40.0f), kInk);
+    }
+}
+
+// The controller menu while playing (pad_menu.h). Its lines and what the buttons do are there; this only draws them.
+void UiRenderer::renderPadMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const PlayerTelemetry& tel) {
+    constexpr float kW = 400.0f, kLineH = 30.0f, kGap = 3.0f, kPad = 14.0f, kHead = 34.0f, kCard = 72.0f, kCount = 24.0f, kFigures = 32.0f, kStar = 38.0f, kSectionH = 24.0f, kFoot = 40.0f;
+    m_grown = 1.0f;
+    const bool routing = st.routeOn(tel);
+    const Category* cat = st.padCategory();
+    const uint32_t hidden = st.padHiddenRows(routing);
+    int shown = 0;
+    for (int i = 0; i < kPadRows; ++i) shown += (hidden & (1u << i)) ? 0 : 1;
+    const auto stars = st.board.stats.any() ? nearestStars(st.board.store, st.badgeInputNow(), 1) : std::vector<NearStar>{};
+    bool withFigures = st.board.stats.any(), withStar = !stars.empty();
+    const auto height = [&] {
+        return kPad * 2.0f + kHead + kCard + kCount + (withFigures ? kFigures : 0.0f) + (withStar ? kStar : 0.0f) + kSectionH +
+               static_cast<float>(shown) * (kLineH + kGap) + kFoot;
+    };
+    if (height() > st.viewH - 16.0f) withStar = false;  // a low screen, or a large interface: the lines first
+    if (height() > st.viewH - 16.0f) withFigures = false;
+    const float h = height();
+    const float top = std::max(8.0f, std::min(std::max(16.0f, st.viewH * 0.5f - h * 0.5f), st.viewH - h - 8.0f));
+    const D2D1_RECT_F r = D2D1::RectF(28.0f, top, 28.0f + kW, top + h);
+    drawPanel(dc, r, 12.0f, 0.95f, kMain);
+    const float x0 = r.left + kPad, x1 = r.right - kPad;
+    float y = r.top + kPad - 4.0f;
+
+    // The mod, and where the game stands: its own figure, and the stars
+    drawWords(dc, tr(st, "pad.title"), m_fontTitle.Get(), D2D1::RectF(x0, y, x1 - 150.0f, y + 26.0f), m_look == UiLook::Neon ? kInfo : m_look == UiLook::Ember ? 0xFFFFFF : kMain);
+    std::wstring state;
+    if (st.gameProgress.known()) state = figure(percentText(st, st.gameProgress.total, 1));
+    if (const int won = totalStars(st.board.store); won > 0) state += (state.empty() ? L"" : L"   ") + std::to_wstring(won) + L" ★";
+    drawWords(dc, state, m_fontEnd.Get(), D2D1::RectF(x1 - 150.0f, y, x1, y + 26.0f), kInk);
+    y += kHead;
+
+    drawPadTarget(dc, st, icons, tel, routing, D2D1::RectF(x0, y, x1, y + kCard - 6.0f));
+    y += kCard;
+
+    // What is left, of the category chosen or of all those shown, and close by
+    int found = 0, total = 0;
+    if (cat) {
+        st.data.categoryCounts(st.padCatSource, st.padCat, found, total);
+    } else {
+        std::vector<MapDataStore::TrackerEntry> entries;
+        st.data.trackerEntries(st.cfg.source, entries, found, total);
+    }
+    wchar_t text[256];
+    drawWords(dc, figure(std::to_wstring(found) + L" / " + std::to_wstring(total)), m_fontEnd.Get(), D2D1::RectF(x1 - 110.0f, y - 2.0f, x1, y + 14.0f), kInk);
+    if (tel.valid) {
+        st.data.nearestUncollected(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy, kPadNearbyM, 999, m_padNearby);
+        int n = 0;
+        for (const auto& it : m_padNearby) n += !cat || it.category == cat;
+        std::swprintf(text, 256, tr(st, "pad.nearby"), n, kPadNearbyM);
+        drawWords(dc, text, m_fontSmall.Get(), D2D1::RectF(x0 + 2.0f, y - 2.0f, x1 - 110.0f, y + 14.0f), kSoft);
+    }
+    drawBar(dc, D2D1::RectF(x0, y + 17.0f, x1, y + 22.0f), total > 0 ? static_cast<float>(found) / static_cast<float>(total) : 0.0f, kDone);
+    y += kCount + 2.0f;
+
+    if (withFigures) {  // this session, without words
+        const StatFormat f = statFormat(st);
+        const auto gained = [&](StatId id) { return figure(statText(statLine(id).kind, st.board.session.gained(id), f)); };
+        const std::pair<MenuIcon, std::wstring> cells[] = {{{11, 1}, std::to_wstring(st.board.sessionObjects)}, {{7, 1}, gained(StatId::Driven)},
+                                                           {{2, 2}, gained(StatId::Earned)}, {{9, 6}, gained(StatId::StarsLost)}};
+        const float w = (x1 - x0) / 4.0f;
+        for (int i = 0; i < 4; ++i) {
+            const float left = x0 + static_cast<float>(i) * w;
+            drawCell(dc, st, icons, cells[i].first, left, y + 2.0f, 22.0f);
+            drawWords(dc, cells[i].second, m_fontBody.Get(), D2D1::RectF(left + 26.0f, y, left + w - 2.0f, y + 26.0f), kInk);
+        }
+        y += kFigures - 2.0f;
+    }
+    if (withStar) {
+        const Badge& b = badges()[static_cast<size_t>(stars[0].badge)];
+        drawCell(dc, st, icons, b.icon, x0, y + 1.0f, 26.0f);
+        drawWords(dc, tr(st, (std::string("badge.") + b.id).c_str()), m_fontBody.Get(), D2D1::RectF(x0 + 32.0f, y, x1 - 130.0f, y + 19.0f), kInk);
+        std::swprintf(text, 256, tr(st, "badge.left"), statText(b.kind, leftTo(b.kind, stars[0].value, stars[0].step), statFormat(st)).c_str());
+        drawWords(dc, text, m_fontEnd.Get(), D2D1::RectF(x1 - 130.0f, y, x1, y + 19.0f), kWarn);
+        drawBar(dc, D2D1::RectF(x0 + 32.0f, y + 21.0f, x1, y + 26.0f), static_cast<float>(stars[0].value / stars[0].step), kWarn);
+        y += kStar - 2.0f;
+    }
+
+    // The texts of the actions start with a sign: the picture takes its place
+    const auto words = [](const std::wstring& t) { return t.size() > 2 && t[1] == L' ' ? t.substr(2) : t; };
+    for (int i = 0; i < kPadRows; ++i) {
+        if (hidden & (1u << i)) continue;
+        const auto which = static_cast<PadRow>(i);
+        if (which == PadRow::MapIcons) {  // the display section: what the mod shows
+            drawWords(dc, tr(st, "pad.display"), m_fontSmall.Get(), D2D1::RectF(x0 + 2.0f, y + 5.0f, x1, y + kSectionH - 2.0f), kSoft);
+            y += kSectionH;
+        }
+        std::wstring label, value;
+        bool choice = true;  // left and right change it
+        MenuIcon icon{-3, 0};
+        uint32_t accent = kInfo;
+        switch (which) {
+            case PadRow::Route:
+                label = words(tr(st, routing ? "ui.route_clear" : "pad.route"));
+                icon = {-1, 0};
+                accent = kMain;
+                choice = false;
+                break;
+            case PadRow::Tour: label = words(tr(st, "pad.tour")); icon = {3, 3}; accent = kMain; choice = false; break;
+            case PadRow::Teleport: label = words(tr(st, routing ? "pad.teleport_target" : "pad.teleport")); icon = {10, 5}; accent = kMain; choice = false; break;
+            case PadRow::District:
+                label = tr(st, "pad.district");
+                value = tr(st, "pad.all_districts");
+                if (const int d = st.data.districtFilter; d >= 0) {
+                    value = st.data.districts[static_cast<size_t>(d)].displayName() + L"  " + figure(percentText(st, static_cast<float>(st.districtCounts()[static_cast<size_t>(d)].percent()), 0));
+                }
+                icon = {3, 4};
+                accent = kWarn;
+                break;
+            case PadRow::Category: label = tr(st, "ui.filters"); value = cat ? cat->displayName() : std::wstring(tr(st, "pad.all_filters")); icon = {6, 1}; break;
+            case PadRow::TourLength: std::swprintf(text, 256, tr(st, "pad.tour_length"), std::clamp(st.cfg.tourLength, 5, 20)); label = text; icon = {5, 1}; break;
+            case PadRow::SearchCircle:
+                label = tr(st, "ui.search_circle");
+                if (st.cfg.searchCircleM > 0) {
+                    StatFormat f = statFormat(st);
+                    f.miles = false;
+                    value = figure(statText(StatKind::Metres, st.cfg.searchCircleM, f));
+                } else {
+                    value = tr(st, "ui.search_circle.exact");
+                }
+                icon = {0, 7};
+                break;
+            case PadRow::Reveal: label = words(tr(st, "pad.reveal")); icon = {3, 1}; accent = kWarn; choice = false; break;
+            case PadRow::Collect: label = words(tr(st, "pad.collect")); icon = {11, 1}; accent = kDone; choice = false; break;
+            case PadRow::MapIcons: label = tr(st, "pad.map_icons"); value = tr(st, st.cfg.overlayEnabled ? "pad.icons_shown" : "pad.icons_hidden"); icon = {-1, 0}; break;
+            case PadRow::Minimap: {
+                static constexpr const char* kModes[] = {"ui.minimap_mode.game", "ui.minimap_mode.mod", "ui.minimap_mode.off"};
+                const int mode = std::clamp(static_cast<int>(st.cfg.minimapMode), 0, 2);
+                label = tr(st, "ui.minimap_mode");
+                value = tr(st, mode == 0 && st.viseFound ? "ui.minimap_mode.game_vise" : kModes[mode]);
+                icon = {8, 4};
+                break;
+            }
+            case PadRow::Collected: label = tr(st, "pad.collected"); value = tr(st, st.cfg.hideCollected ? "pad.found_hidden" : "pad.found_shown"); icon = {10, 0}; break;
+            case PadRow::Close: label = words(tr(st, "pad.close")); accent = 0xFF5E7E; choice = false; break;
+        }
+        const D2D1_RECT_F row = D2D1::RectF(x0, y, x1, y + kLineH);
+        const bool chosen = i == st.padMenuRow;
+        if (chosen) drawPillButton(dc, st, BTN_NONE, row, L"", true, true, accent);
+        else drawCard(dc, row);
+        const float ix = row.left + 7.0f, iy = row.top + 3.5f;
+        if (which == PadRow::Category && cat) renderMarkerIcon(dc, icons, st.padCatSource, cat, ix + 11.5f, iy + 11.5f, 11.0f, false, false);
+        else if (icon.col == -1) drawMapIcon(dc, ix, iy, 23.0f);
+        else if (icon.col >= 0) drawCell(dc, st, icons, icon, ix, iy, 23.0f);
+        else drawWords(dc, L"✕", m_fontBodyCenter.Get(), D2D1::RectF(ix, row.top, ix + 23.0f, row.bottom), accent);
+        if (chosen && choice) value = (m_rtl ? L"▶  " : L"◀  ") + value + (value.empty() ? L"" : L"  ") + (m_rtl ? L"◀" : L"▶");
+        m_brush->SetColor(chosen ? raw(buttonInk(m_look, true)) : rgba(kInk, 1.0f));
+        const float split = value.empty() ? row.right - 8.0f : row.left + 38.0f + (row.right - row.left) * 0.42f;
+        dc->DrawText(label.c_str(), static_cast<UINT32>(label.size()), m_fontBody.Get(), D2D1::RectF(row.left + 38.0f, row.top, split, row.bottom), m_brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+        if (!value.empty()) {
+            if (!chosen) m_brush->SetColor(rgba(kSoft, 1.0f));
+            dc->DrawText(value.c_str(), static_cast<UINT32>(value.size()), m_fontEnd.Get(), D2D1::RectF(split + 4.0f, row.top, row.right - 10.0f, row.bottom), m_brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+        }
+        y += kLineH + kGap;
+    }
+    drawWords(dc, tr(st, "pad.hint"), m_fontSmallCenter.Get(), D2D1::RectF(r.left + 6.0f, y + 1.0f, r.right - 6.0f, y + 20.0f), kSoft);
+    std::swprintf(text, 256, tr(st, "pad.keyboard"), st.actionLabel(KeyAction::Menu).c_str());  // the whole mod: its menu, at the keyboard
+    drawWords(dc, text, m_fontSmallCenter.Get(), D2D1::RectF(r.left + 6.0f, y + 19.0f, r.right - 6.0f, y + 38.0f), kSoft);
 }
 
 void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const PlayerTelemetry& tel, const MenuListRow& row, const D2D1_RECT_F& r) {

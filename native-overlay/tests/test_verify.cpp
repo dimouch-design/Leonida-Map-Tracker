@@ -4252,6 +4252,22 @@ int main(int argc, char** argv) {
         const lmap::Translations savedTexts = st.texts;
         st.nativeMap.active = false;
         st.padMenuOpen = true;
+        const auto savedBoard = st.board;
+        {  // figures of a game under way
+            lmap::GameStats g;
+            g.set(lmap::StatId::WheelieLongest, 295.7);
+            g.set(lmap::StatId::Driven, 814000);
+            g.set(lmap::StatId::Earned, 1493458);
+            g.set(lmap::StatId::StarsLost, 244);
+            st.board.gameStats(g, 0);
+            lmap::BadgeInput in;
+            in.found = 774;
+            st.board.award(in, 20270101);
+            g.set(lmap::StatId::Driven, 837000);
+            g.set(lmap::StatId::Earned, 1505858);
+            g.set(lmap::StatId::StarsLost, 247);
+            st.board.gameStats(g, 0);
+        }
         for (int style = 0; style < lmap::Config::kIconStyles; ++style) {
             st.cfg.iconStyle = style;
             for (const std::string lang : {"fr", "en", "de", "ru", "zh", "es", "pt-BR", "it", "pl", "ar"}) {
@@ -4264,6 +4280,11 @@ int main(int argc, char** argv) {
             }
         }
         st.texts = savedTexts;
+        for (const float viewH : {720.0f, 600.0f}) {  // low screens: the lines keep their place
+            ui.render(d2dCtx.Get(), st, icons, tel, viewH * 16.0f / 9.0f, viewH);
+            saveShot(d2dCtx.Get(), rt.Get(), "manette-" + std::to_string(static_cast<int>(viewH)));
+        }
+        st.board = savedBoard;
         st.padMenuOpen = false;
         st.padCat = -1;
         st.cfg.iconStyle = savedStyle;

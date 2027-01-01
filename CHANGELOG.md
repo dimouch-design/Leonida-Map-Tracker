@@ -13,6 +13,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 - **Vos records battus** : un message à l'ouverture de la carte, et le record marqué « nouveau » jusqu'à la fermeture du jeu.
 - **Des pages plus vivantes** : les barres, l'anneau et les étoiles s'animent à l'ouverture, sauf si les animations de Windows sont coupées.
 - **« À faire » sur la fiche** : une ligne dit ce que le marqueur attend de vous, à ramasser, à scanner, cascade, course, braquage… « Sous le pont » précise par exemple qu'il faut passer dessous en avion ou en hélicoptère. Rien quand le nom suffit (distributeurs, arrêts de bus). Les icônes et leurs couleurs ne changent pas. Idée de phlosber (issue 52).
+- **Le menu à la manette, en jeu, au même style** : mêmes boutons et mêmes lignes, avec en plus l'objet visé et ce qu'il demande de faire, votre session et l'étoile la plus proche.
 - **Les réglages les plus utiles en premier** ; les autres n'ont pas changé, dans leurs sections.
 
 ## 1.54 — 1er janvier 2027
