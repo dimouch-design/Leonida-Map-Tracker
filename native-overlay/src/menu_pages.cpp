@@ -4,6 +4,8 @@
 #include "ui_text.h"
 #include <algorithm>
 #include <cmath>
+#include <string_view>
+#include <unordered_map>
 
 namespace lmap {
 
@@ -24,6 +26,23 @@ void clipLastButton(OverlayAppState& st, size_t before) {
 
 bool hoveredInList(const OverlayAppState& st, const D2D1_RECT_F& r) {
     return ptIn(r, st.mouseX, st.mouseY) && ptIn(st.listRect, st.mouseX, st.mouseY);
+}
+
+// The picture of a line of the checklist: its first category's, or one for those that have nothing on the map
+MenuIcon lineIcon(const OverlayAppState& st, const ProgressLine& line) {
+    static const std::unordered_map<std::string_view, MenuIcon> own = {
+        {"progress.story", {1, 1}}, {"progress.tasks", {8, 5}}, {"progress.drugs", {7, 4}}, {"progress.jewelry", {6, 2}}, {"progress.bills", {9, 4}},
+        {"progress.vaults", {2, 6}}, {"progress.vehicles_sold", {6, 4}}, {"progress.styles", {5, 6}}, {"progress.challenges", {9, 6}},
+        {"progress.bret", {5, 2}}, {"progress.vehicles_scanned", {7, 1}}, {"progress.weapons", {9, 3}}, {"progress.animals", {5, 5}}};
+    if (const auto it = own.find(line.textKey); it != own.end()) return it->second;
+    if (!line.categories.empty()) {
+        const auto it = st.data.mapgenie.catIdToIndex.find(line.categories.front());
+        if (it != st.data.mapgenie.catIdToIndex.end()) {
+            const auto& own1 = st.data.mapgenie.categories[static_cast<size_t>(it->second)].ownRect;
+            if (own1.valid()) return {own1.x / static_cast<int>(kAtlasCell), own1.y / static_cast<int>(kAtlasCell)};
+        }
+    }
+    return {9, 6};
 }
 
 void listButton(OverlayAppState& st, int id, const D2D1_RECT_F& r) {
@@ -320,6 +339,67 @@ void UiRenderer::renderNearStar(ID2D1DeviceContext* dc, OverlayAppState& st, Ico
     drawBar(dc, D2D1::RectF(r.left + 10.0f, r.bottom - 15.0f, right, r.bottom - 9.0f), static_cast<float>(star.value / star.step), kWarn);
 }
 
+// A goal of the game's checklist: what is done, what is left, and the way to the nearest one
+void UiRenderer::renderLine(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const PlayerTelemetry& tel, int lineIdx, const D2D1_RECT_F& r) {
+    const auto& line = progressLines()[static_cast<size_t>(lineIdx)];
+    const float share = st.gameProgress.share[static_cast<size_t>(lineIdx)];
+    const int count = progressCount(line, share);
+    const bool done = share >= 99.999f, focused = st.progressFocus == lineIdx;
+    const auto ours = st.progressMarkers(line);
+    const bool onMap = ours.total > 0 && st.cfg.source != MapSource::Gamersky;
+    const bool canGo = onMap && !done && ours.total > ours.collected;
+    const D2D1_RECT_F go = D2D1::RectF(r.right - 30.0f, r.top + 9.0f, r.right - 6.0f, r.top + 35.0f);
+    const bool overGo = canGo && hoveredInList(st, go);
+    drawCard(dc, r, onMap && hoveredInList(st, r) && !overGo);
+    if (focused) {
+        m_brush->SetColor(rgba(kWarn, 0.95f));
+        dc->DrawRoundedRectangle(round(inset(r, 0.8f, 0.8f), 8.0f), m_brush.Get(), 1.8f);
+    }
+    if (canGo) {  // pushed first: it takes the click over the card below it
+        const bool going = st.routeOfLine(line, tel);
+        const size_t before = st.buttons.size();
+        drawPillButton(dc, st, BTN_LINE_GO_0 + lineIdx, go, figure(L"➜"), going, overGo, kMain);
+        clipLastButton(st, before);
+    }
+    listButton(st, BTN_LINE_0 + lineIdx, r);
+    drawCell(dc, st, icons, lineIcon(st, line), r.left + 6.0f, r.top + 6.0f, 34.0f, done ? 0.75f : 1.0f);
+    const float left = r.left + 44.0f, right = canGo ? go.left - 1.0f : r.right - (done ? 26.0f : 8.0f);
+    const std::wstring name = tr(st, line.textKey);  // a long one a little smaller, rather than cut
+    drawWords(dc, name, name.size() > 22 ? m_fontSmall.Get() : m_fontBody.Get(), D2D1::RectF(left, r.top + 4.0f, right, r.top + 23.0f), done ? kDone : kInk);
+    if (done) drawWords(dc, L"✓", m_fontFigure.Get(), D2D1::RectF(r.right - 29.0f, r.top + 7.0f, r.right - 7.0f, r.top + 31.0f), kDone);
+    const bool comma = !decimalComma(st), dollars = line.unit == ProgressUnit::Dollars;
+    std::wstring value = L"?";
+    if (line.unit == ProgressUnit::Percent) value = percentText(st, share, 0);
+    else if (count >= 0) value = groupedNumber(count, comma) + L" / " + groupedNumber(line.goal, comma) + (dollars ? L" $" : L"");
+    drawWords(dc, figure(value), m_fontSmall.Get(), D2D1::RectF(left, r.top + 23.0f, right, r.top + 41.0f), done ? kDone : kSoft);
+    // The game counts some that are not ticked on the map: that is for the player to settle
+    if (line.comparable && onMap && count > ours.collected) {
+        wchar_t text[96];
+        std::swprintf(text, 96, tr(st, "progress.to_tick"), count - ours.collected);
+        drawWords(dc, text, m_fontEnd.Get(), D2D1::RectF(left + 52.0f, r.top + 23.0f, right - 5.0f, r.top + 41.0f), kWarn);
+    }
+    drawBar(dc, D2D1::RectF(r.left + 10.0f, r.bottom - 15.0f, r.right - 10.0f, r.bottom - 8.0f), share / 100.0f, done ? kDone : kInfo);
+}
+
+void UiRenderer::renderDistrict(ID2D1DeviceContext* dc, OverlayAppState& st, int district, const D2D1_RECT_F& r) {
+    if (district >= static_cast<int>(m_districtCounts.size())) return;
+    const auto& count = m_districtCounts[static_cast<size_t>(district)];
+    const bool done = count.left == 0, focused = st.data.districtFilter == district;
+    drawCard(dc, r, !done && hoveredInList(st, r));
+    if (focused) {
+        m_brush->SetColor(rgba(kWarn, 0.95f));
+        dc->DrawRoundedRectangle(round(inset(r, 0.8f, 0.8f), 8.0f), m_brush.Get(), 1.8f);
+    }
+    listButton(st, BTN_DISTRICT_0 + district, r);
+    const float left = r.left + 12.0f, right = r.right - 10.0f;
+    drawWords(dc, st.data.districts[static_cast<size_t>(district)].displayName(), m_fontBody.Get(), D2D1::RectF(left, r.top + 4.0f, right - 48.0f, r.top + 23.0f), done ? kDone : kInk);
+    drawWords(dc, figure(percentText(st, static_cast<float>(count.percent()), 0)), m_fontEnd.Get(), D2D1::RectF(right - 50.0f, r.top + 4.0f, right, r.top + 23.0f), done ? kDone : kInk);
+    wchar_t text[96] = L"✓";
+    if (!done) std::swprintf(text, 96, tr(st, "progress.left_d"), count.left);
+    drawWords(dc, text, m_fontSmall.Get(), D2D1::RectF(left, r.top + 23.0f, right, r.top + 41.0f), done ? kDone : kSoft);
+    drawBar(dc, D2D1::RectF(left, r.bottom - 14.0f, right, r.bottom - 8.0f), static_cast<float>(count.percent()) / 100.0f, done ? kDone : kInfo);
+}
+
 void UiRenderer::renderRecord(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, StatId id, const D2D1_RECT_F& r) {
     static constexpr MenuIcon kIcons[] = {{1, 6}, {8, 7}, {7, 1}, {0, 4}, {4, 5}, {6, 6}, {7, 2}};
     const auto& line = statLine(id);
@@ -362,6 +442,31 @@ void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
                 }
                 drawWords(dc, text, m_fontEnd.Get(), D2D1::RectF(r.left + 150.0f, r.top + 4.0f, r.right - 4.0f, r.bottom), kSoft);
             }
+            break;
+        case K::ProgressGroup: {
+            static constexpr const char* kGroups[kProgressGroups] = {"progress.group.0", "progress.group.1", "progress.group.2"};
+            static constexpr MenuIcon kIcons[kProgressGroups] = {{1, 1}, {2, 5}, {3, 1}};
+            int done = 0, all = 0;
+            for (size_t i = 0; i < kProgressLines; ++i) {
+                if (progressLines()[i].group != row.progressIdx) continue;
+                ++all;
+                done += st.gameProgress.share[i] >= 99.999f ? 1 : 0;
+            }
+            drawCell(dc, st, icons, kIcons[row.progressIdx], r.left, r.bottom - 27.0f, 24.0f);
+            drawWords(dc, tr(st, kGroups[row.progressIdx]), m_fontHead.Get(), D2D1::RectF(r.left + 31.0f, r.bottom - 28.0f, r.right - 190.0f, r.bottom), kInk);
+            wchar_t text[96];
+            std::swprintf(text, 96, tr(st, "progress.done_of"), done, all);
+            drawWords(dc, figure(percentText(st, groupShare(st.gameProgress, row.progressIdx), 0)) + L"  ·  " + text, m_fontEnd.Get(),
+                      D2D1::RectF(r.right - 190.0f, r.bottom - 28.0f, r.right - 4.0f, r.bottom), kSoft);
+            break;
+        }
+        case K::ProgressItem:
+            renderLine(dc, st, icons, tel, row.progressIdx, pair(0));
+            if (row.catIdx >= 0) renderLine(dc, st, icons, tel, row.catIdx, pair(1));
+            break;
+        case K::District:
+            renderDistrict(dc, st, row.progressIdx, pair(0));
+            if (row.catIdx >= 0) renderDistrict(dc, st, row.catIdx, pair(1));
             break;
         case K::HomeHero:
             renderHero(dc, st, r);
@@ -407,17 +512,7 @@ void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
             const float share = st.gameProgress.share[static_cast<size_t>(lineIdx)];
             const D2D1_RECT_F c = D2D1::RectF(r.left, r.top, r.right, r.bottom - 3.0f);
             drawCard(dc, c);
-            MenuIcon icon{9, 6};
-            for (const auto& t : menuTiles()) {
-                if (!line.categories.empty() && std::find(t.categories.begin(), t.categories.end(), line.categories.front()) != t.categories.end()) icon = t.icon;
-            }
-            const Category* cat = nullptr;
-            if (!line.categories.empty()) {
-                const auto it = st.data.mapgenie.catIdToIndex.find(line.categories.front());
-                if (it != st.data.mapgenie.catIdToIndex.end()) cat = &st.data.mapgenie.categories[static_cast<size_t>(it->second)];
-            }
-            if (cat && cat->ownRect.valid()) icon = {cat->ownRect.x / static_cast<int>(kAtlasCell), cat->ownRect.y / static_cast<int>(kAtlasCell)};
-            drawCell(dc, st, icons, icon, c.left + 8.0f, c.top + 9.0f, 36.0f);
+            drawCell(dc, st, icons, lineIcon(st, line), c.left + 8.0f, c.top + 9.0f, 36.0f);
             const float left = c.left + 52.0f, right = c.right - 92.0f;
             const int count = progressCount(line, share);
             wchar_t text[96] = L"";

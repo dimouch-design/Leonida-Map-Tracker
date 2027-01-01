@@ -240,6 +240,9 @@ enum ButtonId : int {
     BTN_BADGE_FAMILY_0 = 1020,  // kBadgeFamilies of them
     BTN_TILE_0 = 1040,          // one per tile, then "others"
     BTN_TILE_OPEN_0 = 1060,
+    BTN_LINE_0 = 1100,          // a line of the checklist: its markers alone, then back
+    BTN_LINE_GO_0 = 1150,       // and the way to the nearest of them
+    BTN_DISTRICT_0 = 1200,
 };
 
 // The letters of `part` somewhere in `text`, whatever their case and accents
@@ -1355,25 +1358,23 @@ struct OverlayAppState {
                 menuRows.push_back(sr);
             }
         } else if (activeTab == MenuTab::Progress && progressByDistrict && districtsAvailable()) {
-            for (int d : districtOrder(districtCounts())) {
-                MenuListRow r;
-                r.kind = MenuListRow::Kind::District;
-                r.progressIdx = d;
-                menuRows.push_back(r);
+            const auto order = districtOrder(districtCounts());
+            for (size_t i = 0; i < order.size(); i += 2) {  // two to a row
+                add(K::District, 62.0f, order[i]);
+                menuRows.back().catIdx = i + 1 < order.size() ? order[i + 1] : -1;
             }
         } else if (activeTab == MenuTab::Progress) {
             const auto& lines = progressLines();
             for (int g = 0; g < kProgressGroups; ++g) {
-                MenuListRow head;
-                head.kind = MenuListRow::Kind::ProgressGroup;
-                head.progressIdx = g;
-                menuRows.push_back(head);
-                for (int i = 0; i < static_cast<int>(lines.size()); ++i) {
-                    if (lines[i].group != g) continue;
-                    MenuListRow r;
-                    r.kind = MenuListRow::Kind::ProgressItem;
-                    r.progressIdx = i;
-                    menuRows.push_back(r);
+                add(K::ProgressGroup, 38.0f, g);
+                std::vector<int> order;
+                for (int i = 0; i < static_cast<int>(lines.size()); ++i) if (lines[i].group == g) order.push_back(i);
+                // What is left first, the nearest to its end before the others; what is finished closes the group
+                const auto rank = [&](int i) { return gameProgress.share[i] >= 99.999f ? -2.0f : gameProgress.share[i]; };
+                std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return rank(a) > rank(b); });
+                for (size_t i = 0; i < order.size(); i += 2) {  // two to a row
+                    add(K::ProgressItem, 66.0f, order[i]);
+                    menuRows.back().catIdx = i + 1 < order.size() ? order[i + 1] : -1;
                 }
             }
         } else {

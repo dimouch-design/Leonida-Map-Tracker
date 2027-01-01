@@ -8,6 +8,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 - **Les filtres en familles** : douze grandes tuiles avec leur avancement, à montrer ou cacher d'un clic ; « › » ouvre leurs catégories une par une. La recherche est sur la même page et propose aussi les catégories. Vos filtres et vos préréglages sont gardés tels quels.
 - **Vos statistiques** (Progrès > Ma partie) : 50 chiffres que le jeu tient lui-même, comme le plus long wheelie, les balles tirées, les distances, l'argent ou les étoiles semées. Le mod ne fait que les lire.
 - **Cent étoiles à gagner** : 33 badges de trois étoiles et un badge caché. Ce que vous avez déjà fait compte dès le premier lancement. Les objets ramassés par jour et leur record partent de cette version. Tout est dans `stats.json`, à côté de `progress.json`. Les messages se coupent dans Réglages > Les plus utiles.
+- **Objectifs et quartiers en tuiles** : chaque objectif a son icône, sa barre et un bouton « ➜ » pour y aller. Ce qui est le plus près de la fin vient en premier, ce qui est fini en dernier. « À cocher » signale ce que le jeu compte et qui manque sur la carte.
 - **Ce qui est tout près** : l'accueil montre les deux étoiles les plus proches et ce qu'il reste à faire (« encore 5 m »).
 - **Vos records battus** : un message à l'ouverture de la carte, et le record marqué « nouveau » jusqu'à la fermeture du jeu.
 - **Des pages plus vivantes** : les barres, l'anneau et les étoiles s'animent à l'ouverture, sauf si les animations de Windows sont coupées.

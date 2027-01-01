@@ -5332,17 +5332,13 @@ int main(int argc, char** argv) {
             const std::string written = fileText();
             CHECK(!written.empty() && click(lmap::BTN_TAB_PROGRESS) && st.activeTab == lmap::MenuTab::Progress);
             draw();
-            CHECK(st.menuRows.size() == lines.size() + lmap::kProgressGroups);
+            CHECK(st.menuRows.size() == 6 + 10 + 2 + lmap::kProgressGroups);  // 12, 20 and 3 lines, two to a row
             auto clickLine = [&](const char* key) {
-                for (size_t i = 0; i < st.menuRows.size(); ++i) {
-                    if (st.menuRows[i].kind != lmap::MenuListRow::Kind::ProgressItem || st.menuRows[i].progressIdx != line(key)) continue;
-                    st.listScroll = std::clamp(static_cast<float>(i) * 31.0f - 60.0f, 0.0f, st.listMaxScroll);
-                    draw();
-                    const float y = st.listRect.top + static_cast<float>(i) * 31.0f - st.listScroll + 12.0f;
-                    input.onLButtonDown(st, bridge, tel, st.listRect.left + 60.0f, y);
-                    input.onLButtonUp(st);
-                    draw();
-                    return true;
+                draw();
+                for (const auto& row : st.menuRows) {
+                    if (row.kind != lmap::MenuListRow::Kind::ProgressItem || (row.progressIdx != line(key) && row.catIdx != line(key))) continue;
+                    st.listScroll = std::clamp(row.y - 60.0f, 0.0f, st.listMaxScroll);
+                    return click(lmap::BTN_LINE_0 + line(key));
                 }
                 return false;
             };
@@ -5407,17 +5403,13 @@ int main(int argc, char** argv) {
                 // The view and its lines, by real clicks
                 CHECK(click(lmap::BTN_PROGRESS_DISTRICTS) && st.progressByDistrict);
                 draw();
-                CHECK(st.menuRows.size() == 29);
+                CHECK(st.menuRows.size() == 15);  // 29 of them, two to a row
                 auto clickDistrict = [&](int d) {
-                    for (size_t i = 0; i < st.menuRows.size(); ++i) {
-                        if (st.menuRows[i].kind != lmap::MenuListRow::Kind::District || st.menuRows[i].progressIdx != d) continue;
-                        st.listScroll = std::clamp(static_cast<float>(i) * 31.0f - 60.0f, 0.0f, st.listMaxScroll);
-                        draw();
-                        const float y = st.listRect.top + static_cast<float>(i) * 31.0f - st.listScroll + 12.0f;
-                        input.onLButtonDown(st, bridge, tel, st.listRect.left + 60.0f, y);
-                        input.onLButtonUp(st);
-                        draw();
-                        return true;
+                    draw();
+                    for (const auto& row : st.menuRows) {
+                        if (row.kind != lmap::MenuListRow::Kind::District || (row.progressIdx != d && row.catIdx != d)) continue;
+                        st.listScroll = std::clamp(row.y - 60.0f, 0.0f, st.listMaxScroll);
+                        return click(lmap::BTN_DISTRICT_0 + d);
                     }
                     return false;
                 };
@@ -5579,7 +5571,7 @@ int main(int argc, char** argv) {
                 CHECK(!st.data.loadDistricts(file) && !st.districtsAvailable());
                 CHECK((st.padHiddenRows(false) & lmap::padRowBit(lmap::PadRow::District)) != 0);
                 draw();
-                CHECK(st.menuRows.size() == lines.size() + lmap::kProgressGroups);  // the goals, whatever the view chosen
+                CHECK(st.menuRows.size() == 6 + 10 + 2 + lmap::kProgressGroups);  // 12, 20 and 3 lines, two to a row  // the goals, whatever the view chosen
                 CHECK(st.data.loadDistricts(st.baseDir / "data" / "districts.txt") && st.data.districts.size() == 29);
                 st.progressByDistrict = false;
                 st.gameProgress = progressBefore;

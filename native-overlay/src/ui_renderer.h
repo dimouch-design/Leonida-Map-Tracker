@@ -50,6 +50,9 @@ private:
     void drawMapIcon(ID2D1DeviceContext* dc, float x, float y, float size);
     void drawWords(ID2D1DeviceContext* dc, const std::wstring& text, IDWriteTextFormat* font, const D2D1_RECT_F& r, uint32_t rgb,
                    float alpha = 1.0f);
+    std::vector<OverlayAppState::DistrictCount> m_districtCounts;  // for this picture
+    void renderLine(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const PlayerTelemetry& tel, int lineIdx, const D2D1_RECT_F& r);
+    void renderDistrict(ID2D1DeviceContext* dc, OverlayAppState& st, int district, const D2D1_RECT_F& r);
     bool m_motion = false;
     int m_page = -1;         // what was shown last, to tell when another page opens
     double m_pageSince = 0.0;

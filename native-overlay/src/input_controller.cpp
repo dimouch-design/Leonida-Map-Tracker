@@ -865,6 +865,10 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         if (goal < static_cast<int>(st.homeGoals.size())) goToLine(st, bridge, tel, st.homeGoals[static_cast<size_t>(goal)]);
         return;
     }
+    const int lineCount = static_cast<int>(kProgressLines);
+    if (const int line = btnId - BTN_LINE_0; line >= 0 && line < lineCount) return toggleLine(st, line);
+    if (const int line = btnId - BTN_LINE_GO_0; line >= 0 && line < lineCount) return goToLine(st, bridge, tel, line);
+    if (const int district = btnId - BTN_DISTRICT_0; district >= 0 && district < static_cast<int>(st.data.districts.size())) return toggleDistrict(st, district);
     if (const int star = btnId - BTN_HOME_STAR_0; star >= 0 && star < 2) {  // to the page of its badge
         if (star < static_cast<int>(st.homeStars.size())) {
             st.badgeFamily = static_cast<int>(badges()[static_cast<size_t>(st.homeStars[static_cast<size_t>(star)].badge)].family);
@@ -1498,6 +1502,35 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
     }
 }
 
+// The markers left of a line alone on the map; again: the player's own filters
+void InputController::toggleLine(OverlayAppState& st, int lineIdx) {
+    if (st.progressFocus == lineIdx) {
+        st.endProgressFocus();
+        st.showToast(tr(st, "input.progress_filters_back"));
+    } else if (st.startProgressFocus(lineIdx)) {
+        const auto& line = progressLines()[lineIdx];
+        const auto n = st.progressMarkers(line);
+        wchar_t buf[200];
+        std::swprintf(buf, 200, tr(st, "input.progress_left_d"), n.total - n.collected);
+        st.showToast(std::wstring(tr(st, line.textKey)) + buf, 4.0);
+    } else {
+        st.showToast(tr(st, "input.progress_no_marker"), 3.0);
+    }
+}
+
+void InputController::toggleDistrict(OverlayAppState& st, int district) {
+    if (st.data.districtFilter == district) {
+        st.endProgressFocus();
+        st.showToast(tr(st, "input.progress_filters_back"));
+    } else if (st.startDistrictFocus(district)) {
+        wchar_t buf[200];
+        std::swprintf(buf, 200, tr(st, "input.progress_left_d"), st.districtCounts()[district].left);
+        st.showToast(st.data.districts[district].displayName() + buf, 4.0);
+    } else {
+        st.showToast(tr(st, "input.district_done"), 3.0);
+    }
+}
+
 void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel,
                                       int rowIdx, bool toggleGroupBox, int dir) {
     if (rowIdx < 0 || rowIdx >= static_cast<int>(st.menuRows.size())) return;
@@ -1539,30 +1572,6 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
             st.detailScroll = 0.0f;
             st.showToast(tr(st, "input.pinned") + m->displayTitle() +
                          tr(st, "input.view_details_on_right_or_press"), 2.5);
-        }
-    } else if (row.kind == MenuListRow::Kind::ProgressItem) {
-        if (st.progressFocus == row.progressIdx) {
-            st.endProgressFocus();
-            st.showToast(tr(st, "input.progress_filters_back"));
-        } else if (st.startProgressFocus(row.progressIdx)) {
-            const auto& line = progressLines()[row.progressIdx];
-            const auto n = st.progressMarkers(line);
-            wchar_t buf[200];
-            std::swprintf(buf, 200, tr(st, "input.progress_left_d"), n.total - n.collected);
-            st.showToast(std::wstring(tr(st, line.textKey)) + buf, 4.0);
-        } else {
-            st.showToast(tr(st, "input.progress_no_marker"), 3.0);
-        }
-    } else if (row.kind == MenuListRow::Kind::District) {
-        if (st.data.districtFilter == row.progressIdx) {
-            st.endProgressFocus();
-            st.showToast(tr(st, "input.progress_filters_back"));
-        } else if (st.startDistrictFocus(row.progressIdx)) {
-            wchar_t buf[200];
-            std::swprintf(buf, 200, tr(st, "input.progress_left_d"), st.districtCounts()[row.progressIdx].left);
-            st.showToast(st.data.districts[row.progressIdx].displayName() + buf, 4.0);
-        } else {
-            st.showToast(tr(st, "input.district_done"), 3.0);
         }
     } else if (row.kind == MenuListRow::Kind::SettingItem) {
         executeButton(st, bridge, tel, row.settingId, dir);

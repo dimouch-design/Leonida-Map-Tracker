@@ -222,7 +222,7 @@ const UiStringDef kUiStrings[] = {
     {"progress.hoops", L"Basketball hoops"},
     {"progress.jewelry", L"Jewelry sold"},
     {"progress.kenton", L"Kenton's sets"},
-    {"progress.legend", L"✓ ticked on the map. Orange: the game has more."},
+    {"progress.legend", L"Click: show only these on the map. ➜: go there."},
     {"progress.legend_focus", L"Only what is left. Click the line again to go back."},
     {"progress.meditation", L"Meditation spots"},
     {"progress.minigolf", L"Mini golf courses"},
@@ -572,4 +572,6 @@ const UiStringDef kUiStrings[] = {
     {"record.tag", L"new"},
     {"home.week_empty", L"Pick something up: your week fills up here."},
     {"home.record", L"best: %d"},
+    {"progress.to_tick", L"%d to tick"},
+    {"progress.done_of", L"%d of %d done"},
 };
