@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Stand: Version 1.54 · Spiel-Build <code>1794606036</code> · VODKA + ViceHook oder VISE · Mod von <b>Dimouch-Mod</b><br>
+  <sub>Stand: Version 1.55 · Spiel-Build <code>1794606036</code> · VODKA + ViceHook oder VISE · Mod von <b>Dimouch-Mod</b><br>
   Inoffizielle Weiterentwicklung von LeonidaInteractiveMap 1.0.0 (<a href="#lizenzen-und-dank">Dank</a>)</sub>
 </p>
 
@@ -37,7 +37,8 @@ Ein `.asi`-Plugin, das Sammelobjekte und interessante Orte **auf der Karte des S
 
 - 🗺️ **Über 5.000 Markierungen** auf der Pausenkarte, mit Detailkarte, bedienbar mit Maus und Controller.
 - ✅ **Automatisches Abhaken:** Die Mod fragt das Spiel, was du gefunden hast. Bei vielen Objekten klappt das auch für Funde vor der Installation.
-- 💯 **Reiter „100%“:** Was das Spiel zählt, Zeile für Zeile, und was dir noch fehlt.
+- 💯 **Dein Weg zu 100 %:** Was das Spiel zählt, Ziel für Ziel, und was dir noch fehlt.
+- 📊 **Statistik und Abzeichen:** 50 Werte aus dem Spiel, deine Rekorde und 100 Sterne zum Sammeln. Was du schon geschafft hast, zählt mit.
 - 🏙️ **Fortschritt nach Viertel:** 29 Viertel, wie weit jedes ist, und eine Tour zu dem, was dort noch fehlt.
 - ↩️ **Fortschritt wiederherstellen:** jeden Spieltag eine Kopie, in den Einstellungen mit zwei Klicks zurückgeholt.
 - 🔁 **Mit geladenem Spielstand abgleichen:** Neues Spiel oder älterer Spielstand? Ein Knopf in den Einstellungen entfernt die Häkchen, die dieser Spielstand nicht hat.
@@ -78,8 +79,8 @@ Getestet ist die Mod mit ViceHook 0.10.0 und 0.3.3.
 <summary><b>Aktualisieren, prüfen, entfernen, VISE</b></summary>
 
 - **Mit VISE** (empfohlen): Kopiere dieselben Dateien in den Ordner `plugins` statt `mods`. Das Protokoll ist dann `vise.log` neben `vodka.exe`; die Zeilen der Mod beginnen mit `[ViceHook] [LeonidaMap]`. Getestet mit VISE 0.9.1.
-- **Prüfen, ob es läuft:** In `mods\ViceHook.log` steht eine Zeile `Initializing LeonidaNativeMap v1.54`.
-- **Aktualisieren:** Beende das Spiel und ersetze `LeonidaNativeMap.asi` sowie die Ordner `data` und `icons`. Behalte `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` und `learned_items.txt`. Darin stecken deine Einstellungen, Filter, Vorlagen, dein Fortschritt und die gelernten Zuordnungen.
+- **Prüfen, ob es läuft:** In `mods\ViceHook.log` steht eine Zeile `Initializing LeonidaNativeMap v1.55`.
+- **Aktualisieren:** Beende das Spiel und ersetze `LeonidaNativeMap.asi` sowie die Ordner `data` und `icons`. Behalte `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json`, `stats.json` und `learned_items.txt`. Darin stecken deine Einstellungen, Filter, Vorlagen, dein Fortschritt und die gelernten Zuordnungen.
 - **Nur eine Karten-Mod auf einmal:** Entferne `LeonidaMap.asi` (die ursprüngliche Ausgabe) und ältere Kopien dieser Mod unter anderem Namen. Sie würden sonst mitgeladen.
 - **Dein Fortschritt** liegt in `LeonidaMap\progress.json`, daneben eine Sicherung (`progress.json.bak`). Um bei null zu beginnen, beende das Spiel und lösche beide.
 - **Entfernen:** Lösche `LeonidaNativeMap.asi` und den Ordner `LeonidaMap`.
@@ -139,7 +140,13 @@ Laufen die Symbole beim Verschieben der Karte voraus oder hinterher? Dann probie
   <br><sub>Eine Tour, über die Detailkarte gestartet: Das Ziel liegt auf dem nächsten Eimer (83 m). Mit VISE trägt die Markierung das Symbol der Mod.</sub>
 </p>
 
-- **Dein Weg zu 100 %:** Der Reiter **100%** zeigt den Gesamtwert des Spiels und seine **35 Zeilen** neben der Zahl der abgehakten Markierungen. **Orange** heißt: Das Spiel zählt mehr als die Karte. Klick auf eine Zeile, um nur den Rest davon zu sehen. Ein zweiter Klick bringt deine Filter zurück. Manche Zeilen haben keine Markierung, zum Beispiel Geld, Tiere oder Herausforderungen.
+- **Dein Weg zu 100 %:** Die Seite **Fortschritt** zeigt den Gesamtwert des Spiels und seine **35 Ziele**, das fast geschaffte zuerst. Klick auf ein Ziel, um nur den Rest davon zu sehen. Ein zweiter Klick bringt deine Filter zurück. Manche Ziele haben keine Markierung, zum Beispiel Geld, Tiere oder Herausforderungen.
+
+<p align="center">
+  <img src="docs/images/menu-de.webp" alt="Vier Seiten des Menüs: Start, Fortschritt, Statistik und Abzeichen" width="100%">
+  <br><sub>Vier Seiten des Menüs: Start, Fortschritt, Statistik und Abzeichen. Von der Mod außerhalb des Spiels gezeichnet, mit Beispielwerten.</sub>
+</p>
+
 - **Sammelstand:** eine Tafel, die je Gruppe zeigt, was noch fehlt. Bei geöffnetem Menü ziehst du sie mit der Maus.
 - **Abgleich mit dem Spiel:** Was das Spiel als gefunden meldet, wird abgehakt, auf Wunsch mit einem kurzen Ton. Die Mod nimmt nie einen Haken weg.
 - **Symbole auf der Minimap:** Das Spiel zeigt die **5, 10 oder 20 nächsten fehlenden Objekte** im Umkreis von 300 m. Das ist anfangs **ausgeschaltet**.

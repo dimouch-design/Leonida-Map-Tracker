@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Wersja 1.54 · build gry <code>1794606036</code> · VODKA + ViceHook albo VISE · mod autorstwa <b>Dimouch-Mod</b><br>
+  <sub>Wersja 1.55 · build gry <code>1794606036</code> · VODKA + ViceHook albo VISE · mod autorstwa <b>Dimouch-Mod</b><br>
   Nieoficjalna kontynuacja LeonidaInteractiveMap 1.0.0 (<a href="#licencje-i-podziękowania">podziękowania</a>)</sub>
 </p>
 
@@ -37,7 +37,8 @@ Plugin `.asi`, który pokazuje znajdźki i ciekawe miejsca **na mapie gry**, zar
 
 - 🗺️ **Ponad 5000 znaczników** na mapie pauzy, z kartą szczegółów, obsługa myszą i padem.
 - ✅ **Automatyczne odhaczanie:** mod pyta grę, co już znalazłeś. Przy wielu obiektach działa to też dla znalezisk sprzed instalacji.
-- 💯 **Zakładka „100%”:** co liczy gra, wiersz po wierszu, i czego ci jeszcze brakuje.
+- 💯 **Twoja droga do 100%:** co liczy gra, cel po celu, i czego ci jeszcze brakuje.
+- 📊 **Staty i odznaki:** 50 liczb prowadzonych przez samą grę, twoje rekordy i 100 gwiazdek do zdobycia. To, co już masz za sobą, też się liczy.
 - 🏙️ **Postęp według dzielnicy:** 29 dzielnic, procent ukończenia każdej i objazd po tym, czego w niej brakuje.
 - ↩️ **Przywracanie postępu:** jedna kopia na każdy dzień gry, przywracana dwoma kliknięciami w ustawieniach.
 - 🔁 **Dopasuj do wczytanego zapisu:** nowa gra albo starszy zapis? Przycisk w ustawieniach usuwa odhaczenia, których ten zapis nie ma.
@@ -78,8 +79,8 @@ Mod przetestowano z ViceHook 0.10.0 i 0.3.3.
 <summary><b>Aktualizacja, sprawdzanie, usuwanie, VISE</b></summary>
 
 - **Z VISE** (polecane): skopiuj te same pliki do folderu `plugins` zamiast `mods`. Dziennik to wtedy `vise.log` obok `vodka.exe`; wiersze moda zaczynają się od `[ViceHook] [LeonidaMap]`. Przetestowane z VISE 0.9.1.
-- **Czy działa?** W `mods\ViceHook.log` jest wiersz `Initializing LeonidaNativeMap v1.54`.
-- **Aktualizacja:** zamknij grę i podmień `LeonidaNativeMap.asi` oraz foldery `data` i `icons`. Zachowaj `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` i `learned_items.txt`. Są w nich twoje ustawienia, filtry, zestawy, postępy i wyuczone dopasowania.
+- **Czy działa?** W `mods\ViceHook.log` jest wiersz `Initializing LeonidaNativeMap v1.55`.
+- **Aktualizacja:** zamknij grę i podmień `LeonidaNativeMap.asi` oraz foldery `data` i `icons`. Zachowaj `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json`, `stats.json` i `learned_items.txt`. Są w nich twoje ustawienia, filtry, zestawy, postępy i wyuczone dopasowania.
 - **Tylko jeden mod mapy naraz:** usuń `LeonidaMap.asi` (oryginalne wydanie) i starsze kopie tego moda pod inną nazwą. Inaczej wczytają się razem z nim.
 - **Twoje postępy** są w `LeonidaMap\progress.json`, obok kopia zapasowa (`progress.json.bak`). Żeby zacząć od zera, zamknij grę i usuń oba pliki.
 - **Usuwanie:** usuń `LeonidaNativeMap.asi` i folder `LeonidaMap`.
@@ -139,7 +140,7 @@ Ikony wyprzedzają mapę albo za nią nie nadążają, gdy ją przesuwasz? Spró
   <br><sub>Objazd uruchomiony z karty szczegółów: cel jest na najbliższym wiadrze (83 m). Z VISE znacznik ma ikonę moda.</sub>
 </p>
 
-- **Twoja droga do 100%:** zakładka **100%** pokazuje ogólny wynik gry i jego **35 wierszy** obok liczby odhaczonych znaczników. **Pomarańczowy** oznacza, że gra liczy więcej, niż jest na mapie. Kliknij wiersz, żeby zobaczyć tylko to, co z niego zostało. Drugie kliknięcie przywraca twoje filtry. Niektóre wiersze nie mają znaczników, na przykład pieniądze, zwierzęta czy wyzwania.
+- **Twoja droga do 100%:** strona **Postęp** pokazuje ogólny wynik gry i jego **35 celów**, najpierw te prawie skończone. Kliknij cel, żeby zobaczyć tylko to, co z niego zostało. Drugie kliknięcie przywraca twoje filtry. Niektóre cele nie mają znaczników, na przykład pieniądze, zwierzęta czy wyzwania.
 - **Licznik znajdziek:** tablica, która dla każdej grupy pokazuje, czego jeszcze brakuje. Przy otwartym menu przeciągasz ją myszą.
 - **Synchronizacja z grą:** to, co gra zgłasza jako znalezione, zostaje odhaczone, jeśli chcesz, z krótkim dźwiękiem. Mod nigdy nie zdejmuje odhaczenia.
 - **Ikony na minimapie:** gra pokazuje **5, 10 lub 20 najbliższych brakujących obiektów** w promieniu 300 m. Na początku jest to **wyłączone**.

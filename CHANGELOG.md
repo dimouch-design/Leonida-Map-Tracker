@@ -2,7 +2,7 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
-## À venir
+## 1.55 — 1er janvier 2027
 
 - **Un nouveau menu, centré sur votre partie.** Il s'ouvre sur un accueil : l'avancement du jeu, votre session, ce qui est bientôt fini avec un bouton « Y aller », vos objets des sept derniers jours et votre dernier badge. Six pages avec leur icône : Accueil, Carte, Progrès, Stats, Succès, Réglages.
 - **Les filtres en familles** : douze grandes tuiles avec leur avancement, à montrer ou cacher d'un clic ; « › » ouvre leurs catégories une par une. La recherche est sur la même page et propose aussi les catégories. Vos filtres et vos préréglages sont gardés tels quels.

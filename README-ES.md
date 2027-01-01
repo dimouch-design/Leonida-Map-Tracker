@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Versión 1.54 · build del juego <code>1794606036</code> · VODKA + ViceHook o VISE · mod de <b>Dimouch-Mod</b><br>
+  <sub>Versión 1.55 · build del juego <code>1794606036</code> · VODKA + ViceHook o VISE · mod de <b>Dimouch-Mod</b><br>
   Continuación no oficial de LeonidaInteractiveMap 1.0.0 (<a href="#licencias-y-créditos">créditos</a>)</sub>
 </p>
 
@@ -37,7 +37,8 @@ Un plugin `.asi` que muestra los coleccionables y los lugares de interés **en e
 
 - 🗺️ **Más de 5.000 marcadores** en el mapa de pausa, con ficha de detalle, y se maneja con ratón y mando.
 - ✅ **Marcado automático:** el mod le pregunta al juego qué has encontrado. Con muchos objetos funciona también para lo que encontraste antes de instalarlo.
-- 💯 **Pestaña «100%»:** lo que cuenta el juego, línea por línea, y lo que aún te falta.
+- 💯 **Tu camino al 100 %:** lo que cuenta el juego, objetivo por objetivo, y lo que aún te falta.
+- 📊 **Datos e insignias:** 50 cifras que lleva el propio juego, tus récords y 100 estrellas por ganar. Lo que ya has hecho cuenta.
 - 🏙️ **Progreso por barrio:** 29 barrios, el porcentaje de cada uno y un recorrido por lo que falta en él.
 - ↩️ **Restaurar el progreso:** una copia por día de juego, que se recupera con dos clics en los ajustes.
 - 🔁 **Ajustar a la partida cargada:** ¿partida nueva o más antigua? Un botón en los ajustes quita las marcas que esa partida no tiene.
@@ -78,8 +79,8 @@ El mod está probado con ViceHook 0.10.0 y 0.3.3.
 <summary><b>Actualizar, comprobar, desinstalar, VISE</b></summary>
 
 - **Con VISE** (recomendado): copia los mismos archivos en la carpeta `plugins` en lugar de `mods`. El registro es entonces `vise.log`, junto a `vodka.exe`; las líneas del mod empiezan por `[ViceHook] [LeonidaMap]`. Probado con VISE 0.9.1.
-- **Comprobar que funciona:** en `mods\ViceHook.log` aparece una línea `Initializing LeonidaNativeMap v1.54`.
-- **Actualizar:** cierra el juego y sustituye `LeonidaNativeMap.asi` y las carpetas `data` e `icons`. Conserva `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` y `learned_items.txt`. Ahí están tus ajustes, filtros, plantillas, tu progreso y las asociaciones aprendidas.
+- **Comprobar que funciona:** en `mods\ViceHook.log` aparece una línea `Initializing LeonidaNativeMap v1.55`.
+- **Actualizar:** cierra el juego y sustituye `LeonidaNativeMap.asi` y las carpetas `data` e `icons`. Conserva `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json`, `stats.json` y `learned_items.txt`. Ahí están tus ajustes, filtros, plantillas, tu progreso y las asociaciones aprendidas.
 - **Un solo mod de mapa a la vez:** quita `LeonidaMap.asi` (la versión original) y las copias antiguas de este mod con otro nombre. Si no, se cargarían también.
 - **Tu progreso** está en `LeonidaMap\progress.json`, con una copia de seguridad al lado (`progress.json.bak`). Para empezar de cero, cierra el juego y borra los dos.
 - **Desinstalar:** borra `LeonidaNativeMap.asi` y la carpeta `LeonidaMap`.
@@ -139,7 +140,7 @@ Abre el mapa y pulsa `N`. En los ajustes, en «Idioma / Language», elige **Espa
   <br><sub>Un recorrido iniciado desde la ficha: el destino está en el cubo más cercano (83 m). Con VISE, el marcador lleva el icono del mod.</sub>
 </p>
 
-- **Tu camino al 100 %:** la pestaña **100%** muestra el total del juego y sus **35 líneas** junto al número de marcadores marcados. **Naranja** significa que el juego cuenta más que el mapa. Haz clic en una línea para ver solo lo que falta de ella. Un segundo clic recupera tus filtros. Algunas líneas no tienen marcador, por ejemplo el dinero, los animales o los desafíos.
+- **Tu camino al 100 %:** la página **Progreso** muestra el total del juego y sus **35 objetivos**, primero los que están casi terminados. Haz clic en un objetivo para ver solo lo que falta de él. Un segundo clic recupera tus filtros. Algunos objetivos no tienen marcador, por ejemplo el dinero, los animales o los desafíos.
 - **Contador de colección:** un panel que muestra por grupo lo que aún falta. Con el menú abierto, lo mueves con el ratón.
 - **Sincronización con el juego:** lo que el juego da por encontrado se marca, si quieres con un sonido corto. El mod nunca quita una marca.
 - **Iconos en el minimapa:** el juego muestra los **5, 10 o 20 objetos más cercanos que te faltan** en 300 m a la redonda. Al principio está **desactivado**.

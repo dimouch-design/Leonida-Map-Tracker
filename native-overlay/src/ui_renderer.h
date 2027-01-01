@@ -71,6 +71,7 @@ private:
                            const PlayerTelemetry& tel);
     void renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons);
     float textHeight(const std::wstring& text, IDWriteTextFormat* font, float width) const;
+    float textWidth(const std::wstring& text, IDWriteTextFormat* font) const;
     void renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                           const PlayerTelemetry& tel);
     // The mod's icons on the game's minimap (minimap_mode=mod), in its frame on screen

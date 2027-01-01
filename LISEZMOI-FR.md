@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.54`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.55`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -35,7 +35,7 @@ Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing Le
 
 ### Préréglages de filtres (depuis la 1.11)
 
-- Onglet Filtres, sous Essentiels / Tous / Aucun : `+ Enregistrer ces filtres` (ou `+ Préréglage`) ouvre un champ de nom (20 caractères au plus) ; Entrée ou `✓` enregistre, Échap ou `✕` annule. Un clic sur un préréglage l'applique ; il est en violet quand les filtres affichés lui correspondent exactement.
+- Page Carte, sous les filtres rapides : `+ Enregistrer ces filtres` (ou `+ Préréglage`) ouvre un champ de nom (20 caractères au plus) ; Entrée ou `✓` enregistre, Échap ou `✕` annule. Un clic sur un préréglage l'applique ; il est en violet quand les filtres affichés lui correspondent exactement.
 - Enregistrer sous un nom existant, quelle que soit sa casse, le remplace. Suppression : `✕` au survol, puis un second clic sur « Supprimer ? » ; tout autre clic y renonce. 8 préréglages au maximum.
 - Un préréglage contient les catégories affichées des deux sources (MapGenie et Gamersky), pas le choix de la source. L'appliquer masque toutes les autres catégories, et met aussi à jour `filters.txt`.
 - Fichier `LeonidaMap\presets.txt`, en UTF-8 : une ligne `preset\t<nom>`, puis une ligne `<source>\t<groupe>\t<catégorie>` par catégorie affichée. Une catégorie inconnue de la version installée est conservée dans le fichier.
@@ -59,7 +59,7 @@ Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing Le
 
 ### Filtres gardés d'une partie à l'autre (depuis la 1.9)
 
-- Les catégories affichées (onglet Filtres) sont enregistrées dans `LeonidaMap\filters.txt` à chaque changement : case d'une catégorie ou d'un groupe, boutons Essentiels / Tous / Aucun, et catégorie activée en épinglant un résultat de recherche. Elles sont relues au chargement des données.
+- Les catégories affichées (page Carte) sont enregistrées dans `LeonidaMap\filters.txt` à chaque changement : case d'une catégorie ou d'un groupe, boutons Essentiels / Tous / Aucun, et catégorie activée en épinglant un résultat de recherche. Elles sont relues au chargement des données.
 - Une ligne par catégorie, en UTF-8 : `<source>\t<1 affichée, 0 masquée>\t<groupe>\t<catégorie>`, avec les noms d'origine des données (anglais pour MapGenie, chinois pour Gamersky), qui ne dépendent pas de la langue de l'interface. Un test vérifie que chaque couple groupe + catégorie est unique.
 - Une catégorie absente du fichier (ajoutée par une mise à jour des données) garde le préréglage Essentiels ; les lignes inconnues ou abîmées sont ignorées. Sans fichier, rien ne change par rapport aux versions précédentes.
 - Écriture dans `filters.txt.tmp` puis remplacement, pour ne pas laisser de fichier à moitié écrit. Ni `progress.json` ni le `.ini` ne sont touchés.
@@ -131,6 +131,15 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 - **Icônes des déchets** : 11 dessins (`armchair` à `rim`) dans `scripts/data/arcade_icons.txt` (Arcade), avec leurs versions Néon et Stickers dans les planches `assets/icons`.
 - **CI** : `.github/workflows/build.yml` compile le mod et lance les deux tests sous Windows.
 
+### Menu, stats et badges (1.55)
+
+- **Pages** : `MenuTab` (`app_state.h`) ; Accueil, Stats, Succès et menu à la manette dans `menu_pages.cpp`. `menu_tiles.h` range les catégories en douze familles. Les lignes de la liste ont une hauteur variable.
+- **Statistiques** : `game_stats.h` en donne 50 (nom, type, unité). Le fil de script les lit avec `STAT_ID_GET_INT` / `STAT_ID_GET_FLOAT`, propriétaire `story000` (Jason et Lucia réunis). **Lecture seule** : aucune fonction d'écriture n'est appelée. Au journal : `Statistics: 50 of 50 answered by the game`.
+- **Session, jours et records** : `play_stats.h`, `play_board.h`. Plus de 6 objets d'un coup (rattrapage au chargement) ne comptent pas comme ramassés ce jour-là.
+- **Badges** : `badges.h`, 33 badges de trois étoiles et un caché. `stats_store.cpp` enregistre `LeonidaMap\stats.json` ; le supprimer remet les jours et les badges à zéro, et ceux-ci reviennent d'après les chiffres du jeu. `badge_notice=0` coupe les messages.
+- **« À faire » sur la fiche** : `todo_line.h` (issue 52).
+- Identifiants des statistiques : [gta6-hash-database](licenses/gta6-hash-database-MIT.txt) (MIT).
+
 ### Véhicules rares (1.54)
 
 - Les 11 marqueurs « Rare Vehicle » (catégorie 29092) ne sont comptés nulle part par le jeu. `rare_vehicles.h` donne le modèle de chacun ; le marqueur est coché quand le joueur, vu à pied juste avant (`BoardingWatch`), est vu assis dans un véhicule de ce modèle à moins de 15 m. Rien n'est coché après un écran noir ni si le joueur était déjà au volant, et rien n'est jamais décoché.
@@ -147,7 +156,7 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 - **Icônes du mod** : `scripts/data/arcade_icons.txt` fait foi (dessins, palette, catégorie vers icône) ; `scripts/build_arcade_icons.py` en fait `assets/icons/{neon,arcade,stickers}_atlas.png` et `assets/data/arcade_icons.txt`, et `--png <dossier>` une image par icône, plus `collected.png` (pour un futur rendu par ViceHook, qui ne garde que 64 images). `IconAtlasManager::art` prend l'icône du mod quand la catégorie en a une, celle de sa source sinon.
 - **Thèmes du menu** : `ui_theme.h` dit ce que devient chaque couleur de l'interface dans chaque thème ; `UiRenderer::rgba` l'applique, `raw` garde la couleur telle quelle (icônes, familles). Formes dans `drawPanel`, `drawPillButton`, `drawValue`, `drawSection` ; écriture Consolas pour Arcade. Le test vérifie un contraste d'au moins 4,5 pour les textes.
 - **Touches réglables** : `KeyAction`, `Config::setKey`, capture dans `InputController::captureKey` ; `keyQuietUntil` empêche la même pression, reçue aussi par ViceHook, d'agir. Le contrôle à la manette a été essayé puis abandonné : ViceHook ne cache au jeu que la croix, A et B.
-- **Réglages en sections** (`settingsOpen`) et onglet Filtres rangé sous trois titres.
+- **Réglages en sections** (`settingsOpen`) et onglet Filtres rangé sous trois titres (remplacé en 1.55 par la page Carte, en douze familles).
 
 ### Affichage impossible et fiche épinglée (1.23)
 
@@ -179,7 +188,7 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 - Le mod lit la statistique `totalprogressmade` (`0xD3526971`, propriétaire `story000`, nombre décimal) avec `STAT_ID_GET_FLOAT` : sans qualificatif, le total ; avec celui d'une ligne, la part faite en pour cent. Les 35 lignes, objectifs, poids et codes sont dans `game_progress.h`, d'après [SumoNoir Achievements](https://github.com/Sumo1433/SumoNoir-Achievements) (MIT).
 - Lecture toutes les cinq secondes environ pendant la partie (les scripts du jeu s'arrêtent quand sa carte est ouverte). Vérifié en jeu : 35 réponses sur 35, et la somme des lignes pondérées redonne le total. Pas vérifié : si chaque ligne change dès l'action faite ou seulement à la sauvegarde.
 - Rien n'est coché à partir de ces chiffres : le jeu donne un nombre par ligne, pas lesquels. Le nombre de marqueurs cochés n'est affiché que pour les lignes où un marqueur vaut une unité du jeu.
-- Un clic sur une ligne met de côté les filtres du joueur, en mémoire seulement : `filters.txt` n'est pas touché, et ils reviennent au second clic, en ouvrant l'onglet Filtres ou au prochain lancement.
+- Un clic sur une ligne met de côté les filtres du joueur, en mémoire seulement : `filters.txt` n'est pas touché, et ils reviennent au second clic, en ouvrant la page Carte ou au prochain lancement.
 
 ### Repères sur la mini-carte (depuis la 1.1)
 

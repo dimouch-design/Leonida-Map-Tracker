@@ -8323,9 +8323,10 @@ int main(int argc, char** argv) {
             for (int style = 0; style < lmap::Config::kIconStyles; ++style) {
                 st.cfg.iconStyle = style;
                 for (const std::string lang : {"fr", "en", "ru", "zh", "de", "es", "pt-BR", "it", "pl", "ar"}) {
-                    if (style != 2 && lang != "fr") continue;
+                    if (style != 2 && lang != "fr" && lang != "en" && lang != "de") continue;
                     st.texts.load(assetsDir / "data" / "lang", lang);
                     for (const auto& [tab, name] : {std::pair{lmap::MenuTab::Home, "accueil"}, {lmap::MenuTab::Filters, "carte"},
+                                                    {lmap::MenuTab::Progress, "progres"},
                                                     {lmap::MenuTab::Stats, "stats"}, {lmap::MenuTab::Badges, "succes"}, {lmap::MenuTab::Settings, "reglages"}}) {
                         st.activeTab = tab;
                         st.badgeFamily = 1;

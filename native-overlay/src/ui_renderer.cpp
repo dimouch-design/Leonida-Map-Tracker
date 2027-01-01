@@ -1718,6 +1718,9 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 }
                 drawValue(dc, vr, val, on);
             } else {
+                // The value whole when the name leaves it the room ("Exact spot" was cut)
+                const float room = rr.right - rr.left - 34.0f - textWidth(name, m_fontSmall.Get());
+                valueW = std::max(valueW, std::min(textWidth(val, m_fontSmallCenter.Get()) + 16.0f, room));
                 m_brush->SetColor(rgba(0xE8F2FF, 1.0f));
                 dc->DrawText(name.c_str(), static_cast<UINT32>(name.size()), m_fontSmall.Get(),
                              D2D1::RectF(rr.left + 12.0f, rr.top, rr.right - valueW - 12.0f, rr.bottom), m_brush.Get());
@@ -1870,6 +1873,18 @@ float UiRenderer::textHeight(const std::wstring& text, IDWriteTextFormat* font, 
         at = end + 1;
     }
     return static_cast<float>(lines) * 17.0f;
+}
+
+// One line's width; 0 on PengVIn, which has no measure
+float UiRenderer::textWidth(const std::wstring& text, IDWriteTextFormat* font) const {
+#ifdef _MSC_VER
+    Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
+    DWRITE_TEXT_METRICS all{};
+    if (SUCCEEDED(m_dwrite->CreateTextLayout(text.c_str(), static_cast<UINT32>(text.size()), font, 20000.0f, 100.0f, &layout)) &&
+        SUCCEEDED(layout->GetMetrics(&all))) return all.width;
+#endif
+    (void)text; (void)font;
+    return 0.0f;
 }
 
 void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
