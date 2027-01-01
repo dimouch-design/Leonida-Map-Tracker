@@ -25,6 +25,7 @@ inline constexpr size_t kOpenedRowBytes = 24;  // model, x, y, z, and four bytes
 struct OpenedThing {
     uint64_t model = 0;
     float x = 0.0f, y = 0.0f, z = 0.0f;
+    bool live = false;  // opened while the mod looked on, not before
     using Id = std::array<int64_t, 4>;
     // The same thing keeps its model and place, to the centimetre
     Id id() const {
@@ -75,14 +76,19 @@ public:
         return true;
     }
     // Another save may be coming in: the looks start again. What was told stays so, a marker unticked by hand with it
-    void restart() { m_seen.clear(); }
+    void restart() {
+        m_seen.clear();
+        m_looks = 0;
+    }
     // Everything is told again (resync asked by the player)
     void forget() {
-        m_seen.clear();
+        restart();
         m_told.clear();
     }
     std::vector<OpenedThing> look(const std::vector<OpenedThing>& list) {
         std::vector<OpenedThing> fresh;
+        // What is there from the first look on is told at the kLooks-th: later ones were opened since
+        const bool live = ++m_looks > kLooks;
         std::map<OpenedThing::Id, int> seen;
         for (const auto& t : list) {
             const auto id = t.id();
@@ -93,6 +99,7 @@ public:
             if (looks < kLooks) continue;
             m_told.insert(id);
             fresh.push_back(t);
+            fresh.back().live = live;
         }
         m_seen = std::move(seen);
         return fresh;
@@ -100,6 +107,7 @@ public:
 
 private:
     uint64_t m_nextMs = 0;
+    int m_looks = 0;
     std::map<OpenedThing::Id, int> m_seen;  // in how many looks in a row
     std::set<OpenedThing::Id> m_told;
 };

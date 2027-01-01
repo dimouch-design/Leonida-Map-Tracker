@@ -13,6 +13,7 @@
 #include "place_state.h"
 #include "rare_vehicles.h"
 #include "game_progress.h"
+#include "game_stats.h"
 #include "game_sync.h"
 #include "icon_pixels.h"
 #include "live_map_pins.h"
@@ -128,6 +129,7 @@ struct SharedBridge {
     std::atomic<bool> saveReloaded{false};  // set by the script thread on a resync: the overlay counts the sets again from nothing
     std::mutex foundMtx;
     std::vector<uint32_t> foundHashes;
+    std::vector<uint32_t> foundLive;  // those found while playing: the others were found before, and only read now
 
     // Items matched by position: hash plus where the player stood when the game first reported it.
     struct FoundAt {
@@ -373,9 +375,14 @@ struct SharedBridge {
         return true;
     }
 
-    void pushFound(uint32_t hash) {
+    void pushFound(uint32_t hash, bool live = false) {
         std::lock_guard<std::mutex> lk(foundMtx);
-        foundHashes.push_back(hash);
+        (live ? foundLive : foundHashes).push_back(hash);
+    }
+    void takeFoundLive(std::vector<uint32_t>& out) {
+        std::lock_guard<std::mutex> lk(foundMtx);
+        out.insert(out.end(), foundLive.begin(), foundLive.end());
+        foundLive.clear();
     }
 
     void takeFound(std::vector<uint32_t>& out) {
@@ -391,6 +398,26 @@ struct SharedBridge {
     void setGameProgress(const GameProgress& p) {
         std::lock_guard<std::mutex> lk(progressMtx);
         gameProgress = p;
+    }
+
+    // The game's own statistics of the save (game_stats.h), each whole reading once. The serial changes when
+    // another save may have been loaded.
+    GameStats gameStats;
+    uint32_t gameStatsSave = 0;
+    bool gameStatsNew = false;
+    void setGameStats(const GameStats& stats, uint32_t saveSerial) {
+        std::lock_guard<std::mutex> lk(progressMtx);
+        gameStats = stats;
+        gameStatsSave = saveSerial;
+        gameStatsNew = true;
+    }
+    bool takeGameStats(GameStats& stats, uint32_t& saveSerial) {
+        std::lock_guard<std::mutex> lk(progressMtx);
+        if (!gameStatsNew) return false;
+        gameStatsNew = false;
+        stats = gameStats;
+        saveSerial = gameStatsSave;
+        return true;
     }
 
     GameProgress readGameProgress() {

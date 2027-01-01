@@ -32,6 +32,7 @@ add_library(LeonidaNativeMap SHARED
     native-overlay/src/survey_index.cpp
     native-overlay/src/photo_view.cpp
     native-overlay/src/survey_store.cpp
+    native-overlay/src/stats_store.cpp
     native-overlay/src/survey_recorder.cpp
     native-overlay/src/survey_desk.cpp
     native-overlay/src/game_capture.cpp
@@ -84,6 +85,7 @@ add_executable(leonida_native_verify
     native-overlay/src/photo_view.cpp
     native-overlay/src/game_capture.cpp
     native-overlay/src/survey_store.cpp
+    native-overlay/src/stats_store.cpp
 )
 target_compile_definitions(leonida_native_verify PRIVATE
     UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS
@@ -108,6 +110,12 @@ if (WIN32)
         endif()
         add_test(NAME ${check} COMMAND leonida_test_${check})
     endforeach()
+    add_executable(leonida_test_stats native-overlay/tests/test_stats.cpp native-overlay/src/stats_store.cpp)
+    target_compile_definitions(leonida_test_stats PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+    if (MSVC)
+        target_compile_options(leonida_test_stats PRIVATE /utf-8)
+    endif()
+    add_test(NAME stats COMMAND leonida_test_stats)
     if (MSVC)
         add_executable(leonida_test_surveys
             native-overlay/tests/test_surveys.cpp
@@ -124,6 +132,7 @@ if (WIN32)
             native-overlay/src/ui_renderer.cpp
             native-overlay/src/input_controller.cpp
             native-overlay/src/survey_store.cpp
+            native-overlay/src/stats_store.cpp
             native-overlay/src/survey_recorder.cpp
             native-overlay/src/survey_desk.cpp
             native-overlay/src/game_capture.cpp
@@ -159,6 +168,7 @@ if (WIN32)
             native-overlay/src/survey_index.cpp
             native-overlay/src/photo_view.cpp
             native-overlay/src/survey_store.cpp
+            native-overlay/src/stats_store.cpp
             native-overlay/src/survey_recorder.cpp
             native-overlay/src/survey_desk.cpp
             native-overlay/src/game_capture.cpp

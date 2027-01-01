@@ -585,6 +585,13 @@ void scriptLoop() {
     uint64_t progressResumeMs = 0;
     lmap::GameProgress progressRead;
     float progressLogged = -1.0f;
+    // The game's own statistics (game_stats.h): the menu's figures, session and badges, every ten seconds
+    const bool gameStatsOk = progressOk && vh::nativeAvailable(ID_STAT_ID_GET_INT);
+    size_t gameStatsCursor = 0;
+    uint64_t gameStatsResumeMs = 0;
+    uint32_t saveSerial = 0;
+    bool gameStatsLogged = false;
+    lmap::GameStats gameStatsRead;
     const bool hasCharacterInventory = vh::nativeAvailable(ID_INVENTORY_GET_CHARACTER_ID);
     const bool hasInventoryValid = vh::nativeAvailable(ID_INVENTORY_GET_INVENTORY_IS_VALID);
     const bool hasVehicleInventory = vh::nativeAvailable(ID_INVENTORY_GET_ID_FROM_VEHICLE) &&
@@ -609,6 +616,7 @@ void scriptLoop() {
     size_t& extraLastTotal = syncFlags.extraLastTotal;
     uint32_t inventoryIds[16] = {};
     int inventoryCount = 0;
+    int kitInventories = 0;  // at the last whole look at the weapon kits
     bool inventoryLogged = false;
     uint64_t lastPedInventoryRaw = 0;
     // Research aid: if data/../probe_names.txt exists, ask the game about each candidate
@@ -802,8 +810,9 @@ void scriptLoop() {
     lmap::PassFinds scanFinds, statFinds;
     // Told once per session, whatever is read again: a marker the player unticked since stays so
     std::unordered_set<uint32_t> told;
-    auto pushFoundOnce = [&told](uint32_t hash) {
-        if (told.insert(hash).second) g_bridge.pushFound(hash);
+    // live: found while playing, not read at a load
+    auto pushFoundOnce = [&told](uint32_t hash, bool live = false) {
+        if (told.insert(hash).second) g_bridge.pushFound(hash, live);
     };
     auto settleFinds = [&](lmap::PassFinds& finds, bool whereKnown) {
         const bool trusted = whereKnown && !finds.tooMany();
@@ -846,7 +855,7 @@ void scriptLoop() {
         if (!scanByPosition[i] || !scanBaselineDone) {
             // 'p' items found before this session: no position, only a learnt marker
             // or a complete pool can tick them (overlay thread)
-            pushFoundOnce(scanHashes[i]);
+            pushFoundOnce(scanHashes[i], scanBaselineDone);
         } else if (placed) {
             scanFinds.add({scanHashes[i], wx, wy, {}});
         }
@@ -1002,6 +1011,9 @@ void scriptLoop() {
             for (auto& place : places) place.watch = lmap::PlaceWatch{};
             placeCursor = 0;
             placeResumeMs = 0;
+            ++saveSerial;
+            gameStatsCursor = 0;  // a reading never mixes two saves
+            gameStatsResumeMs = 0;
             g_bridge.setClosedPlaces({});
             if (resyncActive) {  // the answers of two saves would be mixed: given up, asked again by the player
                 resyncActive = false;
@@ -1080,7 +1092,7 @@ void scriptLoop() {
                 if (lmap::findNearestObjectInPoolByModel64(g_bridge.gameBase, g_bridge.gameVersion, static_cast<float>(tel.wx),
                                                            static_cast<float>(tel.wy), static_cast<float>(tel.wz), lmap::kBoxReachM,
                                                            lmap::kYellowBoxModel64, box)) {
-                    g_bridge.pushOpened({lmap::kYellowBoxModel64, box.wx, box.wy, box.wz});
+                    g_bridge.pushOpened({lmap::kYellowBoxModel64, box.wx, box.wy, box.wz, true});
                 } else {  // a phone box, or a bank's deposit box
                     vh::log("Yellow boxes: the game counts one more (%d), no box known here (%.1f, %.1f, %.1f)", count, tel.wx, tel.wy, tel.wz);
                 }
@@ -1253,7 +1265,7 @@ void scriptLoop() {
                                                        reinterpret_cast<uint64_t>(&value)) != 0;
                 if (opAnswered[opCursor] && (value & 0xFFFFFFFFull) != 0) {
                     opReported[opCursor] = true;
-                    pushFoundOnce(opHashes[opCursor]);
+                    pushFoundOnce(opHashes[opCursor], extraSummaryLogged);
                 }
             }
             for (; budget > 0 && opCursor >= opHashes.size() && kitCursor < kitHashes.size(); --budget, ++kitCursor) {
@@ -1262,7 +1274,8 @@ void scriptLoop() {
                     if (vh::invoke<int>(ID_INVENTORY_GET_ITEM_COUNT, static_cast<uint64_t>(inventoryIds[i]),
                                         static_cast<uint64_t>(kitHashes[kitCursor]), static_cast<uint64_t>(0)) > 0) {
                         kitReported[kitCursor] = true;
-                        pushFoundOnce(kitHashes[kitCursor]);
+                        // the other character's weapons come with a switch: they were theirs already
+                        pushFoundOnce(kitHashes[kitCursor], extraSummaryLogged && inventoryCount == kitInventories);
                         break;
                     }
                 }
@@ -1273,7 +1286,7 @@ void scriptLoop() {
                 discAnswered[discCursor] = true;
                 if (isContentLocationDone(discItems[discCursor].locHash)) {
                     discReported[discCursor] = true;
-                    pushFoundOnce(discItems[discCursor].hash);
+                    pushFoundOnce(discItems[discCursor].hash, extraSummaryLogged);
                 }
             }
             if (opCursor >= opHashes.size() && kitCursor >= kitHashes.size() && discCursor >= discItems.size()) {
@@ -1325,7 +1338,7 @@ void scriptLoop() {
                             if (lmap::matchesFamilyCooldown(exhaustedFamilies, famItems[i].familyHash,
                                                             famItems[i].variation, famItems[i].category)) {
                                 famReported[i] = true;
-                                pushFoundOnce(famItems[i].hash);
+                                pushFoundOnce(famItems[i].hash, extraSummaryLogged);
                             }
                         }
                     }
@@ -1360,6 +1373,7 @@ void scriptLoop() {
                     }
                 }
                 opCursor = kitCursor = discCursor = 0;
+                kitInventories = inventoryCount;
                 extraResumeMs = nowMs + 10000;
                 resyncExtraDone = true;
             }
@@ -1455,7 +1469,7 @@ void scriptLoop() {
                 if (!answered || !item.stat.done(static_cast<uint32_t>(value & 0xFFFFFFFFull))) continue;
                 item.reported = true;
                 if (!lmap::isPoolKind(item.kind) || !statBaselineDone || !tel.valid) {
-                    pushFoundOnce(item.hash);
+                    pushFoundOnce(item.hash, statBaselineDone);
                 } else {
                     statFinds.add({item.hash, tel.wx, tel.wy, recentPath});
                 }
@@ -1547,6 +1561,40 @@ void scriptLoop() {
                     size_t known = 0;
                     for (float s : progressRead.share) known += s >= 0.0f ? 1 : 0;
                     vh::log("100%% checklist: %.2f%% done, %zu of %zu lines answered", progressRead.total, known, lines.size());
+                }
+            }
+        }
+
+        // 4e. The game's own statistics
+        if (gameStatsOk && pedValidTicks > 120 && !tel.screenFadedOut && nowMs >= gameStatsResumeMs) {
+            const auto& lines = lmap::statLines();
+            for (int n = 0; n < 6 && gameStatsCursor < lines.size(); ++n, ++gameStatsCursor) {
+                const auto& line = lines[gameStatsCursor];
+                alignas(16) uint64_t statId[4];
+                alignas(16) uint64_t value[2] = {0, 0};
+                lmap::makeStatId(joaat(line.base), line.qualifier[0] ? joaat(line.qualifier) : 0u, joaat("story000"), statId);
+                const auto ask = [&](bool asFloat) {
+                    value[0] = 0;
+                    return vh::invoke<int>(asFloat ? ID_STAT_ID_GET_FLOAT : ID_STAT_ID_GET_INT, reinterpret_cast<uint64_t>(statId),
+                                           reinterpret_cast<uint64_t>(value)) != 0;
+                };
+                bool asFloat = lmap::readAsFloat(line.kind);
+                bool answered = ask(asFloat);
+                // Past 2^31 (596 hours of play) the whole number turns negative: the decimal one still holds
+                if (!asFloat && answered && static_cast<int32_t>(value[0] & 0xFFFFFFFFull) < 0) answered = ask(asFloat = true);
+                const uint32_t bits = static_cast<uint32_t>(value[0] & 0xFFFFFFFFull);
+                gameStatsRead.set(line.id, lmap::checkedStat(answered, asFloat ? static_cast<double>(std::bit_cast<float>(bits))
+                                                                              : static_cast<double>(static_cast<int32_t>(bits))));
+            }
+            if (gameStatsCursor >= lines.size()) {
+                gameStatsCursor = 0;
+                gameStatsResumeMs = nowMs + 10000;
+                g_bridge.setGameStats(gameStatsRead, saveSerial);
+                if (!gameStatsLogged) {
+                    gameStatsLogged = true;
+                    size_t known = 0;
+                    for (double v : gameStatsRead.value) known += v >= 0.0 ? 1 : 0;
+                    vh::log("Statistics: %zu of %zu answered by the game", known, lines.size());
                 }
             }
         }

@@ -575,6 +575,21 @@ int main(int argc, char** argv) {
                 CHECK(boxes.nearestKeyOfCategory(123456789, -6322.457, 4495.937, 1e9).empty());
 
                 lmap::SharedBridge bridge;
+                {  // finds of a load and finds made while playing go two ways
+                    std::vector<uint32_t> before, live;
+                    bridge.pushFound(11);
+                    bridge.pushFound(12, true);
+                    bridge.takeFound(before);
+                    bridge.takeFoundLive(live);
+                    CHECK(before == std::vector<uint32_t>{11} && live == std::vector<uint32_t>{12});
+                    lmap::GameStats stats, read;
+                    uint32_t save = 0;
+                    stats.set(lmap::StatId::Shots, 10);
+                    CHECK(!bridge.takeGameStats(read, save));
+                    bridge.setGameStats(stats, 3);
+                    CHECK(bridge.takeGameStats(read, save) && save == 3 && read.get(lmap::StatId::Shots) == 10);
+                    CHECK(!bridge.takeGameStats(read, save));
+                }
                 bridge.pushOpened({lmap::kYellowBoxModel64, 1.0f, 2.0f, 3.0f});
                 CHECK(bridge.takeOpened().size() == 1 && bridge.takeOpened().empty());
                 std::puts("[PASS] Yellow boxes: one opened is ticked at its own marker, another save ticks nothing");

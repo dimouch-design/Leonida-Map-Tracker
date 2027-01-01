@@ -425,6 +425,7 @@ bool OverlayWindow::presentCopy() {
 }
 
 void OverlayWindow::releaseGraphics() {
+    m_state.board.saveNow();
     m_ui.shutdown();
     m_icons.shutdown();
     if (m_frameLatencyWaitable) {
@@ -645,6 +646,7 @@ void OverlayWindow::threadMain() {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
     m_state.data.loadAll(m_state.baseDir);
+    m_state.board.load(m_state.baseDir);
     m_state.data.applyCalibration(m_state.cfg.cal);
     m_state.loadMarkerLanguage();
     foldGamersky(m_state.data, m_state.cfg, m_state.iniPath, ProgressStore::now());
@@ -698,7 +700,7 @@ void OverlayWindow::threadMain() {
     }
     std::vector<RuntimeRefinedCoord> refinedCoords;
     size_t lastProgressCount = m_state.data.progress.collected.size();
-    std::vector<uint32_t> foundHashes;
+    std::vector<uint32_t> foundHashes, foundLive;
     std::vector<std::string> foundKeys;
     GameSyncResolver gameSyncResolver;
     std::vector<SharedBridge::FoundAt> foundAt;
@@ -826,6 +828,8 @@ void OverlayWindow::threadMain() {
     double mapOpenSec = 0.0;  // how long the map has been open
     bool setupOffered = false;
     CollectNotice collectNotice;
+    double awardNextSec = 0.0;
+    auto awardRevision = m_state.data.collectionRevision;
     const auto overlayOpen = [this] {  // the window is over the game anyway
         return m_state.nativeMap.active || m_state.menuOpen || m_state.cfg.showNearbyHud;
     };
@@ -953,14 +957,29 @@ void OverlayWindow::threadMain() {
                 m_bridge->setRefineExcluded(buildRefineExcluded());
             }
             foundHashes.clear();
+            foundLive.clear();
             m_bridge->takeFound(foundHashes);
+            m_bridge->takeFoundLive(foundLive);
             foundAt.clear();
             m_bridge->takeFoundAt(foundAt);
             const auto thingsOpened = m_bridge->takeOpened();
             const auto vehiclesBoarded = m_bridge->takeBoarded();
-            if ((!foundHashes.empty() || !foundAt.empty() || !thingsOpened.empty() || !vehiclesBoarded.empty()) && hasGameItems && m_state.cfg.gameSync) {
+            if ((!foundHashes.empty() || !foundLive.empty() || !foundAt.empty() || !thingsOpened.empty() || !vehiclesBoarded.empty()) && hasGameItems && m_state.cfg.gameSync) {
                 foundKeys.clear();
                 gameSyncResolver.resolve(gameItems, foundHashes, foundKeys, &learnedItems);
+                // Ticks what one find stands for, and counts it once for the session and the day when something was new
+                const int today = localDay();
+                const auto tickFind = [&](const std::vector<std::string>& keys, bool pickup, bool live) {
+                    const int added = m_state.data.markCollectedKeys(keys);
+                    if (added > 0 && live) m_state.board.found(pickup, today);
+                    return added;
+                };
+                for (const uint32_t hash : foundLive) {
+                    std::vector<std::string> keys;
+                    gameSyncResolver.resolve(gameItems, {hash}, keys, &learnedItems);
+                    const GameItem* item = gameItems.find(hash);
+                    positionMarked += tickFind(keys, item && isPickupKind(item->kind), true);
+                }
                 for (const auto& thing : thingsOpened) {
                     const bool box = isYellowBox(thing.model);
                     const bool scoop = isScoop(thing.model);
@@ -968,7 +987,7 @@ void OverlayWindow::threadMain() {
                     if (!box && !scoop && key.empty()) continue;
                     vh::log("Game sync: %s opened at (%.1f, %.1f): %s", box ? "yellow box" : scoop ? "SCOOP" : "safe", thing.x, thing.y,
                             key.empty() ? "not one of the map's" : key.c_str());
-                    if (!key.empty()) positionMarked += m_state.data.markCollectedKeys({key});
+                    if (!key.empty()) positionMarked += tickFind({key}, true, thing.live);
                 }
                 for (const auto& vehicle : vehiclesBoarded) {
                     const RareVehicleMatch rare = rareVehicleAt(m_state.data, vehicle);
@@ -976,7 +995,7 @@ void OverlayWindow::threadMain() {
                     vh::log("Rare vehicles: model %08X got into at (%.1f, %.1f, %.1f), %.1f m from %s: %s", vehicle.model, vehicle.x,
                             vehicle.y, vehicle.z, rare.nearestM, rare.nearest.c_str(),
                             rare.key.empty() ? "nothing ticked" : rare.key.c_str());
-                    if (!rare.key.empty()) positionMarked += m_state.data.markCollectedKeys({rare.key});
+                    if (!rare.key.empty()) positionMarked += tickFind({rare.key}, false, true);
                 }
                 // Items with no name on the map: their learnt marker, else the nearest uncollected
                 // marker of their pool, learnt when it is close enough to be trusted
@@ -995,7 +1014,7 @@ void OverlayWindow::threadMain() {
                         const std::string towed = m_state.data.nearestKeyAlong(*pool, at.trail, at.wx, at.wy, reach.fromPlayer, reach.fromPath, &away);
                         vh::log("Game sync: %s counted by the game at (%.0f, %.0f): %s, %.0f m from the path",
                                 item->progressKey.c_str(), at.wx, at.wy, towed.empty() ? "no marker near" : towed.c_str(), away);
-                        if (!towed.empty()) positionMarked += m_state.data.markCollectedKeys({towed});
+                        if (!towed.empty()) positionMarked += tickFind({towed}, false, true);
                         continue;
                     }
                     if (isPoolKind(item->kind)) {
@@ -1008,7 +1027,7 @@ void OverlayWindow::threadMain() {
                             const std::string* learnt = learnedItems.find(at.hash);
                             const std::string own = learnt ? *learnt : m_state.data.nearestUncollectedKey(*pool, at.wx, at.wy, 60.0);
                             m_surveys.matched(at.hash, own, learnt != nullptr);
-                            positionMarked += m_state.data.markCollectedKeys(known);
+                            positionMarked += tickFind(known, isPickupKind(item->kind), true);
                             continue;
                         }
                     }
@@ -1031,7 +1050,7 @@ void OverlayWindow::threadMain() {
                     m_surveys.matched(at.hash, key, false);
                     // Marked one at a time so that two pickups in a row cannot take the same marker.
                     foundKeys.push_back(key);
-                    positionMarked += m_state.data.markCollectedKeys({key});
+                    positionMarked += tickFind({key}, isPickupKind(item->kind), true);
                 }
                 const int added = m_state.data.markCollectedKeys(foundKeys) + positionMarked;
                 positionMarked = 0;
@@ -1070,6 +1089,27 @@ void OverlayWindow::threadMain() {
                     m_state.showToast(toast, 6.0);
                 }
             }
+        }
+
+        // The game's statistics, and the stars they bring: looked at again only when something moved
+        if (m_bridge) {
+            GameStats statsNow;
+            uint32_t saveSerial = 0;
+            const bool fresh = m_bridge->takeGameStats(statsNow, saveSerial);
+            if (fresh) {
+                m_state.board.gameStats(statsNow, saveSerial);
+                m_state.gameProgress = m_bridge->readGameProgress();
+            }
+            if ((fresh || m_state.data.collectionRevision != awardRevision) && nowSec >= awardNextSec && m_state.board.stats.any()) {
+                awardNextSec = nowSec + 2.0;
+                awardRevision = m_state.data.collectionRevision;
+                m_state.board.award(m_state.badgeInput(), localDay());
+            }
+            m_state.board.saveSoon(nowSec);
+        }
+        if (overlayOpen() && m_state.toastTimer <= 0.0) {
+            const std::wstring said = m_state.takeBadgeNotice();
+            if (!said.empty()) m_state.showToast(said, 5.0);
         }
 
         if (const int count = collectNotice.takeMessage(overlayOpen())) {

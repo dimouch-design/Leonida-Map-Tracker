@@ -10,6 +10,8 @@
 #include "../src/game_stats.h"
 #include "../src/play_stats.h"
 #include "../src/stats_store.h"
+#include "../src/play_board.h"
+#include "../src/opened_list.h"
 
 #define CHECK(expr) do { if (!(expr)) { std::fprintf(stderr, "[FAIL] Line %d: %s\n", __LINE__, #expr); std::exit(1); } } while (0)
 
@@ -243,6 +245,68 @@ void badgeRules() {
     CHECK(latestBadge(StatsStore{}).empty());
     std::puts("[PASS] Badges: 33 of three stars and a hidden one, exact steps, nothing taken back");
 }
+
+void board() {
+    const fs::path dir = fs::temp_directory_path() / ("leonida-board-" + std::to_string(GetCurrentProcessId()));
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    for (char kind : {'c', 's', 'p', 'k', 'n'}) CHECK(isPickupKind(kind));
+    for (char kind : {'t', 'j', 'm', 'r', 'q', 'd', 'h', 'a', 'v', 'x', 'y', 'u', 'o', 'f', 'l', 'e', 'b', 'M', 'F', 'g'}) CHECK(!isPickupKind(kind));
+    {
+        PlayBoard b;
+        b.load(dir);
+        GameStats g;
+        g.set(StatId::WheelieLongest, 295);
+        g.set(StatId::Shots, 4599);
+        b.gameStats(g, 0);
+        BadgeInput in;
+        in.found = 774;
+        b.award(in, 20270101);
+        CHECK(b.news.empty() && b.firstStars == 4);  // endless 1, trigger_happy 1, hunter 2
+        b.award(in, 20270101);
+        CHECK(b.news.empty() && b.firstStars == 4);
+        g.set(StatId::WheelieLongest, 301);
+        g.set(StatId::Shots, 4609);
+        b.gameStats(g, 0);
+        b.award(in, 20270102);
+        CHECK(b.news.size() == 1 && b.news[0].id == "endless" && b.news[0].star == 2);
+        CHECK(b.session.gained(StatId::Shots) == 10);
+        g.set(StatId::Shots, 9000);
+        b.gameStats(g, 1);  // another save
+        CHECK(b.session.gained(StatId::Shots) == 10);
+        b.found(true, 20270102);
+        b.found(false, 20270102);
+        CHECK(b.sessionObjects == 1 && b.sessionPlaces == 1 && b.store.days.on(20270102) == 1);
+        b.saveSoon(1.0);
+    }
+    {
+        PlayBoard b;
+        b.load(dir);
+        CHECK(b.store.started && b.store.days.on(20270102) == 1 && b.sessionObjects == 0 && starsWon(b.store, "endless") == 2);
+        BadgeInput in;
+        in.found = 774;
+        b.award(in, 20270103);
+        CHECK(b.news.empty() && b.firstStars == 0);
+    }
+    fs::remove_all(dir);
+
+    // The game's list of what was opened: the one of the load is from before, what comes later is live
+    OpenedThings opened;
+    const OpenedThing old{1, 1.0f, 2.0f, 3.0f}, fresh{1, 9.0f, 2.0f, 3.0f};
+    CHECK(opened.look({old}).empty() && opened.look({old}).empty());
+    auto told = opened.look({old, fresh});
+    CHECK(told.size() == 1 && !told[0].live);
+    CHECK(opened.look({old, fresh}).empty());
+    told = opened.look({old, fresh});
+    CHECK(told.size() == 1 && told[0].live);
+    opened.restart();
+    const OpenedThing other{1, 20.0f, 2.0f, 3.0f};
+    opened.look({old, other});
+    opened.look({old, other});
+    told = opened.look({old, other});
+    CHECK(told.size() == 1 && !told[0].live);
+    std::puts("[PASS] Board: first stars together, one message a star, objects and places apart, finds of a load not counted");
+}
 }  // namespace
 
 int main() {
@@ -252,5 +316,6 @@ int main() {
     days();
     store();
     badgeRules();
+    board();
     return 0;
 }

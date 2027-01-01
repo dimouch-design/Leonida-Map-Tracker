@@ -17,6 +17,7 @@
 #include "config.h"
 #include "delay_keys.h"
 #include "game_progress.h"
+#include "play_board.h"
 #include "map_data.h"
 #include "survey_index.h"
 #include "text_box.h"
@@ -720,6 +721,25 @@ struct OverlayAppState {
     // The same by district: the district chosen is data.districtFilter, a line and a district are never chosen together
     bool progressByDistrict = false;  // the view of the 100% tab
 
+    // The game's statistics, this session and the badges (play_board.h)
+    PlayBoard board;
+
+    // How many districts and categories of MapGenie's map have nothing left to find, and how many are ticked
+    BadgeInput badgeInput() const {
+        BadgeInput in;
+        int total = 0;
+        data.totalsFor(MapSource::MapGenie, in.found, total);
+        if (!data.mapgenie.loaded) in.found = -1;
+        in.gameTotal = gameProgress.known() ? gameProgress.total : -1.0;
+        in.categoriesDone = 0;
+        for (const auto& c : data.mapgenie.categories) in.categoriesDone += c.totalCount > 0 && c.collectedCount >= c.totalCount ? 1 : 0;
+        if (!data.districts.empty()) {
+            in.districtsDone = 0;
+            for (const auto& d : districtCounts()) in.districtsDone += d.total > 0 && d.left == 0 ? 1 : 0;
+        }
+        return in;
+    }
+
     // Transient toast feedback
     std::wstring toastText;
     double toastTimer = 0.0;
@@ -858,6 +878,25 @@ struct OverlayAppState {
     void showToast(const std::wstring& msg, double seconds = 2.4) {
         toastText = msg;
         toastTimer = seconds;
+    }
+
+    // The stars won since the last message, or nothing to say. Several at once make one message.
+    std::wstring takeBadgeNotice() {
+        const int first = std::exchange(board.firstStars, 0);
+        const auto news = std::exchange(board.news, {});
+        if (!cfg.badgeNotice) return {};
+        wchar_t text[256];
+        if (first > 0) {
+            std::swprintf(text, 256, texts.text("badge.first_stars"), first + static_cast<int>(news.size()));
+            return text;
+        }
+        if (news.empty()) return {};
+        if (news.size() == 1) {
+            std::swprintf(text, 256, texts.text("badge.new_star"), texts.text(("badge." + news.front().id).c_str()), news.front().star);
+            return text;
+        }
+        std::swprintf(text, 256, texts.text("badge.new_stars"), static_cast<int>(news.size()));
+        return text;
     }
 
     void saveConfig() const {
