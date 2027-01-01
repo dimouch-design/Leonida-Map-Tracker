@@ -4885,12 +4885,12 @@ int main(int argc, char** argv) {
     // Test every language across all 3 tabs, including the language and sync delay buttons.
     st.menuOpen = true;
     st.pinnedMarker = {lmap::MapSource::Gamersky, 0};
-    st.settingsOpen = {false, false, false, false, true};  // the delay is in the last section
+    st.settingsOpen = {false, false, false, false, false, true};  // the delay is in the last section
     bool foundSyncMinus = false, foundSyncPlus = false, foundLangBtn = false;
     for (const char* lang : {"zh", "en", "fr", "ru", "es", "pl", "ja"}) {  // ja: no file, English shown
         st.cfg.uiLanguage = lang;
         st.texts.load(assetsDir / "data" / "lang", lang);
-        for (int t = 0; t < 3; ++t) {
+        for (int t = 0; t < 6; ++t) {
             st.activeTab = static_cast<lmap::MenuTab>(t);
             ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f);
             CHECK(!st.buttons.empty());
@@ -7451,7 +7451,7 @@ int main(int argc, char** argv) {
         st.cfg.iconStyle = 2;
         st.data.mapgenie.applyPresetCoreCollectibles();
         st.activeTab = lmap::MenuTab::Settings;
-        st.settingsOpen = {true, true, false, false, false};
+        st.settingsOpen = {true, true, false, false, false, false};
         st.listScroll = 0.0f;
         auto draw = [&] { for (int i = 0; i < 40; ++i) ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f); };
         auto click = [&](float x, float y) {
@@ -7492,7 +7492,7 @@ int main(int argc, char** argv) {
         st.texts.load(assetsDir / "data" / "lang", st.cfg.uiLanguage);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 39);  // none lost (the Route key: 32, the controller menu: 33, the search circle: 34, the districts: 35, the copies: 36, the resync: 37, the surveys and their key: 39, the key for the found markers: 40; one less without the source key, in Chinese only)
+        CHECK(settings() == 40);  // none lost (the badges' messages: 40; before: the Route key: 32, the controller menu: 33, the search circle: 34, the districts: 35, the copies: 36, the resync: 37, the surveys and their key: 39, the key for the found markers: 40; one less without the source key, in Chinese only)
         {
             const auto row = std::find_if(st.menuRows.begin(), st.menuRows.end(),
                 [](const auto& r) { return r.kind == lmap::MenuListRow::Kind::SettingItem && r.settingId == lmap::SET_SURVEYS; });
@@ -7838,7 +7838,7 @@ int main(int argc, char** argv) {
             std::ofstream(dir / "backups" / "progress-20261219.json") << "{";
             recount();
             CHECK(counted() == 40);
-            CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen && st.progressCopies.size() == 4 && settings() == 44);  // and the note
+            CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen && st.progressCopies.size() == 4 && settings() == 45);  // and the note
             CHECK(clickRow(lmap::SET_RESTORE_NOTE) && st.restoreOpen);
             const int C0 = lmap::SET_RESTORE_COPY_0;
             CHECK(clickRow(C0) && st.restoreArmed < 0 && clickRow(C0 + 3) && st.restoreArmed < 0);  // the same as now, unreadable
@@ -7877,11 +7877,11 @@ int main(int argc, char** argv) {
             st.animTime += 1.0;
             CHECK(clickRow(C0) && counted() == 33);
             // Closed with the menu, or by its own line
-            CHECK(clickRow(lmap::SET_RESTORE) && !st.restoreOpen && settings() == 39);
+            CHECK(clickRow(lmap::SET_RESTORE) && !st.restoreOpen && settings() == 40);
             CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen);
             st.leavePresetEditing();
             draw();
-            CHECK(!st.restoreOpen && settings() == 39);
+            CHECK(!st.restoreOpen && settings() == 40);
             {
                 // Resync to the loaded save (#26): asked at the first click, sent to the game's side at the second
                 CHECK(clickRow(lmap::SET_RESYNC) && st.resyncArmed && !st.resyncWaiting);
@@ -7969,7 +7969,7 @@ int main(int argc, char** argv) {
             }
         }
 
-        st.settingsOpen = {true, true, false, false, false};
+        st.settingsOpen = {true, true, false, false, false, false};
         for (int style = 0; style < lmap::Config::kIconStyles; ++style) {
             st.activeTab = lmap::MenuTab::Settings;
             draw();
@@ -8001,6 +8001,207 @@ int main(int argc, char** argv) {
             }
             st.setupOpen = false;
             CHECK(lmap::shownInAll(st) == filters);
+        }
+        {  // The pages of the menu (1.55)
+            const auto keptBoard = st.board;
+            const auto keptFiltersPath = std::exchange(st.data.filtersPath, std::filesystem::temp_directory_path() / "leonida-menu-filters.txt");
+            const auto keptProgress = st.gameProgress;
+            const auto keptFilters = lmap::shownInAll(st);
+            const auto& lines = lmap::progressLines();
+            auto press = [&](int wanted) {
+                draw();
+                for (const auto& b : st.buttons) {
+                    if (b.id != wanted) continue;
+                    click((b.rect.left + b.rect.right) * 0.5f, (b.rect.top + b.rect.bottom) * 0.5f);
+                    return true;
+                }
+                return false;
+            };
+            auto goTo = [&](const lmap::PlayerTelemetry& here) {
+                draw();
+                for (const auto& b : st.buttons) {
+                    if (b.id != lmap::BTN_HOME_GOAL_0) continue;
+                    const D2D1_RECT_F r = b.rect;
+                    input.onLButtonDown(st, bridge, here, (r.left + r.right) * 0.5f, (r.top + r.bottom) * 0.5f);
+                    return true;
+                }
+                return false;
+            };
+            auto drawnNow = [&](int wanted) { return std::any_of(st.buttons.begin(), st.buttons.end(), [&](const auto& b) { return b.id == wanted; }); };
+            st.pinnedMarker = {};
+            // Nothing known yet: every page still draws
+            st.board = lmap::PlayBoard{};
+            st.gameProgress = lmap::GameProgress{};
+            for (int page : {lmap::BTN_TAB_HOME, lmap::BTN_TAB_FILTERS, lmap::BTN_TAB_PROGRESS, lmap::BTN_PROGRESS_MINE, lmap::BTN_TAB_BADGES, lmap::BTN_TAB_SETTINGS}) CHECK(press(page));
+            CHECK(press(lmap::BTN_TAB_HOME) && st.activeTab == lmap::MenuTab::Home && st.homeGoals.empty());
+            saveShot(d2dCtx.Get(), rt.Get(), "menu-vide");
+
+            st.gameProgress.total = 48.5f;
+            for (size_t i = 0; i < lines.size(); ++i) st.gameProgress.share[i] = static_cast<float>((i * 37) % 101);
+            lmap::GameStats stats;
+            for (size_t i = 0; i < lmap::kStats; ++i) stats.value[i] = 10.0;
+            stats.set(lmap::StatId::Driven, 814004);
+            stats.set(lmap::StatId::Earned, 1493458);
+            stats.set(lmap::StatId::WheelieTotal, 28345);
+            stats.set(lmap::StatId::WheelieLongest, 295.7);
+            stats.set(lmap::StatId::PlayTime, 268936886);
+            stats.set(lmap::StatId::Shots, 4609);
+            stats.set(lmap::StatId::Accuracy, 48.07);
+            st.board.gameStats(stats, 0);
+            stats.set(lmap::StatId::Driven, 837100);
+            stats.set(lmap::StatId::Earned, 1505858);
+            stats.set(lmap::StatId::StarsLost, 13);
+            st.board.gameStats(stats, 0);
+            const int today = lmap::localDay();
+            for (int i = 0; i < 7; ++i) st.board.store.days.add(lmap::dayBefore(today, i), (i * 17) % 42);
+            st.badgeNow = st.badgeInput();
+            st.board.award(st.badgeNow, lmap::dayBefore(today, 1));
+            for (int i = 0; i < 14; ++i) st.board.found(true, today);
+
+            // Almost done: begun, not finished, with a marker left, the nearest to its end first
+            draw();
+            CHECK(!st.homeGoals.empty() && st.homeGoals.size() <= 3);
+            float before = 100.0f;
+            for (int i : st.homeGoals) {
+                const float share = st.gameProgress.share[i];
+                const auto n = st.progressMarkers(lines[i]);
+                CHECK(share > 0.0f && share < 100.0f && share <= before && n.total > n.collected);
+                before = share;
+            }
+            // "Go there": a route to one of its markers, the filters left alone; again: no route
+            {
+                lmap::PlayerTelemetry here = tel;
+                here.valid = true;
+                here.wx = here.wy = 0.0;
+                bridge.routesAvailable.store(true);
+                CHECK(goTo(here));
+                const auto* to = st.data.getCategory(st.routeMarker);
+                const auto& cats = lines[st.homeGoals[0]].categories;
+                CHECK(to && std::find(cats.begin(), cats.end(), to->id) != cats.end() && st.routeOfLine(lines[st.homeGoals[0]], here));
+                CHECK(lmap::shownInAll(st) == keptFilters);
+                CHECK(goTo(here));
+                CHECK(!st.routeMarker.valid());
+                bridge.routesAvailable.store(false);
+                CHECK(goTo(here));
+                CHECK(!st.routeMarker.valid());
+            }
+
+            // The families of the Map page: each category in one, and one only
+            std::unordered_map<int, int> placed;
+            for (const auto& tile : lmap::menuTiles()) for (int category : tile.categories) ++placed[category];
+            for (const auto& c : st.data.mapgenie.categories) CHECK(placed[c.id] == 1);
+            CHECK(placed.size() == st.data.mapgenie.categories.size());
+            const int others = static_cast<int>(lmap::menuTiles().size());
+            CHECK(st.tileCategories(others).empty());
+            st.data.mapgenie.categories.back().id += 5000000;  // a later map's
+            CHECK(st.tileCategories(others).size() == 1);
+            st.data.mapgenie.categories.back().id -= 5000000;
+            CHECK(press(lmap::BTN_TAB_FILTERS) && !drawnNow(lmap::BTN_TILE_0 + others));
+            st.data.mapgenie.setAllCategories(false);
+            auto shownOf = [&](int tile) {
+                int n = 0;
+                for (int c : st.tileCategories(tile)) n += st.data.mapgenie.categories[c].enabled ? 1 : 0;
+                return n;
+            };
+            const int all0 = static_cast<int>(st.tileCategories(0).size());
+            CHECK(press(lmap::BTN_TILE_0) && shownOf(0) == all0 && shownOf(1) == 0);
+            CHECK(press(lmap::BTN_TILE_OPEN_0) && st.openTile == 0 && st.menuRows.size() == static_cast<size_t>(all0) + 1);
+            {
+                const auto& row = st.menuRows[2];
+                click(st.listRect.left + 60.0f, st.listRect.top + row.y + 12.0f);
+                CHECK(shownOf(0) == all0 - 1);
+            }
+            saveShot(d2dCtx.Get(), rt.Get(), "menu-tuile");
+            CHECK(press(lmap::BTN_TILE_BACK) && st.openTile < 0);
+            CHECK(press(lmap::BTN_TILE_0) && shownOf(0) == 0);  // some shown: all hidden
+            CHECK(press(lmap::BTN_TILE_OPEN_0 + 3) && press(lmap::BTN_TILE_ONLY) && shownOf(3) == static_cast<int>(st.tileCategories(3).size()) && shownOf(0) == 0);
+            CHECK(press(lmap::BTN_TILE_BACK));
+            // What the families write is what the categories' own lines wrote: the file's format has not moved
+            {
+                const auto path = std::filesystem::temp_directory_path() / "leonida-tiles.txt";
+                st.data.saveFilters(path);
+                const auto now = lmap::shownInAll(st);
+                st.data.mapgenie.setAllCategories(true);
+                CHECK(st.data.loadFilters(path) && lmap::shownInAll(st) == now);
+                std::filesystem::remove(path);
+            }
+            // Search: categories first, then places; Enter goes to the first place; the cross goes back
+            CHECK(press(lmap::BTN_SEARCH_BOX) && st.activeTab == lmap::MenuTab::Search && st.searchFocused);
+            const std::wstring flamingo = st.data.mapgenie.categories[st.data.mapgenie.catIdToIndex.at(29182)].displayName();  // as this language has it
+            for (wchar_t ch : flamingo) input.onChar(st, ch);
+            draw();
+            CHECK(st.menuRows.size() > 1 && st.menuRows[0].kind == lmap::MenuListRow::Kind::Category);
+            saveShot(d2dCtx.Get(), rt.Get(), "menu-recherche");
+            input.onKeyDown(st, bridge, tel, VK_RETURN);
+            CHECK(st.pinnedMarker.valid());
+            st.pinnedMarker = {};
+            CHECK(press(lmap::BTN_SEARCH_CLEAR) && st.activeTab == lmap::MenuTab::Filters && st.searchW.empty());
+
+            // Statistics: only what the game answered
+            CHECK(press(lmap::BTN_TAB_PROGRESS) && press(lmap::BTN_PROGRESS_MINE) && st.progressMine);
+            auto statRows = [&] { return std::count_if(st.menuRows.begin(), st.menuRows.end(), [](const auto& r) { return r.kind == lmap::MenuListRow::Kind::StatItem; }); };
+            CHECK(statRows() == static_cast<long>(lmap::kStats) && st.menuRows[0].kind == lmap::MenuListRow::Kind::Title);
+            st.board.stats.set(lmap::StatId::Fish, -1.0);
+            draw();
+            CHECK(statRows() == static_cast<long>(lmap::kStats) - 1);
+            CHECK(press(lmap::BTN_PROGRESS_GOALS) && !st.progressMine && press(lmap::BTN_PROGRESS_DISTRICTS) && st.progressByDistrict);
+            CHECK(press(lmap::BTN_PROGRESS_GOALS) && !st.progressByDistrict);
+
+            // Badges: all the families, the hidden one only once won
+            CHECK(press(lmap::BTN_TAB_BADGES));
+            size_t seen = 0;
+            for (int f = 0; f < lmap::kBadgeFamilies; ++f) {
+                CHECK(press(lmap::BTN_BADGE_FAMILY_0 + f) && st.badgeFamily == f);
+                for (const auto& r : st.menuRows) seen += 1 + (r.catIdx >= 0 ? 1 : 0);
+                CHECK(st.listMaxScroll < 200.0f);
+            }
+            CHECK(seen == lmap::badges().size());
+            st.board.store.stars[lmap::kHiddenBadge] = {today, 0, 0};
+            draw();
+            CHECK(st.menuRows.back().progressIdx == static_cast<int>(lmap::badges().size()));
+            st.board.store.stars.erase(lmap::kHiddenBadge);
+
+            // A small screen: the bottom of each page is reached by scrolling, no button is caught outside the list
+            for (const auto tab : {lmap::MenuTab::Home, lmap::MenuTab::Filters, lmap::MenuTab::Badges}) {
+                st.activeTab = tab;
+                st.listScroll = 1.0e6f;
+                ui.render(d2dCtx.Get(), st, icons, tel, 1067.0f, 600.0f);
+                ui.render(d2dCtx.Get(), st, icons, tel, 1067.0f, 600.0f);
+                const auto& last = st.menuRows.back();
+                CHECK(last.y + last.h - st.listScroll <= st.listRect.bottom - st.listRect.top + 1.0f);
+                for (const auto& b : st.buttons) {
+                    if (b.id < lmap::BTN_HOME_BADGE || b.id == lmap::SET_BADGE_NOTICE || (b.id >= lmap::BTN_BADGE_FAMILY_0 && b.id < lmap::BTN_TILE_0)) continue;
+                    CHECK(b.rect.top >= st.listRect.top && b.rect.bottom <= st.listRect.bottom);
+                }
+                saveShot(d2dCtx.Get(), rt.Get(), "menu-petit-" + std::to_string(static_cast<int>(tab)));
+            }
+            st.listScroll = 0.0f;
+            st.progressMine = true;
+            for (int style = 0; style < lmap::Config::kIconStyles; ++style) {
+                st.cfg.iconStyle = style;
+                for (const std::string lang : {"fr", "en", "ru", "zh", "de", "es", "pt-BR", "it", "pl", "ar"}) {
+                    if (style != 2 && lang != "fr") continue;
+                    st.texts.load(assetsDir / "data" / "lang", lang);
+                    for (const auto& [tab, name] : {std::pair{lmap::MenuTab::Home, "accueil"}, {lmap::MenuTab::Filters, "carte"},
+                                                    {lmap::MenuTab::Progress, "partie"}, {lmap::MenuTab::Badges, "succes"}, {lmap::MenuTab::Settings, "reglages"}}) {
+                        st.activeTab = tab;
+                        st.badgeFamily = 1;
+                        draw();
+                        saveShot(d2dCtx.Get(), rt.Get(), "menu-" + std::to_string(style) + "-" + lang + "-" + name);
+                    }
+                }
+            }
+            st.texts.load(assetsDir / "data" / "lang", "fr");
+            st.progressMine = false;
+            st.cfg.iconStyle = lmap::Config::kIconStyles - 1;
+            st.board = keptBoard;
+            std::filesystem::remove(st.data.filtersPath);
+            st.data.filtersPath = keptFiltersPath;
+            st.gameProgress = keptProgress;
+            for (auto* ds : {&st.data.gamersky, &st.data.mapgenie}) ds->setAllCategories(false);
+            st.data.mapgenie.applyPresetCoreCollectibles();
+            st.toastTimer = 0.0;
+            std::puts("[PASS] Menu pages: home and its routes, families of filters, search, statistics, badges, small screen");
         }
         // The icons apart from the theme: first line of the settings, each click the next set
         st.activeTab = lmap::MenuTab::Settings;

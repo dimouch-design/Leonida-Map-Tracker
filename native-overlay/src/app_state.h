@@ -18,6 +18,7 @@
 #include "delay_keys.h"
 #include "game_progress.h"
 #include "play_board.h"
+#include "menu_tiles.h"
 #include "map_data.h"
 #include "survey_index.h"
 #include "text_box.h"
@@ -82,11 +83,16 @@ enum class MenuTab : int {
     Filters  = 0,  // 分类筛选
     Search   = 1,  // 搜索点位
     Settings = 2,  // 显示与校准
-    Progress = 3,  // the game's 100% checklist
+    Progress = 3,  // the game's 100% checklist, by goal or by district, and the statistics
+    Home = 4,      // the player's game at a glance: where the menu opens
+    Badges = 5,    // the mod's badges
 };
 
+constexpr float kMenuRowH = 31.0f;
+
 struct MenuListRow {
-    enum class Kind { Section, Group, Category, SearchResult, SettingItem, ProgressGroup, ProgressItem, District };
+    enum class Kind { Section, Group, Category, SearchResult, SettingItem, ProgressGroup, ProgressItem, District,
+                      Title, HomeHero, HomeSession, HomeGoal, HomeWeek, Tile, TileHead, StatItem, Badge };
     Kind kind = Kind::Group;
     MapSource source = MapSource::Gamersky;
     int groupIdx = -1;
@@ -94,6 +100,9 @@ struct MenuListRow {
     int settingId = 0;
     int progressIdx = -1;  // group or line of the 100% checklist, or district
     MarkerRef markerRef{};
+    const char* textKey = nullptr;  // Title
+    float h = kMenuRowH;
+    float y = 0.0f;  // from the top of the list, set by layoutMenuRows
 };
 
 struct HitButton {
@@ -180,6 +189,7 @@ enum ButtonId : int {
     SET_MINIMAP_BLIPS = 58,
     SET_AUTO_SYNC = 59,
     SET_COLLECT_SOUND = 60,
+    SET_BADGE_NOTICE = 1006,
     SET_SURVEYS = 79,         // a picture and the position of each object taken (survey_desk.h)
     SET_UPDATE_CHECK = 61,
     SET_SETUP_GUIDE = 62,
@@ -217,7 +227,26 @@ enum ButtonId : int {
     BTN_SETUP_CHOICE_LAST = 159,
 
     BTN_OPEN_RELEASE_PAGE = 160,
+
+    // The pages of the menu since 1.55
+    BTN_TAB_HOME = 1000,
+    BTN_TAB_BADGES = 1001,
+    BTN_PROGRESS_MINE = 1002,   // the statistics
+    BTN_HOME_BADGE = 1003,
+    BTN_TILE_BACK = 1004,
+    BTN_TILE_ONLY = 1005,
+    BTN_HOME_GOAL_0 = 1010,     // kHomeGoals of them
+    BTN_BADGE_FAMILY_0 = 1020,  // kBadgeFamilies of them
+    BTN_TILE_0 = 1040,          // one per tile, then "others"
+    BTN_TILE_OPEN_0 = 1060,
 };
+
+// The letters of `part` somewhere in `text`, whatever their case and accents
+inline bool containsNoCase(const std::wstring& text, const std::wstring& part, const std::wstring& locale) {
+    return !part.empty() && FindNLSStringEx(locale.c_str(), FIND_FROMSTART | NORM_IGNORECASE | NORM_IGNORENONSPACE,
+                                            text.c_str(), static_cast<int>(text.size()), part.c_str(), static_cast<int>(part.size()),
+                                            nullptr, nullptr, nullptr, 0) >= 0;
+}
 
 struct ProjectedPin {
     MarkerRef ref{};
@@ -549,7 +578,7 @@ struct OverlayAppState {
 
     // Control Menu & Interaction State (pure Keyboard & Mouse)
     bool menuOpen = false;
-    MenuTab activeTab = MenuTab::Filters;
+    MenuTab activeTab = MenuTab::Home;
 
     // Setup guide, shown instead of the menu (setup_guide.h)
     bool setupOpen = false;
@@ -643,15 +672,29 @@ struct OverlayAppState {
     float detailScroll = 0.0f;
     float detailMaxScroll = 0.0f;  // what of the card's text does not fit, once drawn
 
-    // Sections of the settings: look, map, keys, game sync, advanced
-    static constexpr int kSettingSections = 5;
-    std::array<bool, kSettingSections> settingsOpen{true, true, false, false, false};
+    // Sections of the settings: most used, look, map, keys, game sync, advanced
+    static constexpr int kSettingSections = 6;  // the most used ones first
+    std::array<bool, kSettingSections> settingsOpen{true, false, false, false, false, false};
 
     // Menu list scroll
     float listScroll = 0.0f;
     float listMaxScroll = 0.0f;
     int listCursor = 0;
     std::vector<MenuListRow> menuRows;
+    float layoutMenuRows() {  // the height of them all
+        float y = 0.0f;
+        for (auto& row : menuRows) {
+            row.y = y;
+            y += row.h;
+        }
+        return y;
+    }
+    int menuRowAt(float y) const {  // -1: none
+        for (size_t i = 0; i < menuRows.size(); ++i) {
+            if (y >= menuRows[i].y && y < menuRows[i].y + menuRows[i].h) return static_cast<int>(i);
+        }
+        return -1;
+    }
 
     // Search state
     std::wstring searchW;
@@ -720,9 +763,67 @@ struct OverlayAppState {
     std::vector<bool> progressFiltersBefore;  // both sources, by category
     // The same by district: the district chosen is data.districtFilter, a line and a district are never chosen together
     bool progressByDistrict = false;  // the view of the 100% tab
+    bool progressMine = false;        // its third view: the game's statistics
+    int badgeFamily = 0;
+    int openTile = -1;  // the family of the Map page whose categories are shown
+
+    // The lines of the checklist nearest to their end, among those begun that still have a marker to go to
+    static constexpr int kHomeGoals = 3;
+    std::vector<int> almostDone() const {
+        std::vector<int> order;
+        const auto& lines = progressLines();
+        for (int i = 0; i < static_cast<int>(lines.size()); ++i) {
+            const float share = gameProgress.share[static_cast<size_t>(i)];
+            if (share <= 0.0f || share >= 99.999f) continue;
+            const auto n = progressMarkers(lines[static_cast<size_t>(i)]);
+            if (n.total > n.collected) order.push_back(i);
+        }
+        std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return gameProgress.share[a] > gameProgress.share[b]; });
+        if (order.size() > static_cast<size_t>(kHomeGoals)) order.resize(kHomeGoals);
+        return order;
+    }
+    std::vector<int> homeGoals;  // as last drawn: what the buttons stand for
+
+    // Whether the mod's route goes to a marker of this line
+    bool routeOfLine(const ProgressLine& line, const PlayerTelemetry& tel) const {
+        if (!routeMarker.valid() || routeMarker.source != MapSource::MapGenie || (!tel.waypointActive && !routeWaiting)) return false;
+        const Category* c = data.getCategory(routeMarker);
+        return c && std::find(line.categories.begin(), line.categories.end(), c->id) != line.categories.end();
+    }
+
+    // MapGenie's categories of a family of the Map page; past the last one, those in none
+    std::vector<int> tileCategories(int tile) const {
+        std::vector<int> out;
+        const auto& tiles = menuTiles();
+        if (tile >= 0 && tile < static_cast<int>(tiles.size())) {
+            for (int id : tiles[static_cast<size_t>(tile)].categories) {
+                const auto it = data.mapgenie.catIdToIndex.find(id);
+                if (it != data.mapgenie.catIdToIndex.end()) out.push_back(it->second);
+            }
+        } else if (tile == static_cast<int>(tiles.size())) {
+            std::unordered_set<int> placed;
+            for (const auto& t : tiles) placed.insert(t.categories.begin(), t.categories.end());
+            for (int i = 0; i < static_cast<int>(data.mapgenie.categories.size()); ++i) {
+                if (!placed.count(data.mapgenie.categories[static_cast<size_t>(i)].id)) out.push_back(i);
+            }
+        }
+        return out;
+    }
+    // Anything of it shown: all hidden; nothing shown: all shown
+    void toggleTile(int tile) {
+        const auto cats = tileCategories(tile);
+        const bool any = std::any_of(cats.begin(), cats.end(), [&](int c) { return data.mapgenie.categories[static_cast<size_t>(c)].enabled; });
+        for (int c : cats) data.mapgenie.categories[static_cast<size_t>(c)].enabled = !any;
+    }
+    void showOnlyTile(int tile) {
+        data.gamersky.setAllCategories(false);
+        data.mapgenie.setAllCategories(false);
+        for (int c : tileCategories(tile)) data.mapgenie.categories[static_cast<size_t>(c)].enabled = true;
+    }
 
     // The game's statistics, this session and the badges (play_board.h)
     PlayBoard board;
+    BadgeInput badgeNow;  // as last looked at
 
     // How many districts and categories of MapGenie's map have nothing left to find, and how many are ticked
     BadgeInput badgeInput() const {
@@ -1102,7 +1203,67 @@ struct OverlayAppState {
 
     void rebuildMenuRows(const PlayerTelemetry& tel) {
         menuRows.clear();
-        if (activeTab == MenuTab::Filters) {
+        const auto add = [this](MenuListRow::Kind kind, float h, int idx = -1, const char* textKey = nullptr) {
+            MenuListRow r;
+            r.kind = kind;
+            r.h = h;
+            r.progressIdx = idx;
+            r.textKey = textKey;
+            menuRows.push_back(r);
+        };
+        const auto addCategory = [this](int cat) {
+            MenuListRow r;
+            r.kind = MenuListRow::Kind::Category;
+            r.source = MapSource::MapGenie;
+            r.groupIdx = data.mapgenie.categories[static_cast<size_t>(cat)].groupIndex;
+            r.catIdx = cat;
+            menuRows.push_back(r);
+        };
+        using K = MenuListRow::Kind;
+        if (activeTab == MenuTab::Home) {
+            add(K::HomeHero, 146.0f);
+            add(K::Title, 30.0f, -1, "home.session");
+            add(K::HomeSession, 92.0f);
+            homeGoals = cfg.source == MapSource::Gamersky ? std::vector<int>{} : almostDone();
+            if (!homeGoals.empty()) add(K::Title, 32.0f, -1, "home.almost");
+            for (int i = 0; i < static_cast<int>(homeGoals.size()); ++i) add(K::HomeGoal, 60.0f, i);
+            add(K::HomeWeek, 128.0f);
+        } else if (activeTab == MenuTab::Badges) {
+            std::vector<int> mine;
+            for (int i = 0; i < static_cast<int>(badges().size()); ++i) {
+                if (static_cast<int>(badges()[static_cast<size_t>(i)].family) == badgeFamily) mine.push_back(i);
+            }
+            for (size_t i = 0; i < mine.size(); i += 2) {  // two to a row
+                add(K::Badge, 130.0f, mine[i]);
+                menuRows.back().catIdx = i + 1 < mine.size() ? mine[i + 1] : -1;
+            }
+            if (starsWon(board.store, kHiddenBadge) > 0) add(K::Badge, 130.0f, static_cast<int>(badges().size()));
+        } else if (activeTab == MenuTab::Progress && progressMine) {
+            static constexpr const char* kHeads[kStatGroups] = {"stats.records", "stats.shooting", "stats.general", "stats.money",
+                                                                "stats.travel", "stats.police", "stats.activities"};
+            for (int g = 0; g < kStatGroups; ++g) {
+                bool titled = false;
+                for (const auto& line : statLines()) {
+                    if (static_cast<int>(line.group) != g || !board.stats.known(line.id)) continue;
+                    if (!titled) add(K::Title, 32.0f, -1, kHeads[g]);
+                    titled = true;
+                    add(K::StatItem, 27.0f, static_cast<int>(line.id));
+                }
+            }
+        } else if (activeTab == MenuTab::Filters) {
+            const bool tiles = data.mapgenie.loaded && cfg.source != MapSource::Gamersky;
+            const int others = static_cast<int>(menuTiles().size());
+            if (!tiles || openTile > others || (openTile >= 0 && tileCategories(openTile).empty())) openTile = -1;
+            if (openTile >= 0) {
+                add(K::TileHead, 38.0f, openTile);
+                for (int c : tileCategories(openTile)) addCategory(c);
+            } else if (tiles) {
+                const int count = tileCategories(others).empty() ? others : others + 1;
+                for (int i = 0; i < count; i += 2) {
+                    add(K::Tile, 62.0f, i);
+                    menuRows.back().catIdx = i + 1 < count ? i + 1 : -1;
+                }
+            }
             auto appendDs = [&](const Dataset& ds) {
                 if (!ds.loaded) return;
                 for (int gi = 0; gi < static_cast<int>(ds.groups.size()); ++gi) {
@@ -1123,13 +1284,21 @@ struct OverlayAppState {
                     }
                 }
             };
-            if (cfg.source == MapSource::Gamersky || cfg.source == MapSource::Both) appendDs(data.gamersky);
-            if (cfg.source == MapSource::MapGenie || cfg.source == MapSource::Both) appendDs(data.mapgenie);
+            if (openTile < 0 && (cfg.source == MapSource::Gamersky || cfg.source == MapSource::Both)) appendDs(data.gamersky);
         } else if (activeTab == MenuTab::Search) {
             if (searchDirty) {
                 std::string q = MapDataStore::wideToUtf8(searchW);
                 data.search(cfg.source, q, tel.wx, tel.wy, cfg.hideCollected, searchResults, 120, texts.locale());
                 searchDirty = false;
+            }
+            // The categories of that name first, to show or hide, then the places
+            if (cfg.source != MapSource::Gamersky && searchW.size() >= 2) {
+                int shown = 0;
+                for (int c = 0; c < static_cast<int>(data.mapgenie.categories.size()) && shown < 6; ++c) {
+                    if (!containsNoCase(data.mapgenie.categories[static_cast<size_t>(c)].displayName(), searchW, texts.locale())) continue;
+                    addCategory(c);
+                    ++shown;
+                }
             }
             for (const auto& ref : searchResults) {
                 MenuListRow sr;
@@ -1163,15 +1332,16 @@ struct OverlayAppState {
         } else {
             // Settings rows, by section; the icon style has its own buttons above the list
             const std::vector<int> sections[kSettingSections] = {
+                {SET_HIDE_COLLECTED, SET_SEARCH_CIRCLE, SET_SHOW_TRACKER, SET_COLLECT_SOUND, SET_MINIMAP_MODE, SET_BADGE_NOTICE},
                 {SET_ICON_SET, SET_UI_SCALE, SET_ICON_SCALE, SET_OVERLAY_OPACITY, SET_SHOW_BANNER, SET_UI_LANGUAGE},
-                {SET_OVERLAY_ENABLED, SET_PAUSE_MAP_RENDERER, SET_DETAIL_ON_HOVER, SET_PIN_REST, SET_HIDE_COLLECTED,
-                 SET_SEARCH_CIRCLE, SET_SHOW_DISTRICTS, SET_SHOW_TRACKER, SET_TRACKER_CORNER,
-                 SET_MINIMAP_MODE, SET_MINIMAP_SIZE, SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
+                {SET_OVERLAY_ENABLED, SET_PAUSE_MAP_RENDERER, SET_DETAIL_ON_HOVER, SET_PIN_REST,
+                 SET_SHOW_DISTRICTS, SET_TRACKER_CORNER,
+                 SET_MINIMAP_SIZE, SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
                 {SET_KEY_0 + static_cast<int>(KeyAction::Menu), SET_KEY_0 + static_cast<int>(KeyAction::Collect),
                  SET_KEY_0 + static_cast<int>(KeyAction::Teleport), SET_KEY_0 + static_cast<int>(KeyAction::Overlay),
                  SET_KEY_0 + static_cast<int>(KeyAction::Source), SET_KEY_0 + static_cast<int>(KeyAction::Route),
                  SET_KEY_0 + static_cast<int>(KeyAction::HideFound), SET_KEY_0 + static_cast<int>(KeyAction::Photo), SET_PAD_MENU, SET_KEYS_RESET},
-                {SET_GAME_SYNC, SET_COLLECT_SOUND, SET_SURVEYS, SET_RESTORE, SET_RESYNC},
+                {SET_GAME_SYNC, SET_SURVEYS, SET_RESTORE, SET_RESYNC},
                 {SET_PAUSE_MAP_OVERFLOW, SET_AUTO_SYNC, SET_SYNC_DELAY_PLUS, SET_OFFSET_X_PLUS, SET_OFFSET_Y_PLUS,
                  SET_OFFSET_RESET, SET_UPDATE_CHECK, SET_SETUP_GUIDE},
             };
@@ -1201,6 +1371,7 @@ struct OverlayAppState {
             }
         }
 
+        layoutMenuRows();
         if (menuRows.empty()) {
             listCursor = 0;
         } else {

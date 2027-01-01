@@ -1,0 +1,392 @@
+// The pages of the menu since 1.55: the player's game first, the filters as families, the badges.
+// Plain shapes only (lines, discs, rectangles, pictures): the PengVIn build draws nothing else.
+#include "ui_renderer.h"
+#include "ui_text.h"
+#include <algorithm>
+#include <cmath>
+
+namespace lmap {
+
+namespace {
+constexpr uint32_t kMain = 0xFF4DA6, kInfo = 0x38E8FF, kDone = 0x38D9A9, kWarn = 0xFFAA3B;
+constexpr uint32_t kInk = 0xEDF5FF, kSoft = 0x9BB0CE;
+
+D2D1_RECT_F inset(const D2D1_RECT_F& r, float x, float y) { return D2D1::RectF(r.left + x, r.top + y, r.right - x, r.bottom - y); }
+
+// A button inside the list: only the part in sight takes the click
+void clipLastButton(OverlayAppState& st, size_t before) {
+    if (st.buttons.size() <= before) return;
+    D2D1_RECT_F& r = st.buttons.back().rect;
+    r.top = std::max(r.top, st.listRect.top);
+    r.bottom = std::min(r.bottom, st.listRect.bottom);
+    if (r.bottom <= r.top) st.buttons.pop_back();
+}
+
+bool hoveredInList(const OverlayAppState& st, const D2D1_RECT_F& r) {
+    return ptIn(r, st.mouseX, st.mouseY) && ptIn(st.listRect, st.mouseX, st.mouseY);
+}
+
+void listButton(OverlayAppState& st, int id, const D2D1_RECT_F& r) {
+    if (!st.menuOpen) return;
+    const size_t before = st.buttons.size();
+    st.buttons.push_back({id, r});
+    clipLastButton(st, before);
+}
+}  // namespace
+
+void UiRenderer::drawWords(ID2D1DeviceContext* dc, const std::wstring& text, IDWriteTextFormat* font, const D2D1_RECT_F& r, uint32_t rgb, float alpha) {
+    m_brush->SetColor(rgba(rgb, alpha));
+    dc->DrawText(text.c_str(), static_cast<UINT32>(text.size()), font, r, m_brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+}
+
+void UiRenderer::drawCard(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, bool hovered) {
+    m_brush->SetColor(rgba(hovered ? 0x1C2840 : 0x131B2C, 0.92f));
+    dc->FillRoundedRectangle(round(r, 8.0f), m_brush.Get());
+}
+
+void UiRenderer::drawBar(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, float share, uint32_t rgb) {
+    const float radius = (r.bottom - r.top) * 0.5f;
+    m_brush->SetColor(rgba(0x24314A, 1.0f));
+    dc->FillRoundedRectangle(round(r, radius), m_brush.Get());
+    if (share <= 0.0f) return;
+    const float w = std::max(r.bottom - r.top, (r.right - r.left) * std::min(share, 1.0f));
+    m_brush->SetColor(rgba(rgb, 1.0f));
+    dc->FillRoundedRectangle(round(D2D1::RectF(r.left, r.top, r.left + w, r.bottom), radius), m_brush.Get());
+}
+
+// A picture of the menu's theme, whatever icons are chosen for the map
+void UiRenderer::drawCell(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, MenuIcon icon, float x, float y, float size, float alpha) {
+    icons.setAtlas(static_cast<int>(m_look));
+    if (ID2D1Bitmap* atlas = icons.ownAtlas()) {
+        const float left = static_cast<float>(icon.col) * kAtlasCell, top = static_cast<float>(icon.row) * kAtlasCell;
+        dc->DrawBitmap(atlas, D2D1::RectF(x, y, x + size, y + size), alpha, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR,
+                       D2D1::RectF(left, top, left + kAtlasCell, top + kAtlasCell));
+    }
+    icons.setAtlas(st.cfg.iconAtlas());
+}
+
+// A folded map with a pin: the themes' own "cards" picture would be taken for the trading cards
+void UiRenderer::drawMapIcon(ID2D1DeviceContext* dc, float x, float y, float size) {
+    const float u = size / 30.0f;
+    const auto fold = [&](float left, float lift, uint32_t rgb) {
+        const D2D1_RECT_F r = D2D1::RectF(x + left * u, y + (8.0f - lift) * u, x + (left + 8.4f) * u, y + (26.0f - lift) * u);
+        m_brush->SetColor(raw(rgb));
+        dc->FillRectangle(r, m_brush.Get());
+        m_brush->SetColor(raw(0x1D3B2A));
+        dc->DrawRectangle(r, m_brush.Get(), 1.3f * u);
+    };
+    fold(2.4f, 0.0f, 0x7CC77A);
+    fold(10.8f, 2.0f, 0xA5DB9B);
+    fold(19.2f, 0.0f, 0x7CC77A);
+    const float cx = x + 15.0f * u, cy = y + 9.5f * u;
+    for (const bool edge : {true, false}) {  // white round it, so that it stands out on every theme
+        const float more = edge ? 1.5f * u : 0.0f;
+        m_brush->SetColor(raw(edge ? 0xFFFFFF : 0xE8344E));
+        for (int i = 0; i <= 8; ++i) {  // narrower and narrower down to the point
+            const float t = static_cast<float>(i) / 8.0f;
+            dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy + t * 9.5f * u), (5.6f * (1.0f - t) + 0.5f) * u + more, (5.6f * (1.0f - t) + 0.5f) * u + more), m_brush.Get());
+        }
+    }
+    m_brush->SetColor(raw(0xFFFFFF));
+    dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), 2.2f * u, 2.2f * u), m_brush.Get());
+}
+
+void UiRenderer::renderMenuTabs(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, float x0, float x1, float& y) {
+    struct Tab { int id; const char* key; MenuIcon icon; bool on; };
+    const Tab tabs[] = {
+        {BTN_TAB_HOME, "menu.home", {9, 6}, st.activeTab == MenuTab::Home},
+        {BTN_TAB_FILTERS, "menu.map", {-1, 0}, st.activeTab == MenuTab::Filters || st.activeTab == MenuTab::Search},
+        {BTN_TAB_PROGRESS, "menu.progress", {0, 7}, st.activeTab == MenuTab::Progress},
+        {BTN_TAB_BADGES, "menu.badges", {2, 2}, st.activeTab == MenuTab::Badges},
+        {BTN_TAB_SETTINGS, "ui.settings", {10, 7}, st.activeTab == MenuTab::Settings},
+    };
+    constexpr float kGap = 5.0f, kH = 52.0f, kIcon = 26.0f;
+    const float w = (x1 - x0 - kGap * (std::size(tabs) - 1)) / static_cast<float>(std::size(tabs));
+    for (size_t i = 0; i < std::size(tabs); ++i) {
+        const float left = x0 + static_cast<float>(i) * (w + kGap);
+        const D2D1_RECT_F r = D2D1::RectF(left, y, left + w, y + kH);
+        drawPillButton(dc, st, tabs[i].id, r, L"", tabs[i].on, ptIn(r, st.mouseX, st.mouseY), kMain);
+        const float ix = left + (w - kIcon) * 0.5f;
+        if (tabs[i].icon.col < 0) drawMapIcon(dc, ix, y + 5.0f, kIcon);
+        else drawCell(dc, st, icons, tabs[i].icon, ix, y + 5.0f, kIcon);
+        m_brush->SetColor(raw(buttonInk(m_look, tabs[i].on)));
+        const std::wstring name = tr(st, tabs[i].key);
+        dc->DrawText(name.c_str(), static_cast<UINT32>(name.size()), m_fontSmallCenter.Get(),
+                     D2D1::RectF(left + 1.0f, y + 32.0f, left + w - 1.0f, y + kH - 2.0f), m_brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    }
+    y += kH + 9.0f;
+}
+
+void UiRenderer::renderBadgesHead(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, float x0, float x1, float& y) {
+    const int stars = totalStars(st.board.store);
+    drawWords(dc, std::to_wstring(stars), m_fontBig.Get(), D2D1::RectF(x0, y, x0 + 62.0f, y + 36.0f), kMain);
+    wchar_t text[160];
+    std::swprintf(text, 160, tr(st, "badge.total"), kAllStars);
+    drawWords(dc, text, m_fontBody.Get(), D2D1::RectF(x0 + 70.0f, y, x1, y + 20.0f), kInk);
+    drawBar(dc, D2D1::RectF(x0 + 70.0f, y + 25.0f, x1, y + 33.0f), static_cast<float>(stars) / kAllStars, kMain);
+    y += 44.0f;
+    static constexpr const char* kFamilies[kBadgeFamilies] = {"badge.family.collection", "badge.family.road", "badge.family.shooting",
+                                                              "badge.family.stunts", "badge.family.police", "badge.family.life"};
+    static constexpr MenuIcon kIcons[kBadgeFamilies] = {{11, 1}, {1, 6}, {9, 3}, {4, 5}, {10, 4}, {11, 7}};
+    const float w = (x1 - x0 - 10.0f) / 3.0f;
+    for (int i = 0; i < kBadgeFamilies; ++i) {
+        const float left = x0 + static_cast<float>(i % 3) * (w + 5.0f), top = y + static_cast<float>(i / 3) * 36.0f;
+        const D2D1_RECT_F r = D2D1::RectF(left, top, left + w, top + 31.0f);
+        const bool on = st.badgeFamily == i;
+        drawPillButton(dc, st, BTN_BADGE_FAMILY_0 + i, r, L"", on, ptIn(r, st.mouseX, st.mouseY), kMain);
+        drawCell(dc, st, icons, kIcons[i], left + 5.0f, top + 4.0f, 23.0f);
+        m_brush->SetColor(raw(buttonInk(m_look, on)));
+        const std::wstring name = tr(st, kFamilies[i]);
+        dc->DrawText(name.c_str(), static_cast<UINT32>(name.size()), m_fontSmall.Get(), D2D1::RectF(left + 32.0f, top, left + w - 3.0f, top + 31.0f),
+                     m_brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    }
+    y += 78.0f;
+}
+
+void UiRenderer::renderHero(ID2D1DeviceContext* dc, OverlayAppState& st, const D2D1_RECT_F& r) {
+    const float total = st.gameProgress.total;
+    const float cx = r.left + 68.0f, cy = r.top + 69.0f, radius = 56.0f, width = 13.0f;
+    m_brush->SetColor(rgba(0x24314A, 1.0f));
+    dc->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), radius, radius), m_brush.Get(), width);
+    if (total > 0.0f) {  // the arc as short strokes, each a little over the next
+        constexpr float kStep = 3.0f, kOver = 0.7f, kRad = 3.14159265f / 180.0f;
+        const float end = std::min(total, 100.0f) * 3.6f;
+        m_brush->SetColor(rgba(kMain, 1.0f));
+        for (float a = 0.0f; a < end; a += kStep) {
+            const float from = (a - (a > 0.0f ? kOver : 0.0f) - 90.0f) * kRad, to = (std::min(a + kStep, end) - 90.0f) * kRad;
+            dc->DrawLine(D2D1::Point2F(cx + std::cos(from) * radius, cy + std::sin(from) * radius),
+                         D2D1::Point2F(cx + std::cos(to) * radius, cy + std::sin(to) * radius), m_brush.Get(), width);
+        }
+    }
+    drawWords(dc, figure(percentText(st, total, 1)), m_fontBig.Get(), D2D1::RectF(cx - 48.0f, cy - 24.0f, cx + 48.0f, cy + 10.0f), kInk);
+    drawWords(dc, tr(st, "home.of_game"), m_fontSmallCenter.Get(), D2D1::RectF(cx - 44.0f, cy + 9.0f, cx + 44.0f, cy + 26.0f), kSoft);
+
+    const float left = r.left + 148.0f, right = r.right - 6.0f;
+    if (!st.gameProgress.known()) {
+        drawWords(dc, tr(st, st.unsupportedGame ? "progress.unsupported" : "progress.unknown"), m_fontDesc.Get(), D2D1::RectF(left, r.top + 50.0f, right, r.bottom), kSoft);
+        return;
+    }
+    static constexpr const char* kGroups[kProgressGroups] = {"progress.group.0", "progress.group.1", "progress.group.2"};
+    for (int g = 0; g < kProgressGroups; ++g) {
+        const float top = r.top + 10.0f + static_cast<float>(g) * 42.0f, share = groupShare(st.gameProgress, g);
+        drawWords(dc, tr(st, kGroups[g]), m_fontBody.Get(), D2D1::RectF(left, top, right - 52.0f, top + 22.0f), kInk);
+        drawWords(dc, figure(percentText(st, share, 0)), m_fontEnd.Get(), D2D1::RectF(right - 52.0f, top, right, top + 22.0f), kInk);
+        drawBar(dc, D2D1::RectF(left, top + 25.0f, right, top + 32.0f), share / 100.0f, kInfo);
+    }
+}
+
+void UiRenderer::renderWeek(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const D2D1_RECT_F& r) {
+    const float split = r.left + (r.right - r.left) * 0.56f;
+    const D2D1_RECT_F week = D2D1::RectF(r.left, r.top + 8.0f, split - 4.0f, r.bottom);
+    drawCard(dc, week);
+    drawWords(dc, tr(st, "home.week"), m_fontBody.Get(), D2D1::RectF(week.left + 12.0f, week.top + 5.0f, week.right - 8.0f, week.top + 25.0f), kInk);
+    const int today = localDay();
+    const auto days = st.board.store.days.lastWeek(today);
+    const int most = std::max(1, *std::max_element(days.begin(), days.end()));
+    const float w = (week.right - week.left - 20.0f) / 7.0f;
+    const std::wstring names = tr(st, "home.weekdays");  // "D|L|M..." from Sunday
+    std::vector<std::wstring> letters(1);
+    for (wchar_t c : names) {
+        if (c == L'|') letters.emplace_back();
+        else letters.back() += c;
+    }
+    letters.resize(7);
+    for (int i = 0; i < 7; ++i) {
+        const float left = week.left + 10.0f + static_cast<float>(i) * w, base = week.bottom - 21.0f;
+        const float h = days[static_cast<size_t>(i)] == 0 ? 2.0f : std::max(4.0f, 40.0f * static_cast<float>(days[static_cast<size_t>(i)]) / static_cast<float>(most));
+        m_brush->SetColor(rgba(i == 6 ? kMain : kInfo, 1.0f));
+        dc->FillRectangle(D2D1::RectF(left + 3.0f, base - h, left + w - 3.0f, base), m_brush.Get());
+        if (days[static_cast<size_t>(i)] > 0) {
+            drawWords(dc, std::to_wstring(days[static_cast<size_t>(i)]), m_fontSmallCenter.Get(), D2D1::RectF(left - 2.0f, base - h - 16.0f, left + w + 2.0f, base - h), kInk);
+        }
+        drawWords(dc, letters[static_cast<size_t>(weekday(dayBefore(today, 6 - i)))], m_fontSmallCenter.Get(), D2D1::RectF(left - 2.0f, base + 2.0f, left + w + 2.0f, base + 18.0f), kSoft);
+    }
+
+    const D2D1_RECT_F last = D2D1::RectF(split + 4.0f, r.top + 8.0f, r.right, r.bottom);
+    drawCard(dc, last, hoveredInList(st, last));
+    listButton(st, BTN_HOME_BADGE, last);
+    drawWords(dc, tr(st, "home.last_badge"), m_fontBody.Get(), D2D1::RectF(last.left + 12.0f, last.top + 5.0f, last.right - 8.0f, last.top + 25.0f), kInk);
+    const std::string id = latestBadge(st.board.store);
+    if (id.empty()) {
+        drawWords(dc, tr(st, "home.no_badge"), m_fontNote.Get(), D2D1::RectF(last.left + 12.0f, last.top + 36.0f, last.right - 10.0f, last.bottom - 4.0f), kSoft);
+        return;
+    }
+    MenuIcon icon{9, 6};
+    for (const auto& b : badges()) if (id == b.id) icon = b.icon;
+    drawCell(dc, st, icons, icon, last.left + 10.0f, last.top + 30.0f, 38.0f);
+    drawWords(dc, tr(st, ("badge." + id).c_str()), m_fontNote.Get(), D2D1::RectF(last.left + 54.0f, last.top + 34.0f, last.right - 6.0f, last.top + 68.0f), kInk);
+    wchar_t text[160];
+    std::swprintf(text, 160, tr(st, "badge.total_short"), totalStars(st.board.store), kAllStars);
+    drawWords(dc, text, m_fontSmall.Get(), D2D1::RectF(last.left + 12.0f, last.bottom - 30.0f, last.right - 8.0f, last.bottom - 10.0f), kSoft);
+}
+
+void UiRenderer::renderTile(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, int tile, const D2D1_RECT_F& r) {
+    const auto& tiles = menuTiles();
+    const bool others = tile >= static_cast<int>(tiles.size());
+    int total = 0, found = 0, shown = 0;
+    const auto cats = st.tileCategories(tile);
+    for (int c : cats) {
+        const auto& category = st.data.mapgenie.categories[static_cast<size_t>(c)];
+        total += category.totalCount;
+        found += category.collectedCount;
+        shown += category.enabled ? 1 : 0;
+    }
+    const bool on = shown > 0;
+    const D2D1_RECT_F more = D2D1::RectF(r.right - 32.0f, r.top + 7.0f, r.right - 6.0f, r.bottom - 7.0f);
+    const bool overMore = hoveredInList(st, more);
+    drawCard(dc, r, hoveredInList(st, r) && !overMore);
+    if (on) {
+        m_brush->SetColor(rgba(kInfo, 1.0f));
+        dc->DrawRoundedRectangle(round(inset(r, 0.8f, 0.8f), 8.0f), m_brush.Get(), 1.8f);
+    }
+    // the small button first: it takes the click over the tile below it
+    const size_t before = st.buttons.size();
+    drawPillButton(dc, st, BTN_TILE_OPEN_0 + tile, more, figure(L"›"), false, overMore, kInfo);
+    clipLastButton(st, before);
+    listButton(st, BTN_TILE_0 + tile, r);
+    const float alpha = on ? 1.0f : 0.72f;
+    drawCell(dc, st, icons, others ? MenuIcon{11, 5} : tiles[static_cast<size_t>(tile)].icon, r.left + 7.0f, r.top + (r.bottom - r.top - 36.0f) * 0.5f, 36.0f, on ? 1.0f : 0.6f);
+    const float left = r.left + 49.0f, right = more.left - 6.0f;
+    drawWords(dc, tr(st, others ? "tile.others" : tiles[static_cast<size_t>(tile)].textKey), m_fontBody.Get(), D2D1::RectF(left, r.top + 4.0f, right, r.top + 23.0f), kInk, alpha);
+    drawBar(dc, D2D1::RectF(left, r.top + 26.0f, right, r.top + 31.0f), total > 0 ? static_cast<float>(found) / static_cast<float>(total) : 0.0f, found >= total && total > 0 ? kDone : kInfo);
+    wchar_t text[96];
+    if (shown > 0 && shown < static_cast<int>(cats.size())) {
+        std::swprintf(text, 96, tr(st, "tile.some_shown"), shown, static_cast<int>(cats.size()));
+    } else {
+        const bool comma = !decimalComma(st);
+        const std::wstring count = groupedNumber(found, comma) + L" / " + groupedNumber(total, comma);
+        std::swprintf(text, 96, L"%ls", figure(count).c_str());
+    }
+    drawWords(dc, text, m_fontSmall.Get(), D2D1::RectF(left, r.top + 34.0f, right, r.bottom - 4.0f), kSoft, alpha);
+}
+
+void UiRenderer::renderBadge(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, int idx, const D2D1_RECT_F& r) {
+    drawCard(dc, r);
+    const bool hidden = idx >= static_cast<int>(badges().size());
+    const std::string id = hidden ? kHiddenBadge : badges()[static_cast<size_t>(idx)].id;
+    const int won = starsWon(st.board.store, id), of = hidden ? 1 : 3;
+    drawCell(dc, st, icons, hidden ? MenuIcon{9, 6} : badges()[static_cast<size_t>(idx)].icon, r.left + 9.0f, r.top + 8.0f, 40.0f, won > 0 ? 1.0f : 0.38f);
+    drawWords(dc, tr(st, ("badge." + id).c_str()), m_fontBody.Get(), D2D1::RectF(r.left + 55.0f, r.top + 7.0f, r.right - 6.0f, r.top + 27.0f), kInk);
+    for (int s = 0; s < of; ++s) {
+        drawWords(dc, L"★", m_fontFigure.Get(), D2D1::RectF(r.left + 53.0f + static_cast<float>(s) * 19.0f, r.top + 27.0f, r.left + 73.0f + static_cast<float>(s) * 19.0f, r.top + 48.0f),
+                  s < won ? kWarn : 0x475A7B, s < won ? 1.0f : 0.55f);
+    }
+    drawWords(dc, tr(st, ("badge." + id + ".about").c_str()), m_fontNote.Get(), D2D1::RectF(r.left + 10.0f, r.top + 53.0f, r.right - 8.0f, r.top + 87.0f), kSoft);
+    if (hidden) return;
+    const Badge& b = badges()[static_cast<size_t>(idx)];
+    BadgeInput in = st.badgeNow;
+    in.bestDay = st.board.store.days.record();
+    in.stats = st.board.stats;
+    const double v = badgeValue(b, in);
+    const double step = b.steps[static_cast<size_t>(std::min(won, 2))];
+    const bool done = won >= 3;
+    drawBar(dc, D2D1::RectF(r.left + 10.0f, r.bottom - 32.0f, r.right - 10.0f, r.bottom - 26.0f), done ? 1.0f : v > 0.0 ? static_cast<float>(v / step) : 0.0f, done ? kDone : kInfo);
+    const StatFormat f = statFormat(st);
+    std::wstring text = figure(statText(b.kind, v, f));
+    if (!done) text += L" / " + figure(statText(b.kind, step, f));
+    drawWords(dc, text, m_fontSmall.Get(), D2D1::RectF(r.left + 10.0f, r.bottom - 23.0f, r.right - 8.0f, r.bottom - 5.0f), done ? kDone : kInk);
+}
+
+void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const PlayerTelemetry& tel, const MenuListRow& row, const D2D1_RECT_F& r) {
+    using K = MenuListRow::Kind;
+    const float middle = (r.left + r.right) * 0.5f;
+    const auto pair = [&](int which) {
+        return which == 0 ? D2D1::RectF(r.left, r.top + 1.0f, middle - 3.0f, r.bottom - 2.0f) : D2D1::RectF(middle + 3.0f, r.top + 1.0f, r.right, r.bottom - 2.0f);
+    };
+    switch (row.kind) {
+        case K::Title:
+            drawWords(dc, tr(st, row.textKey), m_fontHead.Get(), D2D1::RectF(r.left + 2.0f, r.top + 4.0f, r.right, r.bottom), kInk);
+            break;
+        case K::HomeHero:
+            renderHero(dc, st, r);
+            break;
+        case K::HomeWeek:
+            renderWeek(dc, st, icons, r);
+            break;
+        case K::HomeSession: {
+            const StatFormat f = statFormat(st);
+            const auto gained = [&](StatId id) { return figure(statText(statLine(id).kind, st.board.session.gained(id), f)); };
+            const struct { MenuIcon icon; std::wstring value; const char* key; } cells[] = {
+                {{11, 1}, std::to_wstring(st.board.sessionObjects), "home.objects"},
+                {{7, 1}, gained(StatId::Driven), "home.driven"},
+                {{2, 2}, gained(StatId::Earned), "home.earned"},
+                {{9, 6}, gained(StatId::StarsLost), "home.stars_lost"},
+            };
+            const float w = (r.right - r.left - 18.0f) / 4.0f;
+            for (int i = 0; i < 4; ++i) {
+                const float left = r.left + static_cast<float>(i) * (w + 6.0f);
+                const D2D1_RECT_F c = D2D1::RectF(left, r.top, left + w, r.bottom);
+                drawCard(dc, c);
+                drawCell(dc, st, icons, cells[i].icon, left + (w - 28.0f) * 0.5f, c.top + 7.0f, 28.0f);
+                drawWords(dc, cells[i].value, m_fontFigure.Get(), D2D1::RectF(left + 1.0f, c.top + 35.0f, left + w - 1.0f, c.top + 58.0f), kInk);
+                drawWords(dc, tr(st, cells[i].key), m_fontSmallCenter.Get(), D2D1::RectF(left + 2.0f, c.top + 58.0f, left + w - 2.0f, c.top + 78.0f), kSoft);
+            }
+            break;
+        }
+        case K::HomeGoal: {
+            if (row.progressIdx >= static_cast<int>(st.homeGoals.size())) break;
+            const int lineIdx = st.homeGoals[static_cast<size_t>(row.progressIdx)];
+            const auto& line = progressLines()[static_cast<size_t>(lineIdx)];
+            const float share = st.gameProgress.share[static_cast<size_t>(lineIdx)];
+            const D2D1_RECT_F c = D2D1::RectF(r.left, r.top, r.right, r.bottom - 3.0f);
+            drawCard(dc, c);
+            MenuIcon icon{9, 6};
+            for (const auto& t : menuTiles()) {
+                if (!line.categories.empty() && std::find(t.categories.begin(), t.categories.end(), line.categories.front()) != t.categories.end()) icon = t.icon;
+            }
+            const Category* cat = nullptr;
+            if (!line.categories.empty()) {
+                const auto it = st.data.mapgenie.catIdToIndex.find(line.categories.front());
+                if (it != st.data.mapgenie.catIdToIndex.end()) cat = &st.data.mapgenie.categories[static_cast<size_t>(it->second)];
+            }
+            if (cat && cat->ownRect.valid()) icon = {cat->ownRect.x / static_cast<int>(kAtlasCell), cat->ownRect.y / static_cast<int>(kAtlasCell)};
+            drawCell(dc, st, icons, icon, c.left + 8.0f, c.top + 9.0f, 36.0f);
+            const float left = c.left + 52.0f, right = c.right - 92.0f;
+            const int count = progressCount(line, share);
+            wchar_t text[96] = L"";
+            if (line.unit == ProgressUnit::Count && count >= 0) std::swprintf(text, 96, tr(st, "progress.left_d"), line.goal - count);
+            drawWords(dc, tr(st, line.textKey), m_fontBody.Get(), D2D1::RectF(left, c.top + 6.0f, right - 62.0f, c.top + 29.0f), kInk);
+            drawWords(dc, text[0] ? std::wstring(text) : figure(percentText(st, share, 0)), m_fontEnd.Get(), D2D1::RectF(right - 62.0f, c.top + 6.0f, right, c.top + 29.0f), kSoft);
+            drawBar(dc, D2D1::RectF(left, c.top + 34.0f, right, c.top + 41.0f), share / 100.0f, kInfo);
+            const bool going = st.routeOfLine(line, tel);
+            const D2D1_RECT_F go = D2D1::RectF(c.right - 84.0f, c.top + 11.0f, c.right - 8.0f, c.bottom - 11.0f);
+            const size_t before = st.buttons.size();
+            drawPillButton(dc, st, BTN_HOME_GOAL_0 + row.progressIdx, go, tr(st, going ? "home.going" : "home.go"), going, hoveredInList(st, go), kMain);
+            clipLastButton(st, before);
+            break;
+        }
+        case K::Tile:
+            renderTile(dc, st, icons, row.progressIdx, pair(0));
+            if (row.catIdx >= 0) renderTile(dc, st, icons, row.catIdx, pair(1));
+            break;
+        case K::TileHead: {
+            const D2D1_RECT_F back = D2D1::RectF(r.left, r.top + 3.0f, r.left + 84.0f, r.bottom - 4.0f);
+            const D2D1_RECT_F only = D2D1::RectF(r.right - 104.0f, r.top + 3.0f, r.right, r.bottom - 4.0f);
+            size_t before = st.buttons.size();
+            drawPillButton(dc, st, BTN_TILE_BACK, back, figure(L"‹ ") + tr(st, "setup.back"), false, hoveredInList(st, back), kInfo);
+            clipLastButton(st, before);
+            before = st.buttons.size();
+            drawPillButton(dc, st, BTN_TILE_ONLY, only, tr(st, "tile.only"), false, hoveredInList(st, only), kInfo);
+            clipLastButton(st, before);
+            const auto& tiles = menuTiles();
+            drawWords(dc, tr(st, row.progressIdx < static_cast<int>(tiles.size()) ? tiles[static_cast<size_t>(row.progressIdx)].textKey : "tile.others"),
+                      m_fontHead.Get(), D2D1::RectF(back.right + 10.0f, r.top, only.left - 6.0f, r.bottom), kInk);
+            break;
+        }
+        case K::StatItem: {
+            const auto& line = statLine(static_cast<StatId>(row.progressIdx));
+            drawWords(dc, tr(st, line.textKey), m_fontBody.Get(), D2D1::RectF(r.left + 10.0f, r.top, r.right - 130.0f, r.bottom), kInk);
+            drawWords(dc, figure(statText(line.kind, st.board.stats.get(line.id), statFormat(st))), m_fontEnd.Get(), D2D1::RectF(r.right - 128.0f, r.top, r.right - 8.0f, r.bottom), kInk);
+            m_brush->SetColor(rgba(0x24314A, 0.7f));
+            dc->DrawLine(D2D1::Point2F(r.left + 10.0f, r.bottom), D2D1::Point2F(r.right - 8.0f, r.bottom), m_brush.Get(), 1.0f);
+            break;
+        }
+        case K::Badge:
+            renderBadge(dc, st, icons, row.progressIdx, pair(0));
+            if (row.catIdx >= 0) renderBadge(dc, st, icons, row.catIdx, pair(1));
+            break;
+        default: break;
+    }
+}
+
+}  // namespace lmap

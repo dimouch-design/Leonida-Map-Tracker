@@ -33,6 +33,22 @@ private:
                              const PlayerTelemetry& tel);
     void renderNativeMapBanner(ID2D1DeviceContext* dc, OverlayAppState& st);
     float renderUserPresets(ID2D1DeviceContext* dc, OverlayAppState& st, float x0, float x1, float y);
+    // The pages of the menu (menu_pages.cpp)
+    void renderMenuTabs(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, float x0, float x1, float& y);
+    void renderBadgesHead(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, float x0, float x1, float& y);
+    void renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const PlayerTelemetry& tel,
+                       const MenuListRow& row, const D2D1_RECT_F& r);
+    void renderHero(ID2D1DeviceContext* dc, OverlayAppState& st, const D2D1_RECT_F& r);
+    void renderWeek(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const D2D1_RECT_F& r);
+    void renderTile(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, int tile, const D2D1_RECT_F& r);
+    void renderBadge(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, int idx, const D2D1_RECT_F& r);
+    void drawCell(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, MenuIcon icon, float x, float y, float size,
+                  float alpha = 1.0f);
+    void drawMapIcon(ID2D1DeviceContext* dc, float x, float y, float size);
+    void drawWords(ID2D1DeviceContext* dc, const std::wstring& text, IDWriteTextFormat* font, const D2D1_RECT_F& r, uint32_t rgb,
+                   float alpha = 1.0f);
+    void drawCard(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, bool hovered = false);
+    void drawBar(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, float share, uint32_t rgb);
     void renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                            const PlayerTelemetry& tel);
     void renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons);
@@ -89,7 +105,7 @@ private:
     void initEmber(ID2D1DeviceContext* dc);
     void drawEmberPanel(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, float alpha, uint32_t edge, float fade, bool marked);
     float m_backdrop = 0.0f;
-    static constexpr int kFonts = 10;
+    static constexpr int kFonts = 15;
     std::array<Microsoft::WRL::ComPtr<IDWriteTextFormat>*, kFonts> fontSlots();
     Microsoft::WRL::ComPtr<IDWriteTextFormat> m_lookFonts[kUiLooks][kFonts];
     std::wstring m_fontLocale;
@@ -110,6 +126,11 @@ private:
     Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontSetupText;
     Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontSetupChoice;
     Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontSetupButton;
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontBig;     // the menu's pages: one figure, in the middle
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontFigure;  // smaller figures, in the middle
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontHead;    // titles
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontEnd;     // values, at the end of their line
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontNote;    // small, on two lines if need be
 
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> m_brush;
 

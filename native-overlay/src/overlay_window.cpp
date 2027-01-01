@@ -1103,7 +1103,8 @@ void OverlayWindow::threadMain() {
             if ((fresh || m_state.data.collectionRevision != awardRevision) && nowSec >= awardNextSec && m_state.board.stats.any()) {
                 awardNextSec = nowSec + 2.0;
                 awardRevision = m_state.data.collectionRevision;
-                m_state.board.award(m_state.badgeInput(), localDay());
+                m_state.badgeNow = m_state.badgeInput();
+                m_state.board.award(m_state.badgeNow, localDay());
             }
             m_state.board.saveSoon(nowSec);
         }

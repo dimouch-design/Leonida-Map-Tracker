@@ -1,4 +1,5 @@
 #include "ui_renderer.h"
+#include "ui_text.h"
 #include "pad_menu.h"
 #include "map_pad.h"
 #include "setup_guide.h"
@@ -11,31 +12,6 @@
 namespace lmap {
 
 namespace {
-constexpr float kRowH = 31.0f;
-
-bool decimalComma(const OverlayAppState& st) {
-    const std::wstring code = st.texts.locale().substr(0, 2);
-    return !code.empty() && code != L"en" && code != L"zh";
-}
-
-// "40,7 %" or "40.7%"; "?" when unknown. Never rounded up to 100 before it is.
-std::wstring percentText(const OverlayAppState& st, float share, int decimals) {
-    if (share < 0.0f) return L"?";
-    const double scale = decimals > 0 ? 10.0 : 1.0;
-    double v = std::round(share * scale) / scale;
-    if (v >= 100.0 && share < 99.999f) v = std::floor(share * scale) / scale;
-    wchar_t buf[32];
-    std::swprintf(buf, 32, L"%.*f", decimals, v);
-    std::wstring s = buf;
-    if (!decimalComma(st)) return s + L"%";
-    for (wchar_t& c : s) if (c == L'.') c = L',';
-    return s + L"\x00A0%";
-}
-
-bool ptIn(const D2D1_RECT_F& r, float x, float y) {
-    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-}
-
 std::wstring formatDist(double meters) {
     wchar_t buf[64];
     if (meters >= 1000.0) {
@@ -44,10 +20,6 @@ std::wstring formatDist(double meters) {
         std::swprintf(buf, 64, L"%.0f m", meters);
     }
     return buf;
-}
-
-const wchar_t* tr(const OverlayAppState& st, const char* key) {
-    return st.texts.text(key);
 }
 
 const wchar_t* colonSep(const OverlayAppState& st) {
@@ -183,6 +155,11 @@ void UiRenderer::rebuildFonts(const std::wstring& locale) {
         createFormattedFont(dw, spec, 14.5f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, true, m_fontSetupText);
         createFormattedFont(dw, spec, 14.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSetupChoice);
         createFormattedFont(dw, spec, 14.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSetupButton);
+        createFormattedFont(dw, spec, 27.0f, DWRITE_FONT_WEIGHT_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontBig);
+        createFormattedFont(dw, spec, 16.0f, DWRITE_FONT_WEIGHT_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontFigure);
+        createFormattedFont(dw, spec, 14.5f, DWRITE_FONT_WEIGHT_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontHead);
+        createFormattedFont(dw, spec, 12.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontEnd);
+        createFormattedFont(dw, spec, 11.5f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, true, m_fontNote);
         const auto slots = fontSlots();
         for (int i = 0; i < kFonts; ++i) m_lookFonts[look][i] = *slots[i];
     }
@@ -232,6 +209,11 @@ void UiRenderer::shutdown() {
     m_fontSetupText.Reset();
     m_fontSetupChoice.Reset();
     m_fontSetupButton.Reset();
+    m_fontBig.Reset();
+    m_fontFigure.Reset();
+    m_fontHead.Reset();
+    m_fontEnd.Reset();
+    m_fontNote.Reset();
     m_fontDesc.Reset();
     m_dwrite.Reset();
     m_d2dFactory.Reset();
@@ -732,7 +714,8 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
 
 std::array<Microsoft::WRL::ComPtr<IDWriteTextFormat>*, UiRenderer::kFonts> UiRenderer::fontSlots() {  // addressof: "&" empties a ComPtr
     return {std::addressof(m_fontTitle), std::addressof(m_fontBody), std::addressof(m_fontBodyCenter), std::addressof(m_fontSmall), std::addressof(m_fontSmallCenter),
-            std::addressof(m_fontDesc), std::addressof(m_fontSetupTitle), std::addressof(m_fontSetupText), std::addressof(m_fontSetupChoice), std::addressof(m_fontSetupButton)};
+            std::addressof(m_fontDesc), std::addressof(m_fontSetupTitle), std::addressof(m_fontSetupText), std::addressof(m_fontSetupChoice), std::addressof(m_fontSetupButton),
+            std::addressof(m_fontBig), std::addressof(m_fontFigure), std::addressof(m_fontHead), std::addressof(m_fontEnd), std::addressof(m_fontNote)};
 }
 
 void UiRenderer::useLook(int iconStyle) {
@@ -1231,7 +1214,7 @@ void UiRenderer::renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAt
 void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                                    const PlayerTelemetry& tel) {
     float op = st.cfg.menuOpacity;
-    float panelW = std::clamp(st.viewW * 0.21f, 330.0f, 395.0f);
+    float panelW = std::clamp(st.viewW * 0.35f, 330.0f, 480.0f);
     float marginX = 20.0f;
     float marginY = 54.0f;
     st.menuRect = D2D1::RectF(marginX, marginY, marginX + panelW, st.viewH - 26.0f);
@@ -1276,20 +1259,35 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                  D2D1::RectF(x0, y, x1, y + 18.0f), m_brush.Get());
     y += 24.0f;
 
-    // Menu tabs: Filters | Search | 100% | Settings
-    float tabW = (x1 - x0 - 15.0f) / 4.0f;
-    auto tabBtn = [&](int idx, int id, const std::wstring& lbl, MenuTab tab) {
-        D2D1_RECT_F r = D2D1::RectF(x0 + idx * (tabW + 5.0f), y, x0 + idx * (tabW + 5.0f) + tabW, y + 28.0f);
-        drawPillButton(dc, st, id, r, lbl, st.activeTab == tab, ptIn(r, st.mouseX, st.mouseY), 0xFF4DA6);
+    renderMenuTabs(dc, st, icons, x0, x1, y);
+
+    const auto searchBox = [&] {
+        // Search box
+        D2D1_RECT_F sr = D2D1::RectF(x0, y, x1 - (st.activeTab == MenuTab::Search ? 28.0f : 0.0f), y + 30.0f);
+        st.buttons.push_back({BTN_SEARCH_BOX, sr});
+        m_brush->SetColor(rgba(0x161E2F, 0.96f));
+        dc->FillRoundedRectangle(round(sr, 6.0f), m_brush.Get());
+        m_brush->SetColor(st.searchFocused ? rgba(0x38E8FF, 1.0f) : rgba(0x2F3F5E, 1.0f));
+        dc->DrawRoundedRectangle(round(sr, 6.0f), m_brush.Get(), st.searchFocused ? 1.5f : 1.0f);
+
+        std::wstring disp = st.searchW.empty()
+            ? (st.searchFocused ? L"|" : tr(st, "ui.search_markers_categories_or_click"))
+            : (st.searchFocused ? (st.searchW + L"|") : st.searchW);
+        m_brush->SetColor(st.searchW.empty() ? rgba(0x7084A6, 0.95f) : rgba(0xFFFFFF, 1.0f));
+        dc->DrawText(disp.c_str(), static_cast<UINT32>(disp.size()), m_fontBody.Get(),
+                     D2D1::RectF(sr.left + 9.0f, sr.top, sr.right - 8.0f, sr.bottom), m_brush.Get());
+        if (st.activeTab == MenuTab::Search) {
+            D2D1_RECT_F clr = D2D1::RectF(x1 - 24.0f, y + 2.0f, x1, y + 28.0f);
+            drawPillButton(dc, st, BTN_SEARCH_CLEAR, clr, L"✕", false, ptIn(clr, st.mouseX, st.mouseY), 0xFF5E7E);
+        }
+        y += 36.0f;
     };
-    tabBtn(0, BTN_TAB_FILTERS,  tr(st, "ui.filters"), MenuTab::Filters);
-    tabBtn(1, BTN_TAB_SEARCH,   tr(st, "ui.search"), MenuTab::Search);
-    tabBtn(2, BTN_TAB_PROGRESS, tr(st, "ui.progress"), MenuTab::Progress);
-    tabBtn(3, BTN_TAB_SETTINGS, tr(st, "ui.settings"), MenuTab::Settings);
-    y += 36.0f;
 
     // Tab-specific top controls
-    if (st.activeTab == MenuTab::Filters) {
+    if (st.activeTab == MenuTab::Badges) {
+        renderBadgesHead(dc, st, icons, x0, x1, y);
+    } else if (st.activeTab == MenuTab::Filters) {
+        searchBox();
         // Groups of buttons, each under its title
         const auto heading = [&](const char* key) {
             const std::wstring text = tr(st, key);
@@ -1312,7 +1310,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
         }
 
         heading("ui.filters.quick");
-        float pw = (x1 - x0 - 16.0f) / 5.0f;
+        float pw = (x1 - x0 - 12.0f) / 4.0f;
         auto pbtn = [&](int idx, int id, const std::wstring& lbl, bool act, uint32_t acc) {
             D2D1_RECT_F r = D2D1::RectF(x0 + idx * (pw + 4.0f), y, x0 + idx * (pw + 4.0f) + pw, y + 25.0f);
             drawPillButton(dc, st, id, r, lbl, act, ptIn(r, st.mouseX, st.mouseY), acc);
@@ -1321,30 +1319,16 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
         pbtn(1, BTN_PRESET_PROGRESS, tr(st, "ui.progress"), st.progressFilterShown(), 0x38D9A9);
         pbtn(2, BTN_PRESET_ALL,     tr(st, "ui.all"),     false, 0x38D9A9);
         pbtn(3, BTN_PRESET_NONE,    tr(st, "ui.none"),     false, 0xFF6B6B);
-        pbtn(4, BTN_HIDE_COLLECTED, tr(st, "ui.unseen"), st.cfg.hideCollected, 0xFFAA3B);
-        y += 33.0f;
+        y += 29.0f;
+        {
+            const D2D1_RECT_F r = D2D1::RectF(x0, y, x1, y + 25.0f);
+            drawPillButton(dc, st, BTN_HIDE_COLLECTED, r, tr(st, "ui.only_missing"), st.cfg.hideCollected, ptIn(r, st.mouseX, st.mouseY), 0xFFAA3B);
+        }
+        y += 30.0f;
         heading("ui.filters.mine");
         y = renderUserPresets(dc, st, x0, x1, y) + 3.0f;
     } else if (st.activeTab == MenuTab::Search) {
-        // Search box
-        D2D1_RECT_F sr = D2D1::RectF(x0, y, x1 - (st.searchW.empty() ? 0.0f : 28.0f), y + 30.0f);
-        st.buttons.push_back({BTN_SEARCH_BOX, sr});
-        m_brush->SetColor(rgba(0x161E2F, 0.96f));
-        dc->FillRoundedRectangle(round(sr, 6.0f), m_brush.Get());
-        m_brush->SetColor(st.searchFocused ? rgba(0x38E8FF, 1.0f) : rgba(0x2F3F5E, 1.0f));
-        dc->DrawRoundedRectangle(round(sr, 6.0f), m_brush.Get(), st.searchFocused ? 1.5f : 1.0f);
-
-        std::wstring disp = st.searchW.empty()
-            ? (st.searchFocused ? L"|" : tr(st, "ui.search_markers_categories_or_click"))
-            : (st.searchFocused ? (st.searchW + L"|") : st.searchW);
-        m_brush->SetColor(st.searchW.empty() ? rgba(0x7084A6, 0.95f) : rgba(0xFFFFFF, 1.0f));
-        dc->DrawText(disp.c_str(), static_cast<UINT32>(disp.size()), m_fontBody.Get(),
-                     D2D1::RectF(sr.left + 9.0f, sr.top, sr.right - 8.0f, sr.bottom), m_brush.Get());
-        if (!st.searchW.empty()) {
-            D2D1_RECT_F clr = D2D1::RectF(x1 - 24.0f, y + 2.0f, x1, y + 28.0f);
-            drawPillButton(dc, st, BTN_SEARCH_CLEAR, clr, L"✕", false, ptIn(clr, st.mouseX, st.mouseY), 0xFF5E7E);
-        }
-        y += 36.0f;
+        searchBox();
 
         // Quick tags row
         float tw = (x1 - x0 - 16.0f) / 5.0f;
@@ -1375,14 +1359,15 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
         }
         y += 11.0f;
         const bool byDistrict = st.progressByDistrict && st.districtsAvailable();
-        if (!st.data.districts.empty()) {
-            const float half = (x1 - x0 - 5.0f) * 0.5f;
+        {
+            const float half = (x1 - x0 - 10.0f) / 3.0f;
             const auto view = [&](float left, int id, const char* key, bool on) {
                 const D2D1_RECT_F r = D2D1::RectF(left, y, left + half, y + 25.0f);
                 drawPillButton(dc, st, id, r, tr(st, key), on, ptIn(r, st.mouseX, st.mouseY), 0x38E8FF);
             };
-            view(x0, BTN_PROGRESS_GOALS, "progress.by_goal", !st.progressByDistrict);
-            view(x0 + half + 5.0f, BTN_PROGRESS_DISTRICTS, "progress.by_district", st.progressByDistrict);
+            view(x0, BTN_PROGRESS_GOALS, "progress.by_goal", !st.progressByDistrict && !st.progressMine);
+            if (!st.data.districts.empty()) view(x0 + half + 5.0f, BTN_PROGRESS_DISTRICTS, "progress.by_district", st.progressByDistrict && !st.progressMine);
+            view(x0 + 2.0f * (half + 5.0f), BTN_PROGRESS_MINE, "progress.mine", st.progressMine);
             y += 31.0f;
         }
         if (byDistrict && st.data.districtFilter >= 0) {
@@ -1392,7 +1377,8 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                            ptIn(r, st.mouseX, st.mouseY), 0x9B7BFF);
             y += 31.0f;
         }
-        const std::wstring legend = tr(st, st.focusActive() ? "progress.legend_focus"
+        const std::wstring legend = tr(st, st.progressMine ? (st.board.stats.any() ? "stats.legend" : st.unsupportedGame ? "progress.unsupported" : "progress.unknown")
+                                           : st.focusActive() ? "progress.legend_focus"
                                            : byDistrict ? "progress.legend_district"
                                            : st.progressByDistrict ? "input.progress_needs_mapgenie" : "progress.legend");
         m_brush->SetColor(st.focusActive() ? rgba(0xFFAA3B, 1.0f) : rgba(0x9BB0CE, 0.95f));
@@ -1413,31 +1399,33 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
 
     // Scrollable main list region
     st.rebuildMenuRows(tel);
-    const auto districtCounts = st.activeTab == MenuTab::Progress && st.progressByDistrict
+    const auto districtCounts = st.activeTab == MenuTab::Progress && st.progressByDistrict && !st.progressMine
         ? st.districtCounts() : std::vector<OverlayAppState::DistrictCount>{};
     st.listRect = D2D1::RectF(st.menuRect.left + 6.0f, y, st.menuRect.right - 6.0f, footR.top - 6.0f);
     float listH = std::max(1.0f, st.listRect.bottom - st.listRect.top);
-    float totalH = static_cast<float>(st.menuRows.size()) * kRowH;
+    const float totalH = st.menuRows.empty() ? 0.0f : st.menuRows.back().y + st.menuRows.back().h;
     st.listMaxScroll = std::max(0.0f, totalH - listH);
     st.listScroll = std::clamp(st.listScroll, 0.0f, st.listMaxScroll);
 
     dc->PushAxisAlignedClip(st.listRect, D2D1_ANTIALIAS_MODE_ALIASED);
 
     const std::wstring chevron = figure(L"›");  // else turned round with the text
-    int firstRow = std::max(0, static_cast<int>(st.listScroll / kRowH));
-    int lastRow  = std::min(static_cast<int>(st.menuRows.size()) - 1,
-                            static_cast<int>((st.listScroll + listH) / kRowH) + 1);
-
-    for (int i = firstRow; i <= lastRow; ++i) {
+    for (int i = 0; i < static_cast<int>(st.menuRows.size()); ++i) {
         const auto& row = st.menuRows[i];
-        float ry0 = st.listRect.top + i * kRowH - st.listScroll;
+        float ry0 = st.listRect.top + row.y - st.listScroll;
+        if (ry0 + row.h < st.listRect.top) continue;
+        if (ry0 > st.listRect.bottom) break;
         D2D1_RECT_F rr = D2D1::RectF(st.listRect.left + 4.0f, ry0 + 1.0f,
-                                     st.listRect.right - 8.0f, ry0 + kRowH - 2.0f);
+                                     st.listRect.right - 8.0f, ry0 + row.h - 2.0f);
+        if (row.kind >= MenuListRow::Kind::Title) {  // the pages' own rows
+            renderMenuRow(dc, st, icons, tel, row, rr);
+            continue;
+        }
 
         bool hovered = ptIn(rr, st.mouseX, st.mouseY) && ptIn(st.listRect, st.mouseX, st.mouseY);
 
         if (row.kind == MenuListRow::Kind::Section) {
-            const char* sections[] = {"ui.section.look", "ui.section.map", "ui.section.keys", "ui.section.sync", "ui.section.advanced"};
+            const char* sections[] = {"ui.section.most", "ui.section.look", "ui.section.map", "ui.section.keys", "ui.section.sync", "ui.section.advanced"};
             drawSection(dc, rr, tr(st, sections[row.groupIdx]), st.settingsOpen[row.groupIdx], hovered);
             continue;
         }
@@ -1728,6 +1716,9 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 case SET_SURVEYS:
                     name = tr(st, "ui.surveys");
                     on = st.cfg.surveys; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
+                case SET_BADGE_NOTICE:
+                    name = tr(st, "ui.badge_notice");
+                    on = st.cfg.badgeNotice; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
                 case SET_COLLECT_SOUND:
                     name = tr(st, "ui.collect_sound");
                     on = st.cfg.collectSound; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;

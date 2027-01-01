@@ -24,7 +24,6 @@ const wchar_t* tr(const OverlayAppState& st, const char* key) {
     return st.texts.text(key);
 }
 
-constexpr float kRowH = 31.0f;
 
 }  // namespace
 
@@ -542,6 +541,39 @@ void InputController::routeFromPlayer(OverlayAppState& st, SharedBridge& bridge,
     routeTo(st, bridge, tel, closest, "input.route_to");
 }
 
+// The nearest marker left of a line of the checklist, whatever the filters; again: takes the route off
+void InputController::goToLine(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int lineIdx) {
+    const auto& line = progressLines()[static_cast<size_t>(lineIdx)];
+    if (!bridge.routesAvailable.load(std::memory_order_acquire)) {
+        st.showToast(tr(st, "game.unsupported"), 4.0);
+        return;
+    }
+    if (!tel.valid) {
+        st.showToast(tr(st, "progress.unknown"), 3.0);
+        return;
+    }
+    if (st.routeOfLine(line, tel)) {
+        endTour(st, bridge, tel, nullptr);
+        return;
+    }
+    st.tourStops.clear();
+    MarkerRef best;
+    double bestM = 0.0;
+    for (int id : line.categories) {
+        const auto it = st.data.mapgenie.catIdToIndex.find(id);
+        if (it == st.data.mapgenie.catIdToIndex.end()) continue;
+        double d = 0.0;
+        const MarkerRef closest = st.data.nearestUncollectedRef(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy,
+                                                             MapSource::MapGenie, it->second, {}, &d);
+        if (closest.valid() && (!best.valid() || d < bestM)) {
+            best = closest;
+            bestM = d;
+        }
+    }
+    if (best.valid()) routeTo(st, bridge, tel, best, "input.route_to");
+    else st.showToast(tr(st, "input.route_none"), 3.0);
+}
+
 void InputController::setSearchCircle(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int metres) {
     st.cfg.searchCircleM = metres;
     st.data.searchCircleM = metres;
@@ -600,7 +632,8 @@ void InputController::onPadCommand(OverlayAppState& st, SharedBridge& bridge, co
             st.padCat = -1;  // of the categories shown before
             if (st.focusActive()) {  // the full menu then opens on the district, not on filters that are set aside
                 st.progressByDistrict = true;
-                if (st.activeTab == MenuTab::Filters) st.activeTab = MenuTab::Progress;
+                st.progressMine = false;
+                if (st.activeTab == MenuTab::Filters || st.activeTab == MenuTab::Home) st.activeTab = MenuTab::Progress;
             }
             return;
         }
@@ -810,6 +843,26 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         clickProgressCopy(st, copy);
         return;
     }
+    const int tiles = static_cast<int>(menuTiles().size()) + 1;
+    if (const int tile = btnId - BTN_TILE_0; tile >= 0 && tile < tiles) {
+        st.toggleTile(tile);
+        st.saveFilters();
+        return;
+    }
+    if (const int tile = btnId - BTN_TILE_OPEN_0; tile >= 0 && tile < tiles) {
+        st.openTile = tile;
+        st.listScroll = 0.0f;
+        return;
+    }
+    if (const int family = btnId - BTN_BADGE_FAMILY_0; family >= 0 && family < kBadgeFamilies) {
+        st.badgeFamily = family;
+        st.listScroll = 0.0f;
+        return;
+    }
+    if (const int goal = btnId - BTN_HOME_GOAL_0; goal >= 0 && goal < OverlayAppState::kHomeGoals) {
+        if (goal < static_cast<int>(st.homeGoals.size())) goToLine(st, bridge, tel, st.homeGoals[static_cast<size_t>(goal)]);
+        return;
+    }
     st.restoreArmed = -1;
     const bool resyncAsked = st.resyncArmed;
     st.resyncArmed = false;  // any other button gives up the resync
@@ -866,6 +919,37 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.setLanguage(st.nextLanguage());  // saves the setting
             st.showToast(tr(st, "language.toast"));
             break;
+        case BTN_TAB_HOME:
+        case BTN_TAB_BADGES:
+        case BTN_HOME_BADGE:
+            st.activeTab = btnId == BTN_TAB_HOME ? MenuTab::Home : MenuTab::Badges;
+            if (btnId == BTN_HOME_BADGE) {  // the page of the last badge won
+                const std::string last = latestBadge(st.board.store);
+                for (const auto& b : badges()) if (last == b.id) st.badgeFamily = static_cast<int>(b.family);
+            }
+            st.leavePresetEditing();
+            st.searchFocused = false;
+            st.listScroll = 0.0f;
+            st.listCursor = 0;
+            break;
+        case BTN_PROGRESS_MINE:
+            if (st.focusActive()) {
+                st.endProgressFocus();
+                st.showToast(tr(st, "input.progress_filters_back"));
+            }
+            st.progressMine = true;
+            st.listScroll = 0.0f;
+            st.listCursor = 0;
+            break;
+        case BTN_TILE_BACK:
+            st.openTile = -1;
+            st.listScroll = 0.0f;
+            break;
+        case BTN_TILE_ONLY:
+            if (st.openTile < 0) break;
+            st.showOnlyTile(st.openTile);
+            st.saveFilters();
+            break;
         case BTN_TAB_PROGRESS:
             st.activeTab = MenuTab::Progress;
             st.leavePresetEditing();
@@ -875,7 +959,8 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             break;
         case BTN_PROGRESS_GOALS:
         case BTN_PROGRESS_DISTRICTS:
-            if (st.progressByDistrict == (btnId == BTN_PROGRESS_DISTRICTS)) break;
+            if (!st.progressMine && st.progressByDistrict == (btnId == BTN_PROGRESS_DISTRICTS)) break;
+            st.progressMine = false;
             if (st.focusActive()) {  // chosen in the other view: it would stay without its line in sight
                 st.endProgressFocus();
                 st.showToast(tr(st, "input.progress_filters_back"));
@@ -983,7 +1068,9 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.activeTab = MenuTab::Search;
             st.searchFocused = true;
             break;
-        case BTN_SEARCH_CLEAR:
+        case BTN_SEARCH_CLEAR:  // and back to the families
+            if (st.activeTab == MenuTab::Search) st.activeTab = MenuTab::Filters;
+            st.searchFocused = false;
             st.searchW.clear();
             st.searchResults.clear();
             st.searchDirty = false;
@@ -1256,6 +1343,10 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         case SET_SURVEYS:
             st.cfg.surveys = !st.cfg.surveys;
             if (st.cfg.surveys) st.showToast(tr(st, "survey.on"), 6.0);
+            st.saveConfig();
+            break;
+        case SET_BADGE_NOTICE:
+            st.cfg.badgeNotice = !st.cfg.badgeNotice;
             st.saveConfig();
             break;
         case SET_COLLECT_SOUND:
@@ -1916,7 +2007,7 @@ void InputController::onLButtonDown(OverlayAppState& st, SharedBridge& bridge, c
 
     if (ptInRect(st.listRect, x, y)) {
         float relY = (y - st.listRect.top) + st.listScroll;
-        int rowIdx = static_cast<int>(relY / kRowH);
+        const int rowIdx = st.menuRowAt(relY);
         if (rowIdx >= 0 && rowIdx < static_cast<int>(st.menuRows.size())) {
             st.listCursor = rowIdx;
             const auto& row = st.menuRows[rowIdx];
@@ -2015,8 +2106,10 @@ void InputController::onKeyDown(OverlayAppState& st, SharedBridge& bridge, const
         }
         if (vk == VK_RETURN) {
             st.searchFocused = false;
-            if (!st.searchResults.empty()) {
-                activateMenuRow(st, bridge, tel, 0, false, +1);
+            for (int i = 0; i < static_cast<int>(st.menuRows.size()); ++i) {  // the first place, past the categories
+                if (st.menuRows[static_cast<size_t>(i)].kind != MenuListRow::Kind::SearchResult) continue;
+                activateMenuRow(st, bridge, tel, i, false, +1);
+                break;
             }
             return;
         }

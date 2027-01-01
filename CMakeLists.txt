@@ -26,6 +26,7 @@ add_library(LeonidaNativeMap SHARED
     native-overlay/src/tile_manager.cpp
     native-overlay/src/input_controller.cpp
     native-overlay/src/ui_renderer.cpp
+    native-overlay/src/menu_pages.cpp
     native-overlay/src/overlay_window.cpp
     native-overlay/src/update_check.cpp
     native-overlay/src/marker_edits.cpp
@@ -80,6 +81,7 @@ add_executable(leonida_native_verify
     native-overlay/src/tile_manager.cpp
     native-overlay/src/input_controller.cpp
     native-overlay/src/ui_renderer.cpp
+    native-overlay/src/menu_pages.cpp
     native-overlay/src/marker_edits.cpp
     native-overlay/src/survey_index.cpp
     native-overlay/src/photo_view.cpp
@@ -130,6 +132,7 @@ if (WIN32)
             native-overlay/src/ui_strings.cpp
             native-overlay/src/tile_manager.cpp
             native-overlay/src/ui_renderer.cpp
+            native-overlay/src/menu_pages.cpp
             native-overlay/src/input_controller.cpp
             native-overlay/src/survey_store.cpp
             native-overlay/src/stats_store.cpp
@@ -161,6 +164,7 @@ if (WIN32)
             native-overlay/src/ui_strings.cpp
             native-overlay/src/tile_manager.cpp
             native-overlay/src/ui_renderer.cpp
+            native-overlay/src/menu_pages.cpp
             native-overlay/src/input_controller.cpp
             native-overlay/src/overlay_window.cpp
             native-overlay/src/update_check.cpp
