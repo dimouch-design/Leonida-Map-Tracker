@@ -110,23 +110,61 @@ void UiRenderer::drawMapIcon(ID2D1DeviceContext* dc, float x, float y, float siz
     dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), 2.2f * u, 2.2f * u), m_brush.Get());
 }
 
+// Three bars that climb
+void UiRenderer::drawChartIcon(ID2D1DeviceContext* dc, float x, float y, float size) {
+    const float u = size / 30.0f;
+    constexpr struct { float left, top; uint32_t rgb; } bars[] = {{3.0f, 17.0f, 0x2FA8DC}, {11.5f, 10.0f, 0xF5B91E}, {20.0f, 3.0f, 0xE8344E}};
+    for (const auto& bar : bars) {
+        const D2D1_RECT_F r = D2D1::RectF(x + bar.left * u, y + bar.top * u, x + (bar.left + 7.0f) * u, y + 27.0f * u);
+        m_brush->SetColor(raw(0xFFFFFF));
+        dc->FillRectangle(D2D1::RectF(r.left - 1.4f * u, r.top - 1.4f * u, r.right + 1.4f * u, r.bottom + 1.4f * u), m_brush.Get());
+        m_brush->SetColor(raw(bar.rgb));
+        dc->FillRectangle(r, m_brush.Get());
+    }
+}
+
+// The Stats page: the whole save, or this session
+void UiRenderer::renderStatsHead(ID2D1DeviceContext* dc, OverlayAppState& st, float x0, float x1, float& y) {
+    const float half = (x1 - x0 - 5.0f) * 0.5f;
+    const D2D1_RECT_F all = D2D1::RectF(x0, y, x0 + half, y + 30.0f), session = D2D1::RectF(x1 - half, y, x1, y + 30.0f);
+    drawPillButton(dc, st, BTN_STATS_ALL, all, tr(st, "stats.all"), !st.statsSession, ptIn(all, st.mouseX, st.mouseY), kInfo);
+    drawPillButton(dc, st, BTN_STATS_SESSION, session, tr(st, "home.session"), st.statsSession, ptIn(session, st.mouseX, st.mouseY), kInfo);
+    y += 35.0f;
+    drawWords(dc, tr(st, st.board.stats.any() ? "stats.legend" : st.unsupportedGame ? "progress.unsupported" : "progress.unknown"), m_fontSmall.Get(), D2D1::RectF(x0 + 2.0f, y, x1, y + 18.0f), kSoft);
+    y += 23.0f;
+}
+
+void UiRenderer::drawFigures(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const std::array<Figure, 4>& cells, const D2D1_RECT_F& r) {
+    const float w = (r.right - r.left - 18.0f) / 4.0f;
+    for (size_t i = 0; i < cells.size(); ++i) {
+        const float left = r.left + static_cast<float>(i) * (w + 6.0f);
+        const D2D1_RECT_F c = D2D1::RectF(left, r.top, left + w, r.bottom);
+        drawCard(dc, c);
+        drawCell(dc, st, icons, cells[i].icon, left + (w - 28.0f) * 0.5f, c.top + 7.0f, 28.0f);
+        drawWords(dc, cells[i].value, cells[i].value.size() > 10 ? m_fontBodyCenter.Get() : m_fontFigure.Get(), D2D1::RectF(left + 1.0f, c.top + 35.0f, left + w - 1.0f, c.top + 58.0f), kInk);
+        drawWords(dc, tr(st, cells[i].key), m_fontSmallCenter.Get(), D2D1::RectF(left + 2.0f, c.top + 58.0f, left + w - 2.0f, c.top + 78.0f), kSoft);
+    }
+}
+
 void UiRenderer::renderMenuTabs(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, float x0, float x1, float& y) {
     struct Tab { int id; const char* key; MenuIcon icon; bool on; };
     const Tab tabs[] = {
         {BTN_TAB_HOME, "menu.home", {9, 6}, st.activeTab == MenuTab::Home},
         {BTN_TAB_FILTERS, "menu.map", {-1, 0}, st.activeTab == MenuTab::Filters || st.activeTab == MenuTab::Search},
         {BTN_TAB_PROGRESS, "menu.progress", {0, 7}, st.activeTab == MenuTab::Progress},
+        {BTN_TAB_STATS, "menu.stats", {-2, 0}, st.activeTab == MenuTab::Stats},
         {BTN_TAB_BADGES, "menu.badges", {2, 2}, st.activeTab == MenuTab::Badges},
-        {BTN_TAB_SETTINGS, "ui.settings", {10, 7}, st.activeTab == MenuTab::Settings},
+        {BTN_TAB_SETTINGS, "menu.settings", {10, 7}, st.activeTab == MenuTab::Settings},
     };
-    constexpr float kGap = 5.0f, kH = 52.0f, kIcon = 26.0f;
+    constexpr float kGap = 4.0f, kH = 52.0f, kIcon = 26.0f;
     const float w = (x1 - x0 - kGap * (std::size(tabs) - 1)) / static_cast<float>(std::size(tabs));
     for (size_t i = 0; i < std::size(tabs); ++i) {
         const float left = x0 + static_cast<float>(i) * (w + kGap);
         const D2D1_RECT_F r = D2D1::RectF(left, y, left + w, y + kH);
         drawPillButton(dc, st, tabs[i].id, r, L"", tabs[i].on, ptIn(r, st.mouseX, st.mouseY), kMain);
         const float ix = left + (w - kIcon) * 0.5f;
-        if (tabs[i].icon.col < 0) drawMapIcon(dc, ix, y + 5.0f, kIcon);
+        if (tabs[i].icon.col == -1) drawMapIcon(dc, ix, y + 5.0f, kIcon);
+        else if (tabs[i].icon.col == -2) drawChartIcon(dc, ix, y + 5.0f, kIcon);
         else drawCell(dc, st, icons, tabs[i].icon, ix, y + 5.0f, kIcon);
         m_brush->SetColor(raw(buttonInk(m_look, tabs[i].on)));
         const std::wstring name = tr(st, tabs[i].key);
@@ -478,6 +516,25 @@ void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
                 listButton(st, BTN_HOME_STAR_0 + static_cast<int>(i), c);
             }
             break;
+        case K::StatsTop: {
+            const StatFormat f = statFormat(st);
+            const auto value = [&](StatId id) { return st.statsSession ? st.board.session.gained(id) : st.board.stats.get(id); };
+            double travelled = st.board.stats.travelled();
+            if (st.statsSession) {
+                travelled = 0.0;
+                for (StatId id : {StatId::Driven, StatId::Walked, StatId::Run, StatId::Swum, StatId::Sailed, StatId::Flown, StatId::Parachuted}) travelled += std::max(0.0, value(id));
+            }
+            drawFigures(dc, st, icons, {{
+                {{7, 7}, figure(statText(StatKind::Milliseconds, value(StatId::PlayTime), f)), "stats.played"},
+                {{2, 5}, figure(statText(StatKind::Metres, travelled, f)), "stats.travelled"},
+                {{2, 2}, figure(statText(StatKind::Dollars, value(StatId::Earned), f)), "home.earned"},
+                {{9, 3}, figure(statText(StatKind::Count, value(StatId::Shots), f)), "stats.fired"},
+            }}, r);
+            break;
+        }
+        case K::StatsNone:
+            drawWords(dc, tr(st, "stats.nothing"), m_fontDesc.Get(), D2D1::RectF(r.left + 10.0f, r.top + 14.0f, r.right - 10.0f, r.bottom), kSoft);
+            break;
         case K::Record:
             renderRecord(dc, st, icons, static_cast<StatId>(row.progressIdx), pair(0));
             if (row.catIdx >= 0) renderRecord(dc, st, icons, static_cast<StatId>(row.catIdx), pair(1));
@@ -488,21 +545,13 @@ void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
         case K::HomeSession: {
             const StatFormat f = statFormat(st);
             const auto gained = [&](StatId id) { return figure(statText(statLine(id).kind, st.board.session.gained(id), f)); };
-            const struct { MenuIcon icon; std::wstring value; const char* key; } cells[] = {
+            drawFigures(dc, st, icons, {{
                 {{11, 1}, std::to_wstring(st.board.sessionObjects), "home.objects"},
                 {{7, 1}, gained(StatId::Driven), "home.driven"},
                 {{2, 2}, gained(StatId::Earned), "home.earned"},
                 {{9, 6}, gained(StatId::StarsLost), "home.stars_lost"},
-            };
-            const float w = (r.right - r.left - 18.0f) / 4.0f;
-            for (int i = 0; i < 4; ++i) {
-                const float left = r.left + static_cast<float>(i) * (w + 6.0f);
-                const D2D1_RECT_F c = D2D1::RectF(left, r.top, left + w, r.bottom);
-                drawCard(dc, c);
-                drawCell(dc, st, icons, cells[i].icon, left + (w - 28.0f) * 0.5f, c.top + 7.0f, 28.0f);
-                drawWords(dc, cells[i].value, m_fontFigure.Get(), D2D1::RectF(left + 1.0f, c.top + 35.0f, left + w - 1.0f, c.top + 58.0f), kInk);
-                drawWords(dc, tr(st, cells[i].key), m_fontSmallCenter.Get(), D2D1::RectF(left + 2.0f, c.top + 58.0f, left + w - 2.0f, c.top + 78.0f), kSoft);
-            }
+            }}, r);
+            listButton(st, BTN_STATS_SESSION, r);  // all the rest of the session
             break;
         }
         case K::HomeGoal: {
@@ -547,10 +596,16 @@ void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
         }
         case K::StatItem: {
             const auto& line = statLine(static_cast<StatId>(row.progressIdx));
-            drawWords(dc, tr(st, line.textKey), m_fontBody.Get(), D2D1::RectF(r.left + 10.0f, r.top, r.right - 130.0f, r.bottom), kInk);
-            drawWords(dc, figure(statText(line.kind, st.board.stats.get(line.id), statFormat(st))), m_fontEnd.Get(), D2D1::RectF(r.right - 128.0f, r.top, r.right - 8.0f, r.bottom), kInk);
-            m_brush->SetColor(rgba(0x24314A, 0.7f));
-            dc->DrawLine(D2D1::Point2F(r.left + 10.0f, r.bottom), D2D1::Point2F(r.right - 8.0f, r.bottom), m_brush.Get(), 1.0f);
+            const double value = st.statShown(line.id), scale = st.statScale(line.id);
+            const float bottom = scale > 0.0 ? r.bottom - 10.0f : r.bottom;
+            drawWords(dc, tr(st, line.textKey), m_fontBody.Get(), D2D1::RectF(r.left + 10.0f, r.top, r.right - 130.0f, bottom), kInk);
+            drawWords(dc, (st.statsSession ? L"+ " : L"") + figure(statText(line.kind, value, statFormat(st))), m_fontEnd.Get(), D2D1::RectF(r.right - 140.0f, r.top, r.right - 8.0f, bottom), kInk);
+            if (scale > 0.0) {
+                drawBar(dc, D2D1::RectF(r.left + 10.0f, r.bottom - 9.0f, r.right - 8.0f, r.bottom - 4.0f), static_cast<float>(value / scale), line.kind == StatKind::Dollars ? kDone : kInfo);
+            } else {
+                m_brush->SetColor(rgba(0x24314A, 0.7f));
+                dc->DrawLine(D2D1::Point2F(r.left + 10.0f, r.bottom), D2D1::Point2F(r.right - 8.0f, r.bottom), m_brush.Get(), 1.0f);
+            }
             break;
         }
         case K::Badge:

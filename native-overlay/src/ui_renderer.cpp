@@ -1216,7 +1216,7 @@ void UiRenderer::renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAt
 void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                                    const PlayerTelemetry& tel) {
     // Another page, or the menu opened again: its figures grow for a moment
-    const int page = static_cast<int>(st.activeTab) * 100 + (st.activeTab == MenuTab::Badges ? st.badgeFamily : st.progressMine ? 2 : st.progressByDistrict ? 1 : 0);
+    const int page = static_cast<int>(st.activeTab) * 100 + (st.activeTab == MenuTab::Badges ? st.badgeFamily : st.activeTab == MenuTab::Stats ? (st.statsSession ? 1 : 0) : st.progressByDistrict ? 1 : 0);
     if (page != m_page) {
         m_page = page;
         m_pageSince = st.animTime;
@@ -1296,6 +1296,8 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
     // Tab-specific top controls
     if (st.activeTab == MenuTab::Badges) {
         renderBadgesHead(dc, st, icons, x0, x1, y);
+    } else if (st.activeTab == MenuTab::Stats) {
+        renderStatsHead(dc, st, x0, x1, y);
     } else if (st.activeTab == MenuTab::Filters) {
         searchBox();
         // Groups of buttons, each under its title
@@ -1370,14 +1372,13 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
         y += 11.0f;
         const bool byDistrict = st.progressByDistrict && st.districtsAvailable();
         {
-            const float half = (x1 - x0 - 10.0f) / 3.0f;
+            const float half = (x1 - x0 - 5.0f) * 0.5f;
             const auto view = [&](float left, int id, const char* key, bool on) {
                 const D2D1_RECT_F r = D2D1::RectF(left, y, left + half, y + 25.0f);
                 drawPillButton(dc, st, id, r, tr(st, key), on, ptIn(r, st.mouseX, st.mouseY), 0x38E8FF);
             };
-            view(x0, BTN_PROGRESS_GOALS, "progress.by_goal", !st.progressByDistrict && !st.progressMine);
-            if (!st.data.districts.empty()) view(x0 + half + 5.0f, BTN_PROGRESS_DISTRICTS, "progress.by_district", st.progressByDistrict && !st.progressMine);
-            view(x0 + 2.0f * (half + 5.0f), BTN_PROGRESS_MINE, "progress.mine", st.progressMine);
+            view(x0, BTN_PROGRESS_GOALS, "progress.by_goal", !st.progressByDistrict);
+            if (!st.data.districts.empty()) view(x0 + half + 5.0f, BTN_PROGRESS_DISTRICTS, "progress.by_district", st.progressByDistrict);
             y += 31.0f;
         }
         if (byDistrict && st.data.districtFilter >= 0) {
@@ -1387,8 +1388,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                            ptIn(r, st.mouseX, st.mouseY), 0x9B7BFF);
             y += 31.0f;
         }
-        const std::wstring legend = tr(st, st.progressMine ? (st.board.stats.any() ? "stats.legend" : st.unsupportedGame ? "progress.unsupported" : "progress.unknown")
-                                           : st.focusActive() ? "progress.legend_focus"
+        const std::wstring legend = tr(st, st.focusActive() ? "progress.legend_focus"
                                            : byDistrict ? "progress.legend_district"
                                            : st.progressByDistrict ? "input.progress_needs_mapgenie" : "progress.legend");
         m_brush->SetColor(st.focusActive() ? rgba(0xFFAA3B, 1.0f) : rgba(0x9BB0CE, 0.95f));
@@ -1409,7 +1409,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
 
     // Scrollable main list region
     st.rebuildMenuRows(tel);
-    m_districtCounts = st.activeTab == MenuTab::Progress && st.progressByDistrict && !st.progressMine
+    m_districtCounts = st.activeTab == MenuTab::Progress && st.progressByDistrict
         ? st.districtCounts() : std::vector<OverlayAppState::DistrictCount>{};
     st.listRect = D2D1::RectF(st.menuRect.left + 6.0f, y, st.menuRect.right - 6.0f, footR.top - 6.0f);
     float listH = std::max(1.0f, st.listRect.bottom - st.listRect.top);

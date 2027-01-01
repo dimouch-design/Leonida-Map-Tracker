@@ -8024,7 +8024,7 @@ int main(int argc, char** argv) {
             // Nothing known yet: every page still draws
             st.board = lmap::PlayBoard{};
             st.gameProgress = lmap::GameProgress{};
-            for (int page : {lmap::BTN_TAB_HOME, lmap::BTN_TAB_FILTERS, lmap::BTN_TAB_PROGRESS, lmap::BTN_PROGRESS_MINE, lmap::BTN_TAB_BADGES, lmap::BTN_TAB_SETTINGS}) CHECK(press(page));
+            for (int page : {lmap::BTN_TAB_HOME, lmap::BTN_TAB_FILTERS, lmap::BTN_TAB_PROGRESS, lmap::BTN_TAB_STATS, lmap::BTN_STATS_SESSION, lmap::BTN_STATS_ALL, lmap::BTN_TAB_BADGES, lmap::BTN_TAB_SETTINGS}) CHECK(press(page));
             CHECK(press(lmap::BTN_TAB_HOME) && st.activeTab == lmap::MenuTab::Home && st.homeGoals.empty());
             saveShot(d2dCtx.Get(), rt.Get(), "menu-vide");
 
@@ -8193,13 +8193,30 @@ int main(int argc, char** argv) {
             CHECK(press(lmap::BTN_SEARCH_CLEAR) && st.activeTab == lmap::MenuTab::Filters && st.searchW.empty());
 
             // Statistics: only what the game answered
-            CHECK(press(lmap::BTN_TAB_PROGRESS) && press(lmap::BTN_PROGRESS_MINE) && st.progressMine);
+            CHECK(press(lmap::BTN_TAB_STATS) && st.activeTab == lmap::MenuTab::Stats && !st.statsSession);
             auto statRows = [&] { return std::count_if(st.menuRows.begin(), st.menuRows.end(), [](const auto& r) { return r.kind == lmap::MenuListRow::Kind::StatItem; }); };
-            CHECK(statRows() == static_cast<long>(lmap::kStats) - 7 && st.menuRows[1].kind == lmap::MenuListRow::Kind::Record && st.menuRows[0].kind == lmap::MenuListRow::Kind::Title);
+            CHECK(statRows() == static_cast<long>(lmap::kStats) - 7 && st.menuRows[0].kind == lmap::MenuListRow::Kind::StatsTop && st.menuRows[2].kind == lmap::MenuListRow::Kind::Record && st.menuRows[1].kind == lmap::MenuListRow::Kind::Title);
             st.board.stats.set(lmap::StatId::Fish, -1.0);
             draw();
             CHECK(statRows() == static_cast<long>(lmap::kStats) - 8);
-            CHECK(press(lmap::BTN_PROGRESS_GOALS) && !st.progressMine && press(lmap::BTN_PROGRESS_DISTRICTS) && st.progressByDistrict);
+            // This session: only what has moved since the game was started, and the records beaten
+            CHECK(press(lmap::BTN_STATS_SESSION) && st.statsSession);
+            CHECK(statRows() == 4);  // driven, earned, stars lost, time played
+            CHECK(std::count_if(st.menuRows.begin(), st.menuRows.end(), [](const auto& r) { return r.kind == lmap::MenuListRow::Kind::Record; }) == 1);
+            saveShot(d2dCtx.Get(), rt.Get(), "menu-session");
+            CHECK(st.statShown(lmap::StatId::StarsLost) == 3 && st.statShown(lmap::StatId::Fish) < 0 && st.statShown(lmap::StatId::Accuracy) < 0);
+            {
+                const auto played = std::exchange(st.board, lmap::PlayBoard{});
+                lmap::GameStats once = stats;
+                st.board.gameStats(once, 0);
+                draw();
+                CHECK(st.menuRows.size() == 2 && st.menuRows[1].kind == lmap::MenuListRow::Kind::StatsNone);
+                st.board = played;
+            }
+            // The home's session leads there
+            CHECK(press(lmap::BTN_STATS_ALL) && !st.statsSession && press(lmap::BTN_TAB_HOME) && press(lmap::BTN_STATS_SESSION));
+            CHECK(st.activeTab == lmap::MenuTab::Stats && st.statsSession && press(lmap::BTN_STATS_ALL));
+            CHECK(press(lmap::BTN_TAB_PROGRESS) && press(lmap::BTN_PROGRESS_DISTRICTS) && st.progressByDistrict);
             CHECK(press(lmap::BTN_PROGRESS_GOALS) && !st.progressByDistrict);
 
             // Badges: all the families, the hidden one only once won
@@ -8253,14 +8270,13 @@ int main(int argc, char** argv) {
                 CHECK(st.buttons.size() == still);
                 ui.setMotion(false);
             }
-            st.progressMine = true;
             for (int style = 0; style < lmap::Config::kIconStyles; ++style) {
                 st.cfg.iconStyle = style;
                 for (const std::string lang : {"fr", "en", "ru", "zh", "de", "es", "pt-BR", "it", "pl", "ar"}) {
                     if (style != 2 && lang != "fr") continue;
                     st.texts.load(assetsDir / "data" / "lang", lang);
                     for (const auto& [tab, name] : {std::pair{lmap::MenuTab::Home, "accueil"}, {lmap::MenuTab::Filters, "carte"},
-                                                    {lmap::MenuTab::Progress, "partie"}, {lmap::MenuTab::Badges, "succes"}, {lmap::MenuTab::Settings, "reglages"}}) {
+                                                    {lmap::MenuTab::Stats, "stats"}, {lmap::MenuTab::Badges, "succes"}, {lmap::MenuTab::Settings, "reglages"}}) {
                         st.activeTab = tab;
                         st.badgeFamily = 1;
                         draw();
@@ -8269,7 +8285,6 @@ int main(int argc, char** argv) {
                 }
             }
             st.texts.load(assetsDir / "data" / "lang", "fr");
-            st.progressMine = false;
             st.cfg.iconStyle = lmap::Config::kIconStyles - 1;
             st.board = keptBoard;
             std::filesystem::remove(st.data.filtersPath);

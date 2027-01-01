@@ -86,13 +86,14 @@ enum class MenuTab : int {
     Progress = 3,  // the game's 100% checklist, by goal or by district, and the statistics
     Home = 4,      // the player's game at a glance: where the menu opens
     Badges = 5,    // the mod's badges
+    Stats = 6,     // what the game counts
 };
 
 constexpr float kMenuRowH = 31.0f;
 
 struct MenuListRow {
     enum class Kind { Section, Group, Category, SearchResult, SettingItem, ProgressGroup, ProgressItem, District,
-                      Title, HomeHero, HomeSession, HomeGoal, HomeStars, HomeWeek, Record, Tile, TileHead, StatItem, Badge };
+                      Title, HomeHero, HomeSession, HomeGoal, HomeStars, HomeWeek, Record, StatsTop, StatsNone, Tile, TileHead, StatItem, Badge };
     Kind kind = Kind::Group;
     MapSource source = MapSource::Gamersky;
     int groupIdx = -1;
@@ -231,7 +232,9 @@ enum ButtonId : int {
     // The pages of the menu since 1.55
     BTN_TAB_HOME = 1000,
     BTN_TAB_BADGES = 1001,
-    BTN_PROGRESS_MINE = 1002,   // the statistics
+    BTN_TAB_STATS = 1002,
+    BTN_STATS_ALL = 1007,       // the whole save, or since the game was started
+    BTN_STATS_SESSION = 1008,
     BTN_HOME_BADGE = 1003,
     BTN_TILE_BACK = 1004,
     BTN_TILE_ONLY = 1005,
@@ -767,7 +770,25 @@ struct OverlayAppState {
     std::vector<bool> progressFiltersBefore;  // both sources, by category
     // The same by district: the district chosen is data.districtFilter, a line and a district are never chosen together
     bool progressByDistrict = false;  // the view of the 100% tab
-    bool progressMine = false;        // its third view: the game's statistics
+    bool statsSession = false;        // the Stats page: this session rather than the whole save
+    // A figure as that page shows it; -1: not known, or nothing to say of a session
+    double statShown(StatId id) const {
+        if (!statsSession) return board.stats.get(id);
+        const StatLine& line = statLine(id);
+        if (line.group == StatGroup::Records) return board.recordsBefore.count(id) ? board.stats.get(id) : -1.0;
+        if (line.kind == StatKind::Percent || id == StatId::LongestWanted) return -1.0;
+        const double won = board.session.gained(id);
+        return won > 0.0 ? won : -1.0;
+    }
+    // The largest of its group and kind: what the bars are measured against. 0: no bar
+    double statScale(StatId id) const {
+        const StatLine& line = statLine(id);
+        if (line.kind == StatKind::Percent) return 100.0;
+        if (line.kind != StatKind::Dollars && !(line.group == StatGroup::Travel && line.kind == StatKind::Metres)) return 0.0;
+        double most = 0.0;
+        for (const auto& l : statLines()) if (l.group == line.group && l.kind == line.kind) most = std::max(most, statShown(l.id));
+        return most;
+    }
     int badgeFamily = 0;
     std::vector<NearStar> homeStars;  // as last drawn
     BadgeInput badgeInputNow() const {  // with today's figures
@@ -1276,7 +1297,8 @@ struct OverlayAppState {
                 menuRows.back().catIdx = i + 1 < mine.size() ? mine[i + 1] : -1;
             }
             if (starsWon(board.store, kHiddenBadge) > 0) add(K::Badge, 130.0f, static_cast<int>(badges().size()));
-        } else if (activeTab == MenuTab::Progress && progressMine) {
+        } else if (activeTab == MenuTab::Stats) {
+            if (board.stats.any()) add(K::StatsTop, 92.0f);
             static constexpr const char* kHeads[kStatGroups] = {"stats.records", "stats.shooting", "stats.general", "stats.money",
                                                                 "stats.travel", "stats.police", "stats.activities"};
             for (int g = 0; g < kStatGroups; ++g) {
@@ -1284,7 +1306,7 @@ struct OverlayAppState {
                 if (g == static_cast<int>(StatGroup::Records)) {  // as cards, two to a row
                     std::vector<int> known;
                     for (const auto& line : statLines()) {
-                        if (static_cast<int>(line.group) == g && board.stats.known(line.id)) known.push_back(static_cast<int>(line.id));
+                        if (static_cast<int>(line.group) == g && statShown(line.id) >= 0.0) known.push_back(static_cast<int>(line.id));
                     }
                     if (!known.empty()) add(K::Title, 32.0f, g, kHeads[g]);
                     for (size_t i = 0; i < known.size(); i += 2) {
@@ -1294,12 +1316,13 @@ struct OverlayAppState {
                     continue;
                 }
                 for (const auto& line : statLines()) {
-                    if (static_cast<int>(line.group) != g || !board.stats.known(line.id)) continue;
+                    if (static_cast<int>(line.group) != g || statShown(line.id) < 0.0) continue;
                     if (!titled) add(K::Title, 36.0f, g, kHeads[g]);
                     titled = true;
-                    add(K::StatItem, 27.0f, static_cast<int>(line.id));
+                    add(K::StatItem, statScale(line.id) > 0.0 ? 38.0f : 27.0f, static_cast<int>(line.id));
                 }
             }
+            if (statsSession && board.stats.any() && menuRows.size() == 1) add(K::StatsNone, 60.0f);  // nothing yet
         } else if (activeTab == MenuTab::Filters) {
             const bool tiles = data.mapgenie.loaded && cfg.source != MapSource::Gamersky;
             const int others = static_cast<int>(menuTiles().size());

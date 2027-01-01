@@ -634,7 +634,6 @@ void InputController::onPadCommand(OverlayAppState& st, SharedBridge& bridge, co
             st.padCat = -1;  // of the categories shown before
             if (st.focusActive()) {  // the full menu then opens on the district, not on filters that are set aside
                 st.progressByDistrict = true;
-                st.progressMine = false;
                 if (st.activeTab == MenuTab::Filters || st.activeTab == MenuTab::Search || st.activeTab == MenuTab::Home) st.activeTab = MenuTab::Progress;
             }
             return;
@@ -946,12 +945,13 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.listScroll = 0.0f;
             st.listCursor = 0;
             break;
-        case BTN_PROGRESS_MINE:
-            if (st.focusActive()) {
-                st.endProgressFocus();
-                st.showToast(tr(st, "input.progress_filters_back"));
-            }
-            st.progressMine = true;
+        case BTN_STATS_ALL:
+        case BTN_STATS_SESSION:
+        case BTN_TAB_STATS:
+            if (btnId != BTN_TAB_STATS) st.statsSession = btnId == BTN_STATS_SESSION;
+            st.activeTab = MenuTab::Stats;
+            st.leavePresetEditing();
+            st.searchFocused = false;
             st.listScroll = 0.0f;
             st.listCursor = 0;
             break;
@@ -973,8 +973,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             break;
         case BTN_PROGRESS_GOALS:
         case BTN_PROGRESS_DISTRICTS:
-            if (!st.progressMine && st.progressByDistrict == (btnId == BTN_PROGRESS_DISTRICTS)) break;
-            st.progressMine = false;
+            if (st.progressByDistrict == (btnId == BTN_PROGRESS_DISTRICTS)) break;
             if (st.focusActive()) {  // chosen in the other view: it would stay without its line in sight
                 st.endProgressFocus();
                 st.showToast(tr(st, "input.progress_filters_back"));

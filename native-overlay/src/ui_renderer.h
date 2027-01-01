@@ -41,6 +41,10 @@ private:
     void renderBadgesHead(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, float x0, float x1, float& y);
     void renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const PlayerTelemetry& tel,
                        const MenuListRow& row, const D2D1_RECT_F& r);
+    void renderStatsHead(ID2D1DeviceContext* dc, OverlayAppState& st, float x0, float x1, float& y);
+    void drawChartIcon(ID2D1DeviceContext* dc, float x, float y, float size);
+    struct Figure { MenuIcon icon; std::wstring value; const char* key; };
+    void drawFigures(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const std::array<Figure, 4>& cells, const D2D1_RECT_F& r);
     void renderHero(ID2D1DeviceContext* dc, OverlayAppState& st, const D2D1_RECT_F& r);
     void renderWeek(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const D2D1_RECT_F& r);
     void renderTile(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, int tile, const D2D1_RECT_F& r);
