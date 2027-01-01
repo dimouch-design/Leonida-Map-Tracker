@@ -33,14 +33,23 @@ constexpr int kKeyActions = static_cast<int>(KeyAction::Count);
 struct Config {
     UINT menuKey          = 'N';     // Open/close Control Menu
     UINT overlayToggleKey = 'O';     // Show/hide markers on native game map
+#ifdef _WIN32
     UINT quickCollectKey  = 'C';     // Toggle collected on hovered marker (on native map)
+#else
+    // PengVIn 默认暂停地图将 C 绑定为 2D 视角，改用无冲突的 T 键。
+    UINT quickCollectKey  = 'T';
+#endif
     UINT quickTeleportKey = 'G';     // Teleport to hovered marker (on native map)
     UINT quickSourceKey   = VK_TAB;  // Next marker source (on native map)
     UINT routeKey         = 'U';     // Route: to the hovered marker on the map, else to the nearest one left
     UINT photoKey         = 0;       // Surveys: a picture and the position, while playing; none by default
     std::string menuKeyName          = "N";
     std::string overlayToggleKeyName = "O";
+#ifdef _WIN32
     std::string quickCollectKeyName  = "C";
+#else
+    std::string quickCollectKeyName  = "T";
+#endif
     std::string quickTeleportKeyName = "G";
     std::string quickSourceKeyName   = "TAB";
     std::string routeKeyName         = "U";

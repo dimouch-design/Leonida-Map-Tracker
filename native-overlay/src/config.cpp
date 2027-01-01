@@ -123,7 +123,11 @@ void Config::resetKeys() {
 void Config::parseKeys() {
     menuKey          = parseKeyName(menuKeyName, 'N');
     overlayToggleKey = parseKeyName(overlayToggleKeyName, 'O');
+#ifdef _WIN32
     quickCollectKey  = parseKeyName(quickCollectKeyName, 'C');
+#else
+    quickCollectKey  = parseKeyName(quickCollectKeyName, 'T');
+#endif
     quickTeleportKey = parseKeyName(quickTeleportKeyName, 'G');
     quickSourceKey   = parseKeyName(quickSourceKeyName, VK_TAB);
     routeKey         = parseKeyName(routeKeyName, 'U');
