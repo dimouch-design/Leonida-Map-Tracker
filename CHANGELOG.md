@@ -2,7 +2,7 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
-## À venir
+## 1.58 — 2 janvier 2027
 
 - **95 nouvelles photos dans les fiches** : 131 marqueurs montrent maintenant l'endroit en image (36 avant). Cartes à collectionner, flamants, météorites, montres, sculptures, objets de la Géographie des déchets… Votre propre photo passe toujours avant.
 - **PengVIn (Linux) : les marqueurs ne clignotent plus sur la carte en pause** quand vous cochez ou décochez vite des catégories. Par [SansSugar](https://github.com/SansSugar) (pull request 55).

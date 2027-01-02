@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Versão 1.57 · build do jogo <code>1794606036</code> · VODKA + ViceHook ou VISE · mod de <b>Dimouch-Mod</b><br>
+  <sub>Versão 1.58 · build do jogo <code>1794606036</code> · VODKA + ViceHook ou VISE · mod de <b>Dimouch-Mod</b><br>
   Continuação não oficial do LeonidaInteractiveMap 1.0.0 (<a href="#licenças-e-créditos">créditos</a>)</sub>
 </p>
 
@@ -35,7 +35,7 @@ Um plugin `.asi` que mostra colecionáveis e lugares interessantes **no mapa do 
   <br><sub>Quatro páginas do menu (<code>N</code>): Conquistas, Início, Progresso e Números. Desenhadas pelo mod fora do jogo, com números de exemplo.</sub>
 </p>
 
-- 🗺️ **Mais de 7.700 marcadores** no mapa de pausa, com ficha de detalhes, usáveis com mouse e controle.
+- 🗺️ **Cerca de 7.700 marcadores** no mapa de pausa, com ficha de detalhes, usáveis com mouse e controle.
 - ✅ **Marcação automática:** o mod pergunta ao jogo o que você encontrou. Para muitos itens, isso funciona até para o que você achou antes de instalar.
 - 🏆 **As 54 conquistas do jogo:** em andamento, a fazer, obtidas, e o que cada uma pede. **Novo na 1.56.**
 - 💯 **Seu caminho até 100%:** o que o jogo conta, objetivo por objetivo, e o que ainda falta.
@@ -52,7 +52,7 @@ Um plugin `.asi` que mostra colecionáveis e lugares interessantes **no mapa do 
 
 ## Novidades da 1.56
 
-**A 1.57** corrige duas coisas: **os tesouros dos naufrágios são marcados um a um** quando você os pega, e **os cliques no menu não chegam mais ao mapa atrás dele** com um mod de teclado e mouse (ainda não confirmado com esse mod). Tudo abaixo chegou com a 1.56.
+**A 1.58** traz **mais 95 fotos** (131 marcadores agora mostram o lugar), deixa **um só marcador para doze cofres que apareciam duas vezes** e usa **ícones do jogo mais claros só com o ViceHook**. No PengVIn, os marcadores não piscam mais no mapa de pausa. **A 1.57** marca os tesouros dos naufrágios um a um, e os cliques no menu não chegam mais ao mapa atrás dele com um mod de teclado e mouse. Tudo abaixo chegou com a 1.56.
 
 <p align="center">
   <img src="docs/images/achievement-unlocked.webp" alt="No jogo: o título grande que anuncia a conquista In The Beginning…" width="100%">
@@ -97,7 +97,7 @@ Feche o jogo e substitua `LeonidaNativeMap.asi` e as pastas `data` e `icons`. Ma
 <summary><b>Verificar, remover, VISE</b></summary>
 
 - **Com o VISE** (recomendado): copie os mesmos arquivos para a pasta `plugins` em vez de `mods`. O log passa a ser `vise.log`, ao lado de `vodka.exe`; as linhas do mod começam com `[ViceHook] [LeonidaMap]`.
-- **Verificar se está funcionando:** em `mods\ViceHook.log` aparece uma linha `Initializing LeonidaNativeMap v1.57`.
+- **Verificar se está funcionando:** em `mods\ViceHook.log` aparece uma linha `Initializing LeonidaNativeMap v1.58`.
 - **Só um mod de mapa por vez:** remova `LeonidaMap.asi` (a versão original) e cópias antigas deste mod com outro nome. Senão, elas também seriam carregadas.
 - **Seu progresso** fica em `LeonidaMap\progress.json`, com uma cópia de segurança ao lado (`progress.json.bak`). Para começar do zero, feche o jogo e apague os dois.
 - **Restaurar o progresso:** uma cópia por dia de jogo, recuperada com dois cliques nas configurações.
@@ -168,7 +168,7 @@ Os ícones ficam adiantados ou atrasados quando o mapa se move? Então experimen
   <br><sub>O mapa do jogo com os ícones do mod e uma ficha (captura da 1.33, com o VISE, interface em francês).</sub>
 </p>
 
-- **No mapa de pausa:** mais de 7.700 marcadores: os do MapGenie e os 645 que só o Gamersky tem (eventos aleatórios, easter eggs, missões…). Estes últimos começam ocultos. Eles ficam no lugar certo também em ultrawide. Ao passar por cima aparece uma ficha com título, local, distância e status, **com o mouse ou com o seletor do mapa no controle**. No controle: **segure Y/△** para marcar o item da ficha como encontrado, **segure X/□** para se teleportar até lá (longe dos ícones do jogo, o X também coloca um marcador do jogo; um toque curto no X o remove).
+- **No mapa de pausa:** cerca de 7.700 marcadores: os do MapGenie e os 645 que só o Gamersky tem (eventos aleatórios, easter eggs, missões…). Estes últimos começam ocultos. Eles ficam no lugar certo também em ultrawide. Ao passar por cima aparece uma ficha com título, local, distância e status, **com o mouse ou com o seletor do mapa no controle**. No controle: **segure Y/△** para marcar o item da ficha como encontrado, **segure X/□** para se teleportar até lá (longe dos ícones do jogo, o X também coloca um marcador do jogo; um toque curto no X o remove).
 - **Caixas, cofres e outros lugares:** 1.411 caixas amarelas, 133 contêineres e 277 caixotes SCOOP, 309 cofres (com o código, quando conhecido), 519 encontros na rua e mais. Ocultos no início.
 - **O que fazer ali:** a ficha diz o que o lugar pede (pegar, escanear, acrobacia, corrida…). Um local de assalto que o jogo mantém fechado leva uma placa de proibido.
 - **Filtros em doze famílias**, mostradas ou escondidas com um clique; “›” abre as categorias uma a uma.

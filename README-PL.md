@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Wersja 1.57 · build gry <code>1794606036</code> · VODKA + ViceHook albo VISE · mod autorstwa <b>Dimouch-Mod</b><br>
+  <sub>Wersja 1.58 · build gry <code>1794606036</code> · VODKA + ViceHook albo VISE · mod autorstwa <b>Dimouch-Mod</b><br>
   Nieoficjalna kontynuacja LeonidaInteractiveMap 1.0.0 (<a href="#licencje-i-podziękowania">podziękowania</a>)</sub>
 </p>
 
@@ -35,7 +35,7 @@ Plugin `.asi`, który pokazuje znajdźki i ciekawe miejsca **na mapie gry**, zar
   <br><sub>Cztery strony menu (<code>N</code>): Nagrody, Start, Postęp i Staty. Narysowane przez mod poza grą, z przykładowymi liczbami.</sub>
 </p>
 
-- 🗺️ **Ponad 7700 znaczników** na mapie pauzy, z kartą szczegółów, obsługa myszą i padem.
+- 🗺️ **Około 7700 znaczników** na mapie pauzy, z kartą szczegółów, obsługa myszą i padem.
 - ✅ **Automatyczne odhaczanie:** mod pyta grę, co już znalazłeś. Przy wielu obiektach działa to też dla znalezisk sprzed instalacji.
 - 🏆 **54 osiągnięcia gry:** w toku, do zrobienia, zdobyte, i czego każde wymaga. **Nowość w 1.56.**
 - 💯 **Twoja droga do 100%:** co liczy gra, cel po celu, i czego ci jeszcze brakuje.
@@ -52,7 +52,7 @@ Plugin `.asi`, który pokazuje znajdźki i ciekawe miejsca **na mapie gry**, zar
 
 ## Nowości w 1.56
 
-**Wersja 1.57** naprawia dwie rzeczy: **skarby z wraków są odhaczane pojedynczo**, gdy je zbierasz, a **kliknięcia w menu nie trafiają już w mapę za nim** przy modzie do klawiatury i myszy (jeszcze niepotwierdzone z tym modem). Wszystko poniżej pojawiło się w 1.56.
+**Wersja 1.58** dodaje **95 zdjęć** (131 znaczników pokazuje teraz miejsce), zostawia **jeden znacznik dla dwunastu sejfów pokazywanych podwójnie** i daje **czytelniejsze ikony gry przy samym ViceHook**. Pod PengVIn znaczniki nie migają już na mapie pauzy. **Wersja 1.57** odhacza skarby z wraków pojedynczo, a kliknięcia w menu nie trafiają już w mapę za nim przy modzie do klawiatury i myszy. Wszystko poniżej pojawiło się w 1.56.
 
 <p align="center">
   <img src="docs/images/achievement-unlocked.webp" alt="W grze: duży tytuł ogłaszający osiągnięcie In The Beginning…" width="100%">
@@ -97,7 +97,7 @@ Zamknij grę i podmień `LeonidaNativeMap.asi` oraz foldery `data` i `icons`. Za
 <summary><b>Sprawdzanie, usuwanie, VISE</b></summary>
 
 - **Z VISE** (polecane): skopiuj te same pliki do folderu `plugins` zamiast `mods`. Dziennik to wtedy `vise.log` obok `vodka.exe`; wiersze moda zaczynają się od `[ViceHook] [LeonidaMap]`.
-- **Czy działa?** W `mods\ViceHook.log` jest wiersz `Initializing LeonidaNativeMap v1.57`.
+- **Czy działa?** W `mods\ViceHook.log` jest wiersz `Initializing LeonidaNativeMap v1.58`.
 - **Tylko jeden mod mapy naraz:** usuń `LeonidaMap.asi` (oryginalne wydanie) i starsze kopie tego moda pod inną nazwą. Inaczej wczytają się razem z nim.
 - **Twoje postępy** są w `LeonidaMap\progress.json`, obok kopia zapasowa (`progress.json.bak`). Żeby zacząć od zera, zamknij grę i usuń oba pliki.
 - **Przywracanie postępu:** jedna kopia na każdy dzień gry, przywracana dwoma kliknięciami w ustawieniach.
@@ -168,7 +168,7 @@ Ikony wyprzedzają mapę albo za nią nie nadążają, gdy ją przesuwasz? Spró
   <br><sub>Mapa gry z ikonami moda i kartą obiektu (zrzut z 1.33, pod VISE, interfejs po francusku).</sub>
 </p>
 
-- **Na mapie pauzy:** ponad 7700 znaczników: te z MapGenie i 645, które ma tylko Gamersky (zdarzenia losowe, easter eggi, misje…). Te dodane są na początku ukryte. Są na swoim miejscu także w formacie ultrawide. Po najechaniu pojawia się karta szczegółów z tytułem, miejscem, odległością i stanem, **myszą albo kołem wyboru pada**. Na padzie: **przytrzymaj Y/△**, żeby oznaczyć obiekt z karty jako znaleziony, **przytrzymaj X/□**, żeby się tam teleportować (poza ikonami gry X stawia też znacznik gry; krótkie X go usuwa).
+- **Na mapie pauzy:** około 7700 znaczników: te z MapGenie i 645, które ma tylko Gamersky (zdarzenia losowe, easter eggi, misje…). Te dodane są na początku ukryte. Są na swoim miejscu także w formacie ultrawide. Po najechaniu pojawia się karta szczegółów z tytułem, miejscem, odległością i stanem, **myszą albo kołem wyboru pada**. Na padzie: **przytrzymaj Y/△**, żeby oznaczyć obiekt z karty jako znaleziony, **przytrzymaj X/□**, żeby się tam teleportować (poza ikonami gry X stawia też znacznik gry; krótkie X go usuwa).
 - **Skrzynki, sejfy i inne miejsca:** 1411 żółtych skrzynek, 133 kontenery i 277 skrzyń SCOOP, 309 sejfów (z kodem, jeśli jest znany), 519 spotkań na ulicy i więcej. Na początku ukryte.
 - **Co jest do zrobienia:** karta mówi, czego wymaga miejsce (podnieść, zeskanować, akrobacja, wyścig…). Miejsce napadu, które gra trzyma zamknięte, ma znak zakazu wjazdu.
 - **Filtry w dwunastu rodzinach**, pokazywane lub ukrywane jednym kliknięciem; „›” otwiera kategorie jedna po drugiej.

@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Versione 1.57 · build del gioco <code>1794606036</code> · VODKA + ViceHook o VISE · mod di <b>Dimouch-Mod</b><br>
+  <sub>Versione 1.58 · build del gioco <code>1794606036</code> · VODKA + ViceHook o VISE · mod di <b>Dimouch-Mod</b><br>
   Sviluppo non ufficiale di LeonidaInteractiveMap 1.0.0 (<a href="#licenze-e-crediti">crediti</a>)</sub>
 </p>
 
@@ -35,7 +35,7 @@ Un plugin `.asi` che mostra collezionabili e luoghi interessanti **sulla mappa d
   <br><sub>Quattro pagine del menu (<code>N</code>): Obiettivi, Inizio, Progressi e Statistiche. Disegnate dalla mod fuori dal gioco, con cifre di esempio.</sub>
 </p>
 
-- 🗺️ **Oltre 7.700 indicatori** sulla mappa di pausa, con scheda dei dettagli, utilizzabili con mouse e controller.
+- 🗺️ **Circa 7.700 indicatori** sulla mappa di pausa, con scheda dei dettagli, utilizzabili con mouse e controller.
 - ✅ **Spunta automatica:** la mod chiede al gioco cosa hai trovato. Per molti oggetti funziona anche con quello che hai trovato prima di installarla.
 - 🏆 **I 54 obiettivi del gioco** (achievement): in corso, da fare, sbloccati, e cosa chiede ognuno. **Novità della 1.56.**
 - 💯 **La tua strada verso il 100 %:** cosa conta il gioco, obiettivo per obiettivo, e cosa ti manca ancora.
@@ -52,7 +52,7 @@ Un plugin `.asi` che mostra collezionabili e luoghi interessanti **sulla mappa d
 
 ## Novità della 1.56
 
-**La 1.57** corregge due cose: **i tesori dei relitti vengono spuntati uno per uno** quando li raccogli, e **i clic nel menu non raggiungono più la mappa dietro** con una mod per tastiera e mouse (non ancora confermato con quella mod). Tutto il resto è arrivato con la 1.56.
+**La 1.58** aggiunge **95 foto** (131 segnalini mostrano ora il luogo), lascia **un solo segnalino per dodici casseforti mostrate due volte** e porta **icone del gioco più chiare con il solo ViceHook**. Con PengVIn i segnalini non lampeggiano più sulla mappa in pausa. **La 1.57** spunta uno per uno i tesori dei relitti, e i clic nel menu non raggiungono più la mappa dietro con una mod per tastiera e mouse. Tutto il resto è arrivato con la 1.56.
 
 <p align="center">
   <img src="docs/images/achievement-unlocked.webp" alt="Nel gioco: il titolo grande che annuncia l’obiettivo In The Beginning…" width="100%">
@@ -97,7 +97,7 @@ Chiudi il gioco e sostituisci `LeonidaNativeMap.asi` e le cartelle `data` e `ico
 <summary><b>Verificare, rimuovere, VISE</b></summary>
 
 - **Con VISE** (consigliato): copia gli stessi file nella cartella `plugins` invece che in `mods`. Il log è allora `vise.log` accanto a `vodka.exe`; le righe della mod iniziano con `[ViceHook] [LeonidaMap]`.
-- **Verificare che funzioni:** in `mods\ViceHook.log` c'è una riga `Initializing LeonidaNativeMap v1.57`.
+- **Verificare che funzioni:** in `mods\ViceHook.log` c'è una riga `Initializing LeonidaNativeMap v1.58`.
 - **Una sola mod di mappa alla volta:** rimuovi `LeonidaMap.asi` (la versione originale) e le copie più vecchie di questa mod con un altro nome. Altrimenti verrebbero caricate anche loro.
 - **I tuoi progressi** sono in `LeonidaMap\progress.json`, con accanto una copia di sicurezza (`progress.json.bak`). Per ripartire da zero, chiudi il gioco e cancellale entrambe.
 - **Ripristino dei progressi:** una copia per ogni giorno di gioco, da riprendere con due clic nelle impostazioni.
@@ -168,7 +168,7 @@ Le icone anticipano o restano indietro quando sposti la mappa? Allora prova la s
   <br><sub>La mappa del gioco con le icone della mod e una scheda (immagine della 1.33, con VISE, interfaccia in francese).</sub>
 </p>
 
-- **Sulla mappa di pausa:** oltre 7.700 indicatori: quelli di MapGenie e i 645 che ha solo Gamersky (eventi casuali, easter egg, missioni…). Questi ultimi all'inizio sono nascosti. Sono al posto giusto anche in formato ultrawide. Passandoci sopra appare una scheda con titolo, luogo, distanza e stato, **con il mouse o con il cerchio di selezione del controller**. Con il controller: **tieni premuto Y/△** per segnare come trovato l'oggetto della scheda, **tieni premuto X/□** per teletrasportarti lì (lontano dalle icone del gioco, X mette anche un segnalino del gioco; una pressione breve di X lo toglie).
+- **Sulla mappa di pausa:** circa 7.700 indicatori: quelli di MapGenie e i 645 che ha solo Gamersky (eventi casuali, easter egg, missioni…). Questi ultimi all'inizio sono nascosti. Sono al posto giusto anche in formato ultrawide. Passandoci sopra appare una scheda con titolo, luogo, distanza e stato, **con il mouse o con il cerchio di selezione del controller**. Con il controller: **tieni premuto Y/△** per segnare come trovato l'oggetto della scheda, **tieni premuto X/□** per teletrasportarti lì (lontano dalle icone del gioco, X mette anche un segnalino del gioco; una pressione breve di X lo toglie).
 - **Casse, casseforti e altri luoghi:** 1.411 casse gialle, 133 container e 277 casse SCOOP, 309 casseforti (con il codice, se noto), 519 incontri per strada e altro. Nascosti all’inizio.
 - **Cosa c’è da fare:** la scheda dice cosa chiede il luogo (raccogliere, scansionare, acrobazia, gara…). Un luogo di rapina che il gioco tiene chiuso porta un segnale di divieto.
 - **Filtri in dodici famiglie**, da mostrare o nascondere con un clic; «›» apre le categorie una per una.

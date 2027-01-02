@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <sub>Version 1.57 · build du jeu <code>1794606036</code> · VODKA + VISE ou ViceHook · par <b>Dimouch-Mod</b><br>
+  <sub>Version 1.58 · build du jeu <code>1794606036</code> · VODKA + VISE ou ViceHook · par <b>Dimouch-Mod</b><br>
   Version dérivée, non officielle, de LeonidaInteractiveMap 1.0.0, non maintenue par ses auteurs (<a href="#licences-et-crédits">crédits</a>)</sub>
 </p>
 
@@ -36,7 +36,7 @@
   <br><sub>Quatre pages du menu (<code>N</code>) : Succès, Accueil, Progrès et Stats. Dessinées par le mod hors du jeu, avec des chiffres d'exemple.</sub>
 </p>
 
-- 🗺️ **Plus de 7 700 marqueurs** sur la carte de pause, avec une fiche expliquée en français, à la souris comme à la manette.
+- 🗺️ **Environ 7 700 marqueurs** sur la carte de pause, avec une fiche expliquée en français, à la souris comme à la manette.
 - ✅ **Coche automatique** : le mod demande au jeu ce que vous avez trouvé, y compris avant de l'installer pour beaucoup d'objets.
 - 🏆 **Les 54 succès du jeu** : en cours, à faire, gagnés, et ce que chacun demande. **Nouveau dans la 1.56.**
 - 💯 **Votre progression vers les 100 %** : les 35 objectifs du jeu, et la progression par quartier pour 29 quartiers.
@@ -51,7 +51,7 @@
 
 ## Nouveau dans la 1.56
 
-**La 1.57** corrige deux choses : **les trésors des épaves se cochent un par un** quand vous les ramassez, et **les clics du menu ne touchent plus la carte derrière** avec un mod de contrôles clavier et souris (pas encore confirmé avec ce mod). Tout ce qui suit date de la 1.56.
+**La 1.58** ajoute **95 photos** (131 marqueurs montrent maintenant l'endroit), ne garde **qu'un marqueur pour douze coffres-forts affichés en double**, et donne **des icônes du jeu plus parlantes avec ViceHook seul**. Sous PengVIn, les marqueurs ne clignotent plus sur la carte en pause. **La 1.57** coche les trésors des épaves un par un, et les clics du menu ne touchent plus la carte derrière avec un mod de contrôles clavier et souris. Tout ce qui suit date de la 1.56.
 
 <p align="center">
   <img src="docs/images/achievement-unlocked.webp" alt="Dans le jeu : « SUCCÈS GAGNÉ », In The Beginning…, en grand au-dessus d'un bar sur un toit" width="100%">
@@ -108,7 +108,7 @@ ViceHook est un programme séparé, qui n'est pas dans notre archive. Avec VISE,
 
 - **Avec VISE** : le journal est `vise.log`, à côté de `vodka.exe`, où les lignes du mod commencent par `[ViceHook] [LeonidaMap]`.
 - **Avec ViceHook seul** : le journal est `mods\ViceHook.log`.
-- **Dans les deux cas**, il doit contenir une ligne `Initializing LeonidaNativeMap v1.57`.
+- **Dans les deux cas**, il doit contenir une ligne `Initializing LeonidaNativeMap v1.58`.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est présent, retirez-le. Même chose pour une ancienne copie du mod gardée sous un autre nom en `.asi` : elle serait lancée aussi.
 - **Désinstaller** : supprimez `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
 
@@ -197,7 +197,7 @@ Jeu fermé, remplacez `LeonidaNativeMap.asi` et les dossiers `data` et `icons` (
   <br><sub>La carte du jeu avec les icônes du mod et la fiche d'un objet (capture de la 1.33, thème Stickers, sous VISE).</sub>
 </p>
 
-- **Plus de 7 700 marqueurs, posés au bon endroit**, y compris sur écran ultralarge, sans clignotement pendant les déplacements : ceux de MapGenie, complétés par ce que seul Gamersky avait (645 marqueurs : événements aléatoires, easter eggs, missions…), et 1 411 coffres jaunes, 133 conteneurs et 277 caisses SCOOP, 309 coffres-forts avec leur code s'il est connu, 519 rencontres de rue et d'autres lieux. Les ajouts sont éteints au départ.
+- **Environ 7 700 marqueurs, posés au bon endroit**, y compris sur écran ultralarge, sans clignotement pendant les déplacements : ceux de MapGenie, complétés par ce que seul Gamersky avait (645 marqueurs : événements aléatoires, easter eggs, missions…), et 1 411 coffres jaunes, 133 conteneurs et 277 caisses SCOOP, 309 coffres-forts avec leur code s'il est connu, 519 rencontres de rue et d'autres lieux. Les ajouts sont éteints au départ.
 - **Une fiche détaillée** au survol : titre, emplacement expliqué en français (3 155 descriptions traduites), distance, déjà collecté ou non, et **ce qu'il y a à faire** (à ramasser, à scanner, cascade, course…).
 - **À la souris comme à la manette** : la fiche s'ouvre aussi quand le sélecteur de la manette passe sur une icône. **Maintenir Y/△** la marque trouvée, **maintenir X/□** y téléporte (loin des icônes du jeu, X pose aussi un repère du jeu : un appui court sur X le retire).
 - **Fermé pour l'instant** : un lieu de braquage que le jeu garde fermé porte un sens interdit, et sa fiche dit « Fermé actuellement ». Après un braquage, elle donne aussi une heure de réouverture estimée.
@@ -445,7 +445,7 @@ Tout se règle dans le menu (`N`, page Réglages), et s'enregistre dans `Leonida
 
 **La carte se fige avec une manette virtuelle (Windows).** Ajoutez `playstation_hid=0` dans la section `[overlay]` de `LeonidaNativeMap.ini`. Cela coupe la détection directe des DualShock 4 et DualSense, activée par défaut. XInput et ViceHook restent disponibles.
 
-**Mon antivirus se plaint.** Windows Defender a bloqué la 1.51 chez un joueur (`Wacatac.B!ml`, une détection automatique). Nous pensons à une erreur de sa part : chez nous, il ne trouve rien, ni dans la 1.51 ni dans la 1.57. Tant que son menu est ouvert, le mod garde pour lui les clics de la souris ; un antivirus peut le remarquer. Le code est public, et chaque version donne l'empreinte du fichier.
+**Mon antivirus se plaint.** Windows Defender a bloqué la 1.51 chez un joueur (`Wacatac.B!ml`, une détection automatique). Nous pensons à une erreur de sa part : chez nous, il ne trouve rien, ni dans la 1.51 ni dans la 1.58. Tant que son menu est ouvert, le mod garde pour lui les clics de la souris ; un antivirus peut le remarquer. Le code est public, et chaque version donne l'empreinte du fichier.
 
 **Et sous Linux avec Proton ?** Depuis la 1.26, la carte et le menu du mod devraient s'afficher. Il y manque une partie de Windows (DirectComposition), et le mod passe alors tout seul par une copie de son image, comme ViceHook. Pas encore confirmé : dites-nous si ça marche ([signalement 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8)). Le suivi de la progression et les repères de la mini-carte (`minimap_blips=10` dans `LeonidaMap\LeonidaNativeMap.ini`, jeu fermé) y marchent déjà.
 

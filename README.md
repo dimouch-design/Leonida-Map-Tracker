@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <sub>Version 1.57 · game build <code>1794606036</code> · VODKA + VISE or ViceHook · by <b>Dimouch-Mod</b><br>
+  <sub>Version 1.58 · game build <code>1794606036</code> · VODKA + VISE or ViceHook · by <b>Dimouch-Mod</b><br>
   Unofficial derivative of LeonidaInteractiveMap 1.0.0, not maintained by its authors (<a href="#licences-and-credits">credits</a>)</sub>
 </p>
 
@@ -37,7 +37,7 @@
   <br><sub>Four pages of the menu (<code>N</code>): Awards, Home, Progress and Stats. Drawn by the mod outside the game, with example figures.</sub>
 </p>
 
-- 🗺️ **7,700+ markers** on the pause map, each with a detailed card, with the mouse or the controller.
+- 🗺️ **About 7,700 markers** on the pause map, each with a detailed card, with the mouse or the controller.
 - ✅ **Automatic ticking**: the mod asks the game what you have found, for many items even before you installed it.
 - 🏆 **The game's 54 achievements**: in progress, to do, unlocked, and what each one asks. **New in 1.56.**
 - 💯 **Your way to 100%**: the game's 35 goals, and progress by district for 29 districts.
@@ -52,7 +52,7 @@
 
 ## What's new in 1.56
 
-**1.57** fixes two things: **the treasures of the wrecks are ticked one by one** as you pick them up, and **clicks on the menu no longer reach the map behind it** with a mod that handles the keyboard and mouse (not yet confirmed with that mod). Everything below came with 1.56.
+**1.58** adds **95 photos** (131 markers now show the place), gives **twelve safes shown twice a single marker**, and brings **clearer game icons with ViceHook alone**. On PengVIn, markers no longer flicker on the pause map. **1.57** ticks the treasures of the wrecks one by one, and clicks on the menu no longer reach the map behind it with a mod that handles the keyboard and mouse. Everything below came with 1.56.
 
 <p align="center">
   <img src="docs/images/achievement-unlocked.webp" alt="In the game: the large title announcing an achievement, In The Beginning…, at a rooftop bar" width="100%">
@@ -109,7 +109,7 @@ ViceHook is a separate program, not included in our archive. With VISE you don't
 
 - **With VISE**: the log is `vise.log`, beside `vodka.exe`, where the mod's lines start with `[ViceHook] [LeonidaMap]`.
 - **With ViceHook alone**: the log is `mods\ViceHook.log`.
-- **Either way**, the log must contain a line `Initializing LeonidaNativeMap v1.57`.
+- **Either way**, the log must contain a line `Initializing LeonidaNativeMap v1.58`.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present, and any older copy of this mod kept under another `.asi` name: it would be loaded too.
 - **Uninstalling**: delete `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
 
@@ -198,7 +198,7 @@ With the game closed, replace `LeonidaNativeMap.asi` and the `data` and `icons` 
   <br><sub>The game's map with the mod's icons and an item's card (taken in 1.33, Stickers theme, under VISE, interface in French).</sub>
 </p>
 
-- **7,700+ markers at the right place**, ultrawide included, with no flicker while panning: MapGenie's, completed with what only Gamersky had (645 markers: random events, easter eggs, missions…), and 1,411 yellow boxes, 133 SCOOP containers, 277 SCOOP crates, 309 safes with their code when it is known, 519 street encounters and other places. The additions are off at first.
+- **About 7,700 markers at the right place**, ultrawide included, with no flicker while panning: MapGenie's, completed with what only Gamersky had (645 markers: random events, easter eggs, missions…), and 1,411 yellow boxes, 133 SCOOP containers, 277 SCOOP crates, 309 safes with their code when it is known, 519 street encounters and other places. The additions are off at first.
 - **A detailed card** on hover: title, location, distance, collected or not, and **what there is to do there** (pick up, scan, stunt, race…).
 - **With the mouse or the controller**: the card also opens under the controller's map selector. **Hold Y/△** to mark the item found, **hold X/□** to teleport there (away from the game's icons, X also adds a game marker: a short press on X removes it).
 - **Closed for now**: a robbery location the game keeps closed has a no-entry sign and "Closed now" on its card. After a robbery, an estimated reopening time too.
@@ -446,7 +446,7 @@ Everything is set in the menu (`N`, Settings page), and saved in `LeonidaMap\Leo
 
 **The pause map freezes with a virtual controller (Windows).** Set `playstation_hid=0` under `[overlay]` in `LeonidaNativeMap.ini`. This skips direct DualShock 4 and DualSense detection, which is on by default. XInput and ViceHook still work.
 
-**My antivirus complains.** Windows Defender blocked 1.51 for one player (`Wacatac.B!ml`, an automatic detection). We believe it is a false positive: here it finds nothing, in 1.51 or in 1.57. While its menu is open, the mod keeps the mouse clicks to itself; an antivirus may notice it. The code is public, and each release gives the file's hash.
+**My antivirus complains.** Windows Defender blocked 1.51 for one player (`Wacatac.B!ml`, an automatic detection). We believe it is a false positive: here it finds nothing, in 1.51 or in 1.58. While its menu is open, the mod keeps the mouse clicks to itself; an antivirus may notice it. The code is public, and each release gives the file's hash.
 
 **Does it work on Linux with Proton?** Since 1.26 the mod's map and menu should show. A part of Windows (DirectComposition) is missing there, so the mod copies its picture to a plain window instead, as ViceHook does. Not confirmed yet: tell us whether it works ([issue 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8)). Progress tracking and the minimap blips (`minimap_blips=10` in `LeonidaMap\LeonidaNativeMap.ini`, with the game closed) already work there.
 

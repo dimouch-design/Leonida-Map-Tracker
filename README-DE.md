@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Stand: Version 1.57 · Spiel-Build <code>1794606036</code> · VODKA + ViceHook oder VISE · Mod von <b>Dimouch-Mod</b><br>
+  <sub>Stand: Version 1.58 · Spiel-Build <code>1794606036</code> · VODKA + ViceHook oder VISE · Mod von <b>Dimouch-Mod</b><br>
   Inoffizielle Weiterentwicklung von LeonidaInteractiveMap 1.0.0 (<a href="#lizenzen-und-dank">Dank</a>)</sub>
 </p>
 
@@ -35,7 +35,7 @@ Ein `.asi`-Plugin, das Sammelobjekte und interessante Orte **auf der Karte des S
   <br><sub>Vier Seiten des Menüs (<code>N</code>): Erfolge, Start, Fortschritt und Statistik. Von der Mod außerhalb des Spiels gezeichnet, mit Beispielwerten.</sub>
 </p>
 
-- 🗺️ **Über 7.700 Markierungen** auf der Pausenkarte, mit Detailkarte, bedienbar mit Maus und Controller.
+- 🗺️ **Rund 7.700 Markierungen** auf der Pausenkarte, mit Detailkarte, bedienbar mit Maus und Controller.
 - ✅ **Automatisches Abhaken:** Die Mod fragt das Spiel, was du gefunden hast. Bei vielen Objekten klappt das auch für Funde vor der Installation.
 - 🏆 **Die 54 Erfolge des Spiels:** in Arbeit, offen, geschafft, und was jeder verlangt. **Neu in 1.56.**
 - 💯 **Dein Weg zu 100 %:** Was das Spiel zählt, Ziel für Ziel, und was dir noch fehlt.
@@ -52,7 +52,7 @@ Ein `.asi`-Plugin, das Sammelobjekte und interessante Orte **auf der Karte des S
 
 ## Neu in 1.56
 
-**1.57** behebt zwei Dinge: **Die Schätze der Wracks werden einzeln abgehakt**, sobald du sie aufsammelst, und **Klicks im Menü erreichen die Karte dahinter nicht mehr**, wenn ein Mod für Tastatur und Maus läuft (mit diesem Mod noch nicht bestätigt). Alles Weitere kam mit 1.56.
+**1.58** bringt **95 neue Fotos** (131 Markierungen zeigen jetzt den Ort), **nur noch eine Markierung für zwölf doppelt angezeigte Tresore** und **deutlichere Spielsymbole, wenn nur ViceHook läuft**. Unter PengVIn flackern die Markierungen auf der Pausenkarte nicht mehr. **1.57** hakt die Schätze der Wracks einzeln ab, und Klicks im Menü erreichen die Karte dahinter nicht mehr, wenn ein Mod für Tastatur und Maus läuft. Alles Weitere kam mit 1.56.
 
 <p align="center">
   <img src="docs/images/achievement-unlocked.webp" alt="Im Spiel: der große Titel, der den Erfolg In The Beginning… meldet" width="100%">
@@ -97,7 +97,7 @@ Beende das Spiel und ersetze `LeonidaNativeMap.asi` sowie die Ordner `data` und 
 <summary><b>Prüfen, entfernen, VISE</b></summary>
 
 - **Mit VISE** (empfohlen): Kopiere dieselben Dateien in den Ordner `plugins` statt `mods`. Das Protokoll ist dann `vise.log` neben `vodka.exe`; die Zeilen der Mod beginnen mit `[ViceHook] [LeonidaMap]`.
-- **Prüfen, ob es läuft:** In `mods\ViceHook.log` steht eine Zeile `Initializing LeonidaNativeMap v1.57`.
+- **Prüfen, ob es läuft:** In `mods\ViceHook.log` steht eine Zeile `Initializing LeonidaNativeMap v1.58`.
 - **Nur eine Karten-Mod auf einmal:** Entferne `LeonidaMap.asi` (die ursprüngliche Ausgabe) und ältere Kopien dieser Mod unter anderem Namen. Sie würden sonst mitgeladen.
 - **Dein Fortschritt** liegt in `LeonidaMap\progress.json`, daneben eine Sicherung (`progress.json.bak`). Um bei null zu beginnen, beende das Spiel und lösche beide.
 - **Fortschritt wiederherstellen:** jeden Spieltag eine Kopie, in den Einstellungen mit zwei Klicks zurückgeholt.
@@ -168,7 +168,7 @@ Laufen die Symbole beim Verschieben der Karte voraus oder hinterher? Dann probie
   <br><sub>Die Karte des Spiels mit den Symbolen der Mod und einer Detailkarte (Aufnahme aus 1.33, unter VISE, Oberfläche auf Französisch).</sub>
 </p>
 
-- **Auf der Pausenkarte:** über 7.700 Markierungen: die von MapGenie, ergänzt um die 645, die nur Gamersky hat (Zufallsereignisse, Easter Eggs, Missionen…). Die ergänzten sind anfangs ausgeblendet. Sie sitzen auch im Ultrawide-Format richtig. Beim Überfahren erscheint eine Detailkarte mit Titel, Ort, Entfernung und Status, **mit der Maus oder dem Auswahlkreis des Controllers**. Mit dem Controller: **Y/△ halten**, um das Objekt der Detailkarte als gefunden zu markieren, **X/□ halten**, um dorthin zu teleportieren (abseits der Symbole des Spiels setzt X auch eine Markierung des Spiels; kurz X drücken entfernt sie).
+- **Auf der Pausenkarte:** rund 7.700 Markierungen: die von MapGenie, ergänzt um die 645, die nur Gamersky hat (Zufallsereignisse, Easter Eggs, Missionen…). Die ergänzten sind anfangs ausgeblendet. Sie sitzen auch im Ultrawide-Format richtig. Beim Überfahren erscheint eine Detailkarte mit Titel, Ort, Entfernung und Status, **mit der Maus oder dem Auswahlkreis des Controllers**. Mit dem Controller: **Y/△ halten**, um das Objekt der Detailkarte als gefunden zu markieren, **X/□ halten**, um dorthin zu teleportieren (abseits der Symbole des Spiels setzt X auch eine Markierung des Spiels; kurz X drücken entfernt sie).
 - **Kisten, Tresore und weitere Orte:** 1.411 gelbe Kisten, 133 SCOOP-Container und 277 SCOOP-Kisten, 309 Tresore (mit Code, wenn er bekannt ist), 519 Begegnungen auf der Straße und mehr. Anfangs ausgeblendet.
 - **Was zu tun ist:** Die Detailkarte sagt, was der Ort verlangt (aufheben, scannen, Stunt, Rennen…). Ein Überfallort, den das Spiel geschlossen hält, trägt ein Sperrschild.
 - **Filter in zwölf Familien**, mit einem Klick gezeigt oder ausgeblendet; „›“ öffnet die Kategorien einzeln.
