@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>版本 1.56 · 游戏版本 <code>1794606036</code> · VODKA + ViceHook 或 VISE · 模组作者 <b>Dimouch-Mod</b><br>
+  <sub>版本 1.57 · 游戏版本 <code>1794606036</code> · VODKA + ViceHook 或 VISE · 模组作者 <b>Dimouch-Mod</b><br>
   LeonidaInteractiveMap 1.0.0 的非官方衍生版本（<a href="#许可与致谢">致谢</a>）</sub>
 </p>
 
@@ -51,6 +51,8 @@
 **快速跳转**：[1.56 版新内容](#156-版新内容) · [安装](#安装) · [更新](#更新) · [切换到中文](#切换到中文) · [按键](#按键) · [菜单逐页介绍](#菜单逐页介绍) · [地图](#地图) · [小地图](#小地图) · [你的 100% 之路](#你的-100-之路) · [统计](#统计) · [Leonida 徽章](#leonida-徽章) · [游戏成就](#游戏成就) · [哪些物品会自动勾选](#哪些物品会自动勾选) · [常见问题](#常见问题) · [兼容性](#兼容性) · [隐私与安全](#隐私与安全) · [许可与致谢](#许可与致谢)
 
 ## 1.56 版新内容
+
+**1.57** 修复了两个问题：**沉船宝藏会在拾取时逐个勾选**；使用键鼠控制模组时，**菜单中的点击不再穿透到后面的地图**（尚未在该模组上得到确认）。以下内容均来自 1.56。
 
 <p align="center">
   <img src="docs/images/achievement-unlocked.webp" alt="游戏中：大标题提示成就 In The Beginning… 已解锁" width="100%">
@@ -95,7 +97,7 @@
 <summary><b>检查、卸载、VISE</b></summary>
 
 - **使用 VISE**（推荐）：把同样的文件复制到 `plugins` 文件夹，而不是 `mods`。日志文件是 `vodka.exe` 旁边的 `vise.log`；模组的日志行以 `[ViceHook] [LeonidaMap]` 开头。
-- **检查是否在运行**：`mods\ViceHook.log` 中有一行 `Initializing LeonidaNativeMap v1.56`。
+- **检查是否在运行**：`mods\ViceHook.log` 中有一行 `Initializing LeonidaNativeMap v1.57`。
 - **一次只用一个地图模组**：删除 `LeonidaMap.asi`（原版）以及本模组用其他名字保存的旧副本。否则它们也会一起被载入。
 - **你的进度**保存在 `LeonidaMap\progress.json`，旁边还有一份备份（`progress.json.bak`）。想从零开始，就关闭游戏并删除这两个文件。
 - **恢复进度**：每个游戏日保留一份副本，在设置中点击两次即可恢复。

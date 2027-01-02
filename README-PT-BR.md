@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Versão 1.56 · build do jogo <code>1794606036</code> · VODKA + ViceHook ou VISE · mod de <b>Dimouch-Mod</b><br>
+  <sub>Versão 1.57 · build do jogo <code>1794606036</code> · VODKA + ViceHook ou VISE · mod de <b>Dimouch-Mod</b><br>
   Continuação não oficial do LeonidaInteractiveMap 1.0.0 (<a href="#licenças-e-créditos">créditos</a>)</sub>
 </p>
 
@@ -51,6 +51,8 @@ Um plugin `.asi` que mostra colecionáveis e lugares interessantes **no mapa do 
 **Ir direto para:** [Novidades da 1.56](#novidades-da-156) · [Instalação](#instalação) · [Atualizar](#atualizar) · [Escolher o português](#escolher-o-português) · [Teclas](#teclas) · [O menu, página por página](#o-menu-página-por-página) · [O mapa](#o-mapa) · [O minimapa](#o-minimapa) · [Seu caminho até 100%](#seu-caminho-até-100) · [Números](#números) · [Insígnias Leonida](#insígnias-leonida) · [As conquistas do jogo](#as-conquistas-do-jogo) · [O que é marcado automaticamente?](#o-que-é-marcado-automaticamente) · [Perguntas frequentes](#perguntas-frequentes) · [Compatibilidade](#compatibilidade) · [Privacidade e segurança](#privacidade-e-segurança) · [Licenças e créditos](#licenças-e-créditos)
 
 ## Novidades da 1.56
+
+**A 1.57** corrige duas coisas: **os tesouros dos naufrágios são marcados um a um** quando você os pega, e **os cliques no menu não chegam mais ao mapa atrás dele** com um mod de teclado e mouse (ainda não confirmado com esse mod). Tudo abaixo chegou com a 1.56.
 
 <p align="center">
   <img src="docs/images/achievement-unlocked.webp" alt="No jogo: o título grande que anuncia a conquista In The Beginning…" width="100%">
@@ -95,7 +97,7 @@ Feche o jogo e substitua `LeonidaNativeMap.asi` e as pastas `data` e `icons`. Ma
 <summary><b>Verificar, remover, VISE</b></summary>
 
 - **Com o VISE** (recomendado): copie os mesmos arquivos para a pasta `plugins` em vez de `mods`. O log passa a ser `vise.log`, ao lado de `vodka.exe`; as linhas do mod começam com `[ViceHook] [LeonidaMap]`.
-- **Verificar se está funcionando:** em `mods\ViceHook.log` aparece uma linha `Initializing LeonidaNativeMap v1.56`.
+- **Verificar se está funcionando:** em `mods\ViceHook.log` aparece uma linha `Initializing LeonidaNativeMap v1.57`.
 - **Só um mod de mapa por vez:** remova `LeonidaMap.asi` (a versão original) e cópias antigas deste mod com outro nome. Senão, elas também seriam carregadas.
 - **Seu progresso** fica em `LeonidaMap\progress.json`, com uma cópia de segurança ao lado (`progress.json.bak`). Para começar do zero, feche o jogo e apague os dois.
 - **Restaurar o progresso:** uma cópia por dia de jogo, recuperada com dois cliques nas configurações.

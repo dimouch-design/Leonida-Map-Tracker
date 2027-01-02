@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <sub>Version 1.56 · game build <code>1794606036</code> · VODKA + VISE or ViceHook · by <b>Dimouch-Mod</b><br>
+  <sub>Version 1.57 · game build <code>1794606036</code> · VODKA + VISE or ViceHook · by <b>Dimouch-Mod</b><br>
   Unofficial derivative of LeonidaInteractiveMap 1.0.0, not maintained by its authors (<a href="#licences-and-credits">credits</a>)</sub>
 </p>
 
@@ -51,6 +51,8 @@
 **Jump to**: [What's new](#whats-new-in-156) · [Installation](#installation) · [Updating](#updating) · [Keys](#keys) · [The menu](#the-menu-page-by-page) · [The map](#the-map) · [The minimap](#the-minimap) · [Progress](#your-way-to-100) · [Stats](#stats) · [Badges](#leonida-badges) · [Achievements](#the-games-achievements) · [What gets ticked](#what-gets-ticked-automatically) · [Settings](#settings) · [FAQ](#frequently-asked-questions) · [Compatibility](#compatibility) · [Privacy](#privacy-and-safety) · [Credits](#licences-and-credits)
 
 ## What's new in 1.56
+
+**1.57** fixes two things: **the treasures of the wrecks are ticked one by one** as you pick them up, and **clicks on the menu no longer reach the map behind it** with a mod that handles the keyboard and mouse (not yet confirmed with that mod). Everything below came with 1.56.
 
 <p align="center">
   <img src="docs/images/achievement-unlocked.webp" alt="In the game: the large title announcing an achievement, In The Beginning…, at a rooftop bar" width="100%">
@@ -107,7 +109,7 @@ ViceHook is a separate program, not included in our archive. With VISE you don't
 
 - **With VISE**: the log is `vise.log`, beside `vodka.exe`, where the mod's lines start with `[ViceHook] [LeonidaMap]`.
 - **With ViceHook alone**: the log is `mods\ViceHook.log`.
-- **Either way**, the log must contain a line `Initializing LeonidaNativeMap v1.56`.
+- **Either way**, the log must contain a line `Initializing LeonidaNativeMap v1.57`.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present, and any older copy of this mod kept under another `.asi` name: it would be loaded too.
 - **Uninstalling**: delete `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
 
@@ -440,7 +442,7 @@ Everything is set in the menu (`N`, Settings page), and saved in `LeonidaMap\Leo
 
 **The pause map freezes with a virtual controller (Windows).** Set `playstation_hid=0` under `[overlay]` in `LeonidaNativeMap.ini`. This skips direct DualShock 4 and DualSense detection, which is on by default. XInput and ViceHook still work.
 
-**My antivirus complains.** Windows Defender blocked 1.51 for one player (`Wacatac.B!ml`, an automatic detection). We believe it is a false positive: here it finds nothing, in 1.51 or in 1.56. While its menu is open, the mod keeps the mouse clicks to itself; an antivirus may notice it. The code is public, and each release gives the file's hash.
+**My antivirus complains.** Windows Defender blocked 1.51 for one player (`Wacatac.B!ml`, an automatic detection). We believe it is a false positive: here it finds nothing, in 1.51 or in 1.57. While its menu is open, the mod keeps the mouse clicks to itself; an antivirus may notice it. The code is public, and each release gives the file's hash.
 
 **Does it work on Linux with Proton?** Since 1.26 the mod's map and menu should show. A part of Windows (DirectComposition) is missing there, so the mod copies its picture to a plain window instead, as ViceHook does. Not confirmed yet: tell us whether it works ([issue 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8)). Progress tracking and the minimap blips (`minimap_blips=10` in `LeonidaMap\LeonidaNativeMap.ini`, with the game closed) already work there.
 

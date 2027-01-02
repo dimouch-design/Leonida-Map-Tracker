@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <sub>Version 1.56 · build du jeu <code>1794606036</code> · VODKA + VISE ou ViceHook · par <b>Dimouch-Mod</b><br>
+  <sub>Version 1.57 · build du jeu <code>1794606036</code> · VODKA + VISE ou ViceHook · par <b>Dimouch-Mod</b><br>
   Version dérivée, non officielle, de LeonidaInteractiveMap 1.0.0, non maintenue par ses auteurs (<a href="#licences-et-crédits">crédits</a>)</sub>
 </p>
 
@@ -50,6 +50,8 @@
 **Aller à** : [Nouveautés](#nouveau-dans-la-156) · [Installation](#installation) · [Mise à jour](#mise-à-jour) · [Touches](#touches) · [Le menu](#le-menu-page-par-page) · [La carte](#la-carte) · [La mini-carte](#la-mini-carte) · [Progression](#votre-progression-vers-les-100-) · [Stats](#stats) · [Badges](#badges-leonida) · [Succès](#les-succès-du-jeu) · [Ce qui se coche](#ce-qui-se-coche-tout-seul) · [Réglages](#réglages) · [Questions](#questions-fréquentes) · [Compatibilité](#compatibilité) · [Vie privée](#vie-privée-et-sécurité) · [Crédits](#licences-et-crédits)
 
 ## Nouveau dans la 1.56
+
+**La 1.57** corrige deux choses : **les trésors des épaves se cochent un par un** quand vous les ramassez, et **les clics du menu ne touchent plus la carte derrière** avec un mod de contrôles clavier et souris (pas encore confirmé avec ce mod). Tout ce qui suit date de la 1.56.
 
 <p align="center">
   <img src="docs/images/achievement-unlocked.webp" alt="Dans le jeu : « SUCCÈS GAGNÉ », In The Beginning…, en grand au-dessus d'un bar sur un toit" width="100%">
@@ -106,7 +108,7 @@ ViceHook est un programme séparé, qui n'est pas dans notre archive. Avec VISE,
 
 - **Avec VISE** : le journal est `vise.log`, à côté de `vodka.exe`, où les lignes du mod commencent par `[ViceHook] [LeonidaMap]`.
 - **Avec ViceHook seul** : le journal est `mods\ViceHook.log`.
-- **Dans les deux cas**, il doit contenir une ligne `Initializing LeonidaNativeMap v1.56`.
+- **Dans les deux cas**, il doit contenir une ligne `Initializing LeonidaNativeMap v1.57`.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est présent, retirez-le. Même chose pour une ancienne copie du mod gardée sous un autre nom en `.asi` : elle serait lancée aussi.
 - **Désinstaller** : supprimez `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
 
@@ -439,7 +441,7 @@ Tout se règle dans le menu (`N`, page Réglages), et s'enregistre dans `Leonida
 
 **La carte se fige avec une manette virtuelle (Windows).** Ajoutez `playstation_hid=0` dans la section `[overlay]` de `LeonidaNativeMap.ini`. Cela coupe la détection directe des DualShock 4 et DualSense, activée par défaut. XInput et ViceHook restent disponibles.
 
-**Mon antivirus se plaint.** Windows Defender a bloqué la 1.51 chez un joueur (`Wacatac.B!ml`, une détection automatique). Nous pensons à une erreur de sa part : chez nous, il ne trouve rien, ni dans la 1.51 ni dans la 1.56. Tant que son menu est ouvert, le mod garde pour lui les clics de la souris ; un antivirus peut le remarquer. Le code est public, et chaque version donne l'empreinte du fichier.
+**Mon antivirus se plaint.** Windows Defender a bloqué la 1.51 chez un joueur (`Wacatac.B!ml`, une détection automatique). Nous pensons à une erreur de sa part : chez nous, il ne trouve rien, ni dans la 1.51 ni dans la 1.57. Tant que son menu est ouvert, le mod garde pour lui les clics de la souris ; un antivirus peut le remarquer. Le code est public, et chaque version donne l'empreinte du fichier.
 
 **Et sous Linux avec Proton ?** Depuis la 1.26, la carte et le menu du mod devraient s'afficher. Il y manque une partie de Windows (DirectComposition), et le mod passe alors tout seul par une copie de son image, comme ViceHook. Pas encore confirmé : dites-nous si ça marche ([signalement 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8)). Le suivi de la progression et les repères de la mini-carte (`minimap_blips=10` dans `LeonidaMap\LeonidaNativeMap.ini`, jeu fermé) y marchent déjà.
 

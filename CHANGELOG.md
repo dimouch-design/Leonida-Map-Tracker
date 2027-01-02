@@ -2,7 +2,7 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
-## À venir
+## 1.57 — 2 janvier 2027
 
 - **Les trésors des épaves se cochent un par un** quand vous les ramassez, comme les montres ou les météorites : le mod coche le trésor le plus proche de vous. Avant, ceux de Kenton ne disparaissaient de la carte qu'une fois les 30 trouvés. Une épave est cochée avec son dernier trésor ; trois épaves de 6 trésors, que le jeu ne permet pas de distinguer, le sont ensemble. Les trésors ramassés avant cette version restent à cocher à la main tant que leur épave n'est pas finie. Merci à phlosber (issue 53).
 - **Clics du menu qui touchaient encore la carte derrière, avec un mod de contrôles clavier et souris** : ce genre de mod peut écouter toutes les fenêtres du jeu qui passent devant, donc aussi le menu. Les clics retenus par le mod lui étaient redonnés sans le vouloir ; ils vont maintenant directement au menu. Pas encore vérifié avec ce mod de contrôles. Merci à hbrar0066 pour ses journaux (issue 42).
