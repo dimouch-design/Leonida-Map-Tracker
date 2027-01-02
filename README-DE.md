@@ -67,7 +67,7 @@ Ein `.asi`-Plugin, das Sammelobjekte und interessante Orte **auf der Karte des S
 
 **Voraussetzung:** Das Spiel läuft unter VODKA, und **ViceHook** ist installiert (`ViceHook.dll` in einem Ordner `mods`).
 
-**Empfohlen für das beste Ergebnis: [VISE](https://github.com/letilav0/VISE)** statt ViceHook allein. VISE führt ViceHook-Mods aus (es bringt sein eigenes ViceHook mit), und unter VISE zeigen die Symbole des Spiels die Symbole der Mod, in Farbe, auf der Minimap und auf der großen Karte, ohne Verrutschen. Kopiere dann `LeonidaNativeMap.asi` und `LeonidaMap` in `plugins` statt `mods`. ViceHook allein geht weiterhin: Es kann diese Symbole auf der großen Karte noch nicht zeigen ([gemeldet](https://github.com/0x000NULL/vicehook/issues/86)). Empfohlen ist VISE 1.2.0.
+**Empfohlen für das beste Ergebnis: [VISE](https://github.com/letilav0/VISE)** statt ViceHook allein. VISE führt ViceHook-Mods aus (es bringt sein eigenes ViceHook mit), und unter VISE zeigen die Symbole des Spiels die Symbole der Mod, in Farbe, auf der Minimap und auf der großen Karte, ohne Verrutschen. Kopiere dann `LeonidaNativeMap.asi` und `LeonidaMap` in `plugins` statt `mods`. ViceHook allein geht weiterhin: Es kann diese Symbole auf der großen Karte noch nicht zeigen ([gemeldet](https://github.com/0x000NULL/vicehook/issues/86)). Empfohlen ist VISE 1.3.0.
 
 **Andere Portierungen** mit demselben Spiel-Build (`1794606036`) und ViceHook sollten auch gehen, das ist aber nicht getestet.
 
@@ -226,7 +226,7 @@ Die Seite Erfolge zeigt die **54 Erfolge des Spiels**: die in Arbeit mit Balken,
 
 **So funktioniert es:** Die Mod hört die Nachrichten mit, die das Spiel über seine Erfolge sendet, ohne sie zu ändern, und nur bei der Spielversion, die sie kennt. Sie ändert keinen Erfolg. Nummer, Prozentwert und Tag bleiben auf deinem PC, in `stats.json`. Mit einer anderen Erfolgs-Mod wie Meritline laufen beide zusammen, und Leonida-Map-Tracker meldet nichts.
 
-**Im Spiel ausprobiert** auf nur einem Rechner, mit VODKA Continued 1.1.6 Beta 1 und VISE 1.2.0. Nicht ausprobiert: ViceHook ohne VISE. Unter PengVIn (Linux) lassen sich die Erfolge des Spiels noch nicht lesen; die Abzeichen funktionieren.
+**Im Spiel ausprobiert** auf nur einem Rechner, mit VODKA Continued 1.1.6 Beta 1 und VISE 1.2.0, danach mit 1.1.6 Beta 2 und VISE 1.3.0. Nicht ausprobiert: ViceHook ohne VISE. Unter PengVIn (Linux) lassen sich die Erfolge des Spiels noch nicht lesen; die Abzeichen funktionieren.
 
 ## Was wird automatisch abgehakt?
 
@@ -286,7 +286,7 @@ Nach einem Fund kann es ein paar Sekunden bis eine Minute dauern. Bleib so lange
 | | |
 |---|---|
 | Spiel | nur Build `1794606036` (Xbox Series 1.0.2.1) |
-| Umgebung | VODKA mit ViceHook 0.10.0 oder 0.3.3, oder **VISE 1.2.0 (empfohlen)** |
+| Umgebung | VODKA mit ViceHook 0.10.0 oder 0.3.3, oder **VISE 1.3.0 (empfohlen)** |
 | Steuerung | Tastatur und Maus; Controller (Xbox, DualShock 4, DualSense) für die Karte, die Detailkarte und das Menü im Spiel |
 | Andere Mods | mit Kerosene und Dispatch Life benutzt, ohne Konflikt. Gemeinsame Tasten mit TrueKeys, siehe oben |
 
@@ -299,14 +299,14 @@ Sie liefen mit der Karte in derselben Spielsitzung, ohne Fehler im Protokoll von
 | Mod | Getestete Version | Wozu sie dient |
 |---|---|---|
 | [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.3 | Startet das Spiel |
-| [VISE](https://github.com/letilav0/VISE) | 1.2.0 | Lässt die anderen Mods laufen |
-| [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | Options- und Trainer-Menü |
+| [VISE](https://github.com/letilav0/VISE) | 1.2.0, 1.3.0 | Lässt die anderen Mods laufen |
+| [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha, 0.15.7-alpha | Options- und Trainer-Menü |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | Häuser, Autos und Geschäfte über das Handy kaufen |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | Egoperspektive mit dem Controller |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | Erfolge im Spiel |
 | [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | Spotify als Sender im Radio-Rad |
 
-VISE: 1.2.0 empfohlen. Mit 1.0.1 hatten wir alle 2 bis 3 Sekunden einen Ruckler ([Meldung 523](https://github.com/letilav0/VISE/issues/523)); mit 1.2.0 ist er weg, getestet auf nur einem Rechner. 0.9.10 funktioniert auch. Windows Defender meldet `vise-luau.asi` bei manchen Spielern ([Meldung 545](https://github.com/letilav0/VISE/issues/545)); bei uns hat er nichts gefunden.
+VISE: 1.3.0 empfohlen, zusammen mit Kerosene 0.15.7-alpha: Aktualisiere beide gleichzeitig. Ausprobiert am 2. Januar 2027 mit Karte 1.56 und VODKA Continued 1.1.6 Beta 2, in einer kurzen Spielsitzung; die anderen Mods der Tabelle wurden mit diesen Versionen nicht ausprobiert. Meide VISE 1.2.5: Diese Version füllt `vise.log` mit sich wiederholenden Fehlern ([Meldung 736](https://github.com/letilav0/VISE/issues/736)). 1.2.0 funktioniert auch. Mit 1.0.1 hatten wir alle 2 bis 3 Sekunden einen Ruckler ([Meldung 523](https://github.com/letilav0/VISE/issues/523)); seit 1.2.0 ist er weg, getestet auf nur einem Rechner. Windows Defender meldet `vise-luau.asi` bei manchen Spielern ([Meldung 545](https://github.com/letilav0/VISE/issues/545)); bei uns hat er nichts gefunden.
 
 [Einstellungen, die Konflikte vermeiden (Englisch)](docs/MODS-COMPATIBLES.md#english)
 

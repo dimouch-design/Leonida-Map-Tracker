@@ -71,7 +71,7 @@ Details in [The game's achievements](#the-games-achievements). Every version is 
 
 | | Folder for the mod | |
 |---|---|---|
-| **[VISE](https://github.com/letilav0/VISE)**, recommended (1.2.0) | `plugins` | It has its own ViceHook. The game's blips then wear the mod's icons, in colour, on the minimap and on the pause map, with no drift; and achievements are announced in the game. |
+| **[VISE](https://github.com/letilav0/VISE)**, recommended (1.3.0) | `plugins` | It has its own ViceHook. The game's blips then wear the mod's icons, in colour, on the minimap and on the pause map, with no drift; and achievements are announced in the game. |
 | **[ViceHook](https://github.com/0x000NULL/vicehook/releases/latest)** alone (0.10.0, or 0.3.3 as shipped with Kerosene 0.11) | `mods` | It can't show those icons on the pause map yet ([reported](https://github.com/0x000NULL/vicehook/issues/86)); the mod will use it as soon as it can. |
 
 1. **Close the game.**
@@ -328,7 +328,7 @@ The Awards page lists the game's **54 achievements**: those in progress with the
 
 **With another achievements mod** such as Meritline, both work together and Leonida-Map-Tracker announces nothing, so as not to say it twice.
 
-**Tried in game** on one machine only, with VODKA Continued 1.1.6 beta 1 and VISE 1.2.0. Not tried: ViceHook without VISE. On PengVIn (Linux) the game's achievements cannot be read yet: the page says so, and the badges still work.
+**Tried in game** on one machine only, with VODKA Continued 1.1.6 beta 1 and VISE 1.2.0, then 1.1.6 beta 2 and VISE 1.3.0. Not tried: ViceHook without VISE. On PengVIn (Linux) the game's achievements cannot be read yet: the page says so, and the badges still work.
 
 ## What gets ticked automatically
 
@@ -451,7 +451,7 @@ Everything is set in the menu (`N`, Settings page), and saved in `LeonidaMap\Leo
 | | |
 |---|---|
 | Game | build `1794606036` (Xbox Series 1.0.2.1) only |
-| Environment | VODKA with **VISE 1.2.0 (recommended)**, or ViceHook 0.10.0 or 0.3.3. PengVIn (native Linux): experimental build, tried in the game by players |
+| Environment | VODKA with **VISE 1.3.0 (recommended)**, or ViceHook 0.10.0 or 0.3.3. PengVIn (native Linux): experimental build, tried in the game by players |
 | Other ports | those with this build and ViceHook should work, but this is not tested: [tell us if they do](https://github.com/dimouch-design/Leonida-Map-Tracker/issues) |
 | Controls | keyboard and mouse; controller (Xbox, DualShock 4, DualSense) to browse the map and for the in-game menu |
 | Other mods | used with Kerosene and Dispatch Life, no conflict seen; keys shared with TrueKeys (see above). List below |
@@ -467,14 +467,14 @@ They ran with the map in the same game session, with no error in VISE's log (28 
 | Mod | Tested version | What it does |
 |---|---|---|
 | [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.3 | Runs the game |
-| [VISE](https://github.com/letilav0/VISE) | 1.2.0 | Runs the other mods |
-| [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | Options and trainer menu |
+| [VISE](https://github.com/letilav0/VISE) | 1.2.0, 1.3.0 | Runs the other mods |
+| [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha, 0.15.7-alpha | Options and trainer menu |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | Homes, cars and businesses to buy from the phone |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | First-person view on a gamepad |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | In-game achievements |
 | [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | Spotify as a station on the radio wheel |
 
-VISE: 1.2.0 recommended. With 1.0.1 we had a stutter every 2 to 3 seconds ([issue 523](https://github.com/letilav0/VISE/issues/523)); it is gone with 1.2.0, tried on one machine only. 0.9.10 works too. Windows Defender flags `vise-luau.asi` for some players ([issue 545](https://github.com/letilav0/VISE/issues/545)); on our side it found nothing.
+VISE: 1.3.0 recommended, with Kerosene 0.15.7-alpha: update both together. Tried on 2 January 2027 with map 1.56 and VODKA Continued 1.1.6 beta 2, in one short session; the other mods of the table were not tried with these versions. Avoid VISE 1.2.5: it fills `vise.log` with repeated errors ([issue 736](https://github.com/letilav0/VISE/issues/736)). 1.2.0 works too. With 1.0.1 we had a stutter every 2 to 3 seconds ([issue 523](https://github.com/letilav0/VISE/issues/523)); it is gone since 1.2.0, tried on one machine only. Windows Defender flags `vise-luau.asi` for some players ([issue 545](https://github.com/letilav0/VISE/issues/545)); on our side it found nothing.
 
 [Settings to follow to avoid conflicts](docs/MODS-COMPATIBLES.md#english)
 

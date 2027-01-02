@@ -67,7 +67,7 @@ Un plugin `.asi` che mostra collezionabili e luoghi interessanti **sulla mappa d
 
 **Requisito:** il gioco gira con VODKA e **ViceHook** è installato (`ViceHook.dll` in una cartella `mods`).
 
-**Consigliato per il miglior risultato: [VISE](https://github.com/letilav0/VISE)** al posto del solo ViceHook. VISE esegue le mod per ViceHook (include un suo ViceHook) e, con VISE, le icone del gioco mostrano le icone della mod, a colori, sulla minimappa e sulla mappa grande, senza spostamenti. In quel caso copia `LeonidaNativeMap.asi` e `LeonidaMap` in `plugins` invece che in `mods`. Il solo ViceHook funziona ancora: non può ancora mostrare queste icone sulla mappa grande ([segnalato](https://github.com/0x000NULL/vicehook/issues/86)). È consigliato VISE 1.2.0.
+**Consigliato per il miglior risultato: [VISE](https://github.com/letilav0/VISE)** al posto del solo ViceHook. VISE esegue le mod per ViceHook (include un suo ViceHook) e, con VISE, le icone del gioco mostrano le icone della mod, a colori, sulla minimappa e sulla mappa grande, senza spostamenti. In quel caso copia `LeonidaNativeMap.asi` e `LeonidaMap` in `plugins` invece che in `mods`. Il solo ViceHook funziona ancora: non può ancora mostrare queste icone sulla mappa grande ([segnalato](https://github.com/0x000NULL/vicehook/issues/86)). È consigliato VISE 1.3.0.
 
 **Altri port** con la stessa build del gioco (`1794606036`) e ViceHook dovrebbero funzionare, ma non sono testati.
 
@@ -226,7 +226,7 @@ La pagina Obiettivi mostra i **54 obiettivi del gioco**: quelli in corso con la 
 
 **Come funziona:** la mod ascolta i messaggi che il gioco invia sui suoi obiettivi, senza cambiarli, e solo sulla versione del gioco che conosce. Non modifica nessun obiettivo. Numero, percentuale e giorno restano sul tuo PC, in `stats.json`. Con un’altra mod di obiettivi come Meritline, funzionano entrambe e Leonida-Map-Tracker non annuncia niente.
 
-**Provato in gioco** su un solo computer, con VODKA Continued 1.1.6 beta 1 e VISE 1.2.0. Non provato: ViceHook senza VISE. Su PengVIn (Linux) gli obiettivi del gioco non si possono ancora leggere; i distintivi funzionano.
+**Provato in gioco** su un solo computer, con VODKA Continued 1.1.6 beta 1 e VISE 1.2.0, poi con 1.1.6 beta 2 e VISE 1.3.0. Non provato: ViceHook senza VISE. Su PengVIn (Linux) gli obiettivi del gioco non si possono ancora leggere; i distintivi funzionano.
 
 ## Cosa viene spuntato in automatico?
 
@@ -286,7 +286,7 @@ Dopo un ritrovamento possono servire da qualche secondo a un minuto. Resta nei p
 | | |
 |---|---|
 | Gioco | solo build `1794606036` (Xbox Series 1.0.2.1) |
-| Ambiente | VODKA con ViceHook 0.10.0 o 0.3.3, oppure **VISE 1.2.0 (consigliato)** |
+| Ambiente | VODKA con ViceHook 0.10.0 o 0.3.3, oppure **VISE 1.3.0 (consigliato)** |
 | Comandi | tastiera e mouse; controller (Xbox, DualShock 4, DualSense) per la mappa, la scheda dei dettagli e il menu in gioco |
 | Altre mod | usata con Kerosene e Dispatch Life, senza conflitti. Tasti in comune con TrueKeys, vedi sopra |
 
@@ -299,14 +299,14 @@ Hanno funzionato con la mappa nella stessa partita, senza errori nel registro di
 | Mod | Versione provata | A cosa serve |
 |---|---|---|
 | [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.3 | Avvia il gioco |
-| [VISE](https://github.com/letilav0/VISE) | 1.2.0 | Fa funzionare le altre mod |
-| [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | Menu di opzioni e trucchi |
+| [VISE](https://github.com/letilav0/VISE) | 1.2.0, 1.3.0 | Fa funzionare le altre mod |
+| [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha, 0.15.7-alpha | Menu di opzioni e trucchi |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | Case, auto e attività da comprare dal telefono |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | Prima persona con il controller |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | Obiettivi nel gioco |
 | [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | Spotify come stazione nella ruota della radio |
 
-VISE: consigliata la 1.2.0. Con la 1.0.1 avevamo uno scatto ogni 2-3 secondi ([segnalazione 523](https://github.com/letilav0/VISE/issues/523)); con la 1.2.0 è sparito, provata su un solo computer. Funziona anche la 0.9.10. Windows Defender segnala `vise-luau.asi` ad alcuni giocatori ([segnalazione 545](https://github.com/letilav0/VISE/issues/545)); da noi non ha trovato nulla.
+VISE: consigliata la 1.3.0, con Kerosene 0.15.7-alpha: aggiorna entrambi insieme. Provate il 2 gennaio 2027 con la mappa 1.56 e VODKA Continued 1.1.6 beta 2, in una breve partita; le altre mod della tabella non sono state provate con queste versioni. Evita VISE 1.2.5: riempie `vise.log` di errori ripetuti ([segnalazione 736](https://github.com/letilav0/VISE/issues/736)). Funziona anche la 1.2.0. Con la 1.0.1 avevamo uno scatto ogni 2-3 secondi ([segnalazione 523](https://github.com/letilav0/VISE/issues/523)); dalla 1.2.0 è sparito, provata su un solo computer. Windows Defender segnala `vise-luau.asi` ad alcuni giocatori ([segnalazione 545](https://github.com/letilav0/VISE/issues/545)); da noi non ha trovato nulla.
 
 [Impostazioni per evitare conflitti (in inglese)](docs/MODS-COMPATIBLES.md#english)
 

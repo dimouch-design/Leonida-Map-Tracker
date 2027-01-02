@@ -67,7 +67,7 @@ Plugin `.asi`, który pokazuje znajdźki i ciekawe miejsca **na mapie gry**, zar
 
 **Wymagania:** gra działa pod VODKA i masz zainstalowany **ViceHook** (`ViceHook.dll` w folderze `mods`).
 
-**Polecane dla najlepszego efektu: [VISE](https://github.com/letilav0/VISE)** zamiast samego ViceHook. VISE uruchamia mody do ViceHook (ma własny ViceHook), a pod VISE ikony gry pokazują ikony moda, w kolorze, na minimapie i na dużej mapie, bez przesuwania się. Skopiuj wtedy `LeonidaNativeMap.asi` i `LeonidaMap` do `plugins` zamiast `mods`. Sam ViceHook dalej działa: po prostu nie potrafi jeszcze pokazać tych ikon na dużej mapie ([zgłoszone](https://github.com/0x000NULL/vicehook/issues/86)). Zalecany jest VISE 1.2.0.
+**Polecane dla najlepszego efektu: [VISE](https://github.com/letilav0/VISE)** zamiast samego ViceHook. VISE uruchamia mody do ViceHook (ma własny ViceHook), a pod VISE ikony gry pokazują ikony moda, w kolorze, na minimapie i na dużej mapie, bez przesuwania się. Skopiuj wtedy `LeonidaNativeMap.asi` i `LeonidaMap` do `plugins` zamiast `mods`. Sam ViceHook dalej działa: po prostu nie potrafi jeszcze pokazać tych ikon na dużej mapie ([zgłoszone](https://github.com/0x000NULL/vicehook/issues/86)). Zalecany jest VISE 1.3.0.
 
 **Inne porty** z tym samym buildem gry (`1794606036`) i ViceHook też powinny działać, ale nie było to testowane.
 
@@ -226,7 +226,7 @@ Strona Nagrody pokazuje **54 osiągnięcia gry**: te w toku z paskiem, te do zro
 
 **Jak to działa:** mod podsłuchuje wiadomości, które gra wysyła o swoich osiągnięciach, nie zmieniając ich, i tylko w wersji gry, którą zna. Nie zmienia żadnego osiągnięcia. Numer, procent i dzień zostają na twoim komputerze, w `stats.json`. Z innym modem osiągnięć, na przykład Meritline, działają oba, a Leonida-Map-Tracker niczego nie ogłasza.
 
-**Wypróbowane w grze** na jednym komputerze, z VODKA Continued 1.1.6 beta 1 i VISE 1.2.0. Niewypróbowane: ViceHook bez VISE. Pod PengVIn (Linux) osiągnięć gry nie da się jeszcze odczytać; odznaki działają.
+**Wypróbowane w grze** na jednym komputerze, z VODKA Continued 1.1.6 beta 1 i VISE 1.2.0, potem z 1.1.6 beta 2 i VISE 1.3.0. Niewypróbowane: ViceHook bez VISE. Pod PengVIn (Linux) osiągnięć gry nie da się jeszcze odczytać; odznaki działają.
 
 ## Co jest odhaczane automatycznie?
 
@@ -286,7 +286,7 @@ Po znalezisku może to potrwać od kilku sekund do minuty. Zostań w tym czasie 
 | | |
 |---|---|
 | Gra | tylko build `1794606036` (Xbox Series 1.0.2.1) |
-| Środowisko | VODKA z ViceHook 0.10.0 lub 0.3.3 albo **VISE 1.2.0 (polecane)** |
+| Środowisko | VODKA z ViceHook 0.10.0 lub 0.3.3 albo **VISE 1.3.0 (polecane)** |
 | Sterowanie | klawiatura i mysz; pad (Xbox, DualShock 4, DualSense) do mapy, karty szczegółów i menu w grze |
 | Inne mody | używany z Kerosene i Dispatch Life bez konfliktów. Wspólne klawisze z TrueKeys, patrz wyżej |
 
@@ -299,14 +299,14 @@ Działały z mapą w tej samej sesji gry, bez błędów w dzienniku VISE (28 gru
 | Mod | Testowana wersja | Do czego służy |
 |---|---|---|
 | [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.3 | Uruchamia grę |
-| [VISE](https://github.com/letilav0/VISE) | 1.2.0 | Uruchamia pozostałe mody |
-| [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | Menu opcji i trainer |
+| [VISE](https://github.com/letilav0/VISE) | 1.2.0, 1.3.0 | Uruchamia pozostałe mody |
+| [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha, 0.15.7-alpha | Menu opcji i trainer |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | Domy, samochody i firmy kupowane przez telefon |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | Widok z pierwszej osoby na padzie |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | Osiągnięcia w grze |
 | [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | Spotify jako stacja na kole radiowym |
 
-VISE: zalecana wersja 1.2.0. Z wersją 1.0.1 mieliśmy przycięcie co 2-3 sekundy ([zgłoszenie 523](https://github.com/letilav0/VISE/issues/523)); w 1.2.0 zniknęło, sprawdzone tylko na jednym komputerze. Wersja 0.9.10 też działa. U niektórych graczy Windows Defender zgłasza `vise-luau.asi` ([zgłoszenie 545](https://github.com/letilav0/VISE/issues/545)); u nas niczego nie wykrył.
+VISE: zalecana wersja 1.3.0, razem z Kerosene 0.15.7-alpha: aktualizuj oba jednocześnie. Wypróbowane 2 stycznia 2027 z mapą 1.56 i VODKA Continued 1.1.6 beta 2, w jednej krótkiej sesji; pozostałych modów z tabeli nie sprawdzono z tymi wersjami. Unikaj VISE 1.2.5: zapełnia `vise.log` powtarzającymi się błędami ([zgłoszenie 736](https://github.com/letilav0/VISE/issues/736)). Wersja 1.2.0 też działa. Z wersją 1.0.1 mieliśmy przycięcie co 2-3 sekundy ([zgłoszenie 523](https://github.com/letilav0/VISE/issues/523)); od 1.2.0 zniknęło, sprawdzone tylko na jednym komputerze. U niektórych graczy Windows Defender zgłasza `vise-luau.asi` ([zgłoszenie 545](https://github.com/letilav0/VISE/issues/545)); u nas niczego nie wykrył.
 
 [Ustawienia, które zapobiegają konfliktom (po angielsku)](docs/MODS-COMPATIBLES.md#english)
 

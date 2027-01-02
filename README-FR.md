@@ -70,7 +70,7 @@ Le détail est dans [Les succès du jeu](#les-succès-du-jeu). Chaque version es
 
 | | Dossier du mod | |
 |---|---|---|
-| **[VISE](https://github.com/letilav0/VISE)**, conseillé (1.2.0) | `plugins` | Il contient son propre ViceHook. Les repères du jeu prennent alors les icônes du mod, en couleurs, sur la mini-carte et sur la grande carte, sans décalage ; et les succès sont annoncés dans le jeu. |
+| **[VISE](https://github.com/letilav0/VISE)**, conseillé (1.3.0) | `plugins` | Il contient son propre ViceHook. Les repères du jeu prennent alors les icônes du mod, en couleurs, sur la mini-carte et sur la grande carte, sans décalage ; et les succès sont annoncés dans le jeu. |
 | **[ViceHook](https://github.com/0x000NULL/vicehook/releases/latest)** seul (0.10.0, ou 0.3.3 fournie avec Kerosene 0.11) | `mods` | Il ne sait pas encore afficher ces icônes sur la grande carte ([signalé](https://github.com/0x000NULL/vicehook/issues/86)) ; le mod en profitera dès qu'il le pourra. |
 
 1. **Fermez le jeu.**
@@ -327,7 +327,7 @@ La page Succès donne les **54 succès du jeu** : ceux en cours avec leur barre,
 
 **Avec un autre mod de succès** comme Meritline, les deux fonctionnent ensemble et Leonida-Map-Tracker n'annonce rien, pour ne pas le dire deux fois.
 
-**Essayé en jeu** sur une seule machine, avec VODKA Continued 1.1.6 bêta 1 et VISE 1.2.0. Non essayé : ViceHook sans VISE. Sous PengVIn (Linux), les succès du jeu ne peuvent pas encore être lus : la page le dit, et les badges fonctionnent.
+**Essayé en jeu** sur une seule machine, avec VODKA Continued 1.1.6 bêta 1 et VISE 1.2.0, puis 1.1.6 bêta 2 et VISE 1.3.0. Non essayé : ViceHook sans VISE. Sous PengVIn (Linux), les succès du jeu ne peuvent pas encore être lus : la page le dit, et les badges fonctionnent.
 
 ## Ce qui se coche tout seul
 
@@ -450,7 +450,7 @@ Tout se règle dans le menu (`N`, page Réglages), et s'enregistre dans `Leonida
 | | |
 |---|---|
 | Jeu | build `1794606036` (Xbox Series 1.0.2.1) uniquement |
-| Environnement | VODKA avec **VISE 1.2.0 (conseillé)**, ou ViceHook 0.10.0 ou 0.3.3. PengVIn (Linux natif) : version expérimentale, essayée en jeu par des joueurs |
+| Environnement | VODKA avec **VISE 1.3.0 (conseillé)**, ou ViceHook 0.10.0 ou 0.3.3. PengVIn (Linux natif) : version expérimentale, essayée en jeu par des joueurs |
 | Autres ports | ceux qui ont cette version du jeu et ViceHook devraient fonctionner, mais ce n'est pas testé : [dites-nous si c'est le cas](https://github.com/dimouch-design/Leonida-Map-Tracker/issues) |
 | Contrôles | clavier et souris ; manette (Xbox, DualShock 4, DualSense) pour parcourir la carte et pour le menu en jeu |
 | Autres mods | utilisé avec Kerosene et Dispatch Life sans conflit constaté ; touches communes avec TrueKeys (voir ci-dessus). Liste ci-dessous |
@@ -466,14 +466,14 @@ Ils ont tourné avec la carte dans la même partie, sans erreur dans le journal 
 | Mod | Version testée | À quoi il sert |
 |---|---|---|
 | [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.3 | Lance le jeu |
-| [VISE](https://github.com/letilav0/VISE) | 1.2.0 | Fait fonctionner les autres mods |
-| [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | Menu d'options et de triche |
+| [VISE](https://github.com/letilav0/VISE) | 1.2.0, 1.3.0 | Fait fonctionner les autres mods |
+| [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha, 0.15.7-alpha | Menu d'options et de triche |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | Maisons, voitures et commerces à acheter depuis le téléphone |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | Première personne à la manette |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | Succès affichés en jeu |
 | [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | Spotify comme station sur la roue des radios |
 
-VISE : 1.2.0 conseillée. Avec la 1.0.1, nous avions une saccade toutes les 2 à 3 secondes ([signalement 523](https://github.com/letilav0/VISE/issues/523)) ; elle a disparu avec la 1.2.0, essayée sur une seule machine. La 0.9.10 fonctionne aussi. Windows Defender signale `vise-luau.asi` chez certains joueurs ([signalement 545](https://github.com/letilav0/VISE/issues/545)) ; chez nous, il n'a rien trouvé.
+VISE : 1.3.0 conseillée, avec Kerosene 0.15.7-alpha : mettez les deux à jour ensemble. Essayées le 2 janvier 2027 avec la carte 1.56 et VODKA Continued 1.1.6 bêta 2, pendant une courte partie ; les autres mods du tableau n'ont pas été essayés avec ces versions. Évitez VISE 1.2.5 : elle remplit `vise.log` d'erreurs répétées ([signalement 736](https://github.com/letilav0/VISE/issues/736)). La 1.2.0 fonctionne aussi. Avec la 1.0.1, nous avions une saccade toutes les 2 à 3 secondes ([signalement 523](https://github.com/letilav0/VISE/issues/523)) ; elle a disparu depuis la 1.2.0, essayée sur une seule machine. Windows Defender signale `vise-luau.asi` chez certains joueurs ([signalement 545](https://github.com/letilav0/VISE/issues/545)) ; chez nous, il n'a rien trouvé.
 
 [Réglages à respecter pour éviter les conflits](docs/MODS-COMPATIBLES.md#français)
 

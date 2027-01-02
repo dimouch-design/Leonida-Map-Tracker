@@ -67,7 +67,7 @@
 
 **前提**：游戏在 VODKA 下运行，并且已安装 **ViceHook**（`ViceHook.dll` 位于 `mods` 文件夹中）。
 
-**推荐使用 [VISE](https://github.com/letilav0/VISE) 以获得最佳效果**，而不是只用 ViceHook。VISE 可以运行 ViceHook 模组（它自带 ViceHook），在 VISE 下，游戏标记会显示模组的彩色图标，小地图和大地图上都有，而且不会偏移。这时请把 `LeonidaNativeMap.asi` 和 `LeonidaMap` 复制到 `plugins` 而不是 `mods`。只用 ViceHook 也仍然可以：只是它暂时还不能在大地图上显示这些图标（[已报告](https://github.com/0x000NULL/vicehook/issues/86)）。推荐 VISE 1.2.0。
+**推荐使用 [VISE](https://github.com/letilav0/VISE) 以获得最佳效果**，而不是只用 ViceHook。VISE 可以运行 ViceHook 模组（它自带 ViceHook），在 VISE 下，游戏标记会显示模组的彩色图标，小地图和大地图上都有，而且不会偏移。这时请把 `LeonidaNativeMap.asi` 和 `LeonidaMap` 复制到 `plugins` 而不是 `mods`。只用 ViceHook 也仍然可以：只是它暂时还不能在大地图上显示这些图标（[已报告](https://github.com/0x000NULL/vicehook/issues/86)）。推荐 VISE 1.3.0。
 
 **其他移植版本**只要游戏版本相同（`1794606036`）并使用 ViceHook，应该也能用，但未经测试。
 
@@ -227,7 +227,7 @@
 
 **工作原理**：模组监听游戏发送的成就消息，不作任何更改，而且只在它认识的游戏版本上运行。它不会修改任何成就。编号、百分比和日期只保存在你电脑上的 `stats.json` 中。如果同时使用 Meritline 等其他成就模组，两者可以一起运行，Leonida-Map-Tracker 不会再发提示。
 
-**已在游戏中试用**，仅限一台电脑，使用 VODKA Continued 1.1.6 beta 1 和 VISE 1.2.0。未试用：没有 VISE 的 ViceHook。在 PengVIn（Linux）下暂时无法读取游戏成就；徽章可正常使用。
+**已在游戏中试用**，仅限一台电脑，使用 VODKA Continued 1.1.6 beta 1 和 VISE 1.2.0，之后又使用 1.1.6 beta 2 和 VISE 1.3.0。未试用：没有 VISE 的 ViceHook。在 PengVIn（Linux）下暂时无法读取游戏成就；徽章可正常使用。
 
 ## 哪些物品会自动勾选
 
@@ -287,7 +287,7 @@
 | | |
 |---|---|
 | 游戏 | 仅限版本 `1794606036`（Xbox Series 1.0.2.1） |
-| 环境 | VODKA 搭配 ViceHook 0.10.0 或 0.3.3，或者 **VISE 1.2.0（推荐）** |
+| 环境 | VODKA 搭配 ViceHook 0.10.0 或 0.3.3，或者 **VISE 1.3.0（推荐）** |
 | 操作 | 键盘和鼠标；手柄（Xbox、DualShock 4、DualSense）可用于地图、攻略卡和游戏中的菜单 |
 | 其他模组 | 已与 Kerosene 和 Dispatch Life 一起使用，没有冲突。与 TrueKeys 有相同的按键，见上文 |
 
@@ -300,14 +300,14 @@
 | 模组 | 测试版本 | 用途 |
 |---|---|---|
 | [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued) | 1.1.3 | 运行游戏 |
-| [VISE](https://github.com/letilav0/VISE) | 1.2.0 | 让其他模组运行 |
-| [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha | 选项与修改器菜单 |
+| [VISE](https://github.com/letilav0/VISE) | 1.2.0, 1.3.0 | 让其他模组运行 |
+| [Kerosene](https://github.com/ACDevkit/Kerosene) | 0.15.0-alpha, 0.15.7-alpha | 选项与修改器菜单 |
 | [Vice Living](https://github.com/pictoe/vice-living) | 1.21 | 用手机购买房屋、汽车和商铺 |
 | [Native First Person](https://github.com/0xAuro/NativeFirstPerson) | 0.6.0 | 用手柄切换第一人称视角 |
 | [Meritline](https://github.com/iamdopamine/Meritline) | 1.8.1 | 游戏内成就 |
 | [GTA VI Spotify Radio](https://github.com/c4k3ss/GTA-VI-Spotify-Radio) | 0.3.4 | 在电台轮盘中加入 Spotify 电台 |
 
-VISE：推荐 1.2.0。使用 1.0.1 时，我们每 2 到 3 秒就会卡顿一次（[问题 523](https://github.com/letilav0/VISE/issues/523)）；换成 1.2.0 后卡顿消失，仅在一台电脑上测试过。0.9.10 也可以使用。部分玩家的 Windows Defender 会报告 `vise-luau.asi`（[问题 545](https://github.com/letilav0/VISE/issues/545)）；我们这里没有发现任何问题。
+VISE：推荐 1.3.0，并搭配 Kerosene 0.15.7-alpha：请同时更新两者。2027 年 1 月 2 日与地图 1.56 和 VODKA Continued 1.1.6 beta 2 一起试用过一小段时间；表中其他模组未与这些版本一起试用。请避开 VISE 1.2.5：它会让 `vise.log` 充满重复的错误（[问题 736](https://github.com/letilav0/VISE/issues/736)）。1.2.0 也可以使用。使用 1.0.1 时，我们每 2 到 3 秒就会卡顿一次（[问题 523](https://github.com/letilav0/VISE/issues/523)）；从 1.2.0 起卡顿消失，仅在一台电脑上测试过。部分玩家的 Windows Defender 会报告 `vise-luau.asi`（[问题 545](https://github.com/letilav0/VISE/issues/545)）；我们这里没有发现任何问题。
 
 [避免冲突的设置（英文）](docs/MODS-COMPATIBLES.md#english)
 
