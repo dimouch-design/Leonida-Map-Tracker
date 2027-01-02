@@ -73,12 +73,14 @@ public:
     }
 
     // What the game has told of its achievements. Those won just now go to achievementNews.
-    void achievementsTold(const std::vector<AchievementReport>& reports, int day, double nowSec) {
-        for (const auto& r : reports) m_dirty = feed.told(store.achievements, r, nowSec) || m_dirty;
-        for (int id : feed.news(store.achievements, day, nowSec)) {
-            achievementNews.push_back(id);
-            m_dirty = true;
-        }
+    void achievementsTold(const std::vector<AchievementReport>& reports, bool playing, int day, double nowSec) {
+        const int before = achievementsWon(store.achievements);
+        for (const auto& r : reports) m_dirty = feed.told(store.achievements, r, day, nowSec) || m_dirty;
+        if (achievementsWon(store.achievements) != before) m_nextSaveSec = 0.0;  // kept at once, the game may be closed
+        bool changed = false;
+        for (int id : feed.news(store.achievements, playing, nowSec, &changed)) achievementNews.push_back(id);
+        m_dirty = m_dirty || changed;
+        foundAgain += feed.takeFoundAgain(nowSec);
     }
 
     // Every few seconds at most, and when the mod stops
@@ -101,6 +103,7 @@ public:
     std::vector<NewStar> news;   // to announce
     AchievementFeed feed;
     std::vector<int> achievementNews;  // to announce
+    int foundAgain = 0;                // to announce together
     std::map<StatId, double> recordsBefore;  // the records beaten since the game was started, as they were
     std::vector<StatId> recordNews;          // those to announce
 

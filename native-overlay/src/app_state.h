@@ -799,6 +799,7 @@ struct OverlayAppState {
     int badgeFamily = 0;
     bool modBadges = false;                  // the page's second half: the mod's own
     bool achievementsRefused = false;        // the game's cannot be listened to
+    bool achievementsHeard = false;          // they are
     std::unordered_set<int> secretsShown;    // those the player asked to see
     std::vector<int> homeAchievements;       // as last drawn
     bool secretKept(const Achievement& a) const {
@@ -806,7 +807,7 @@ struct OverlayAppState {
         return a.secret && !secretsShown.contains(a.id) && (it == board.store.achievements.end() || !it->second.won());
     }
     // Something can be said of them: told once in some session, or there is nothing to tell
-    bool achievementsKnown() const { return !board.store.achievements.empty() || (!achievementsRefused && board.feed.settled()); }
+    bool achievementsKnown() const { return !board.store.achievements.empty() || (achievementsHeard && board.feed.settled()); }
     std::vector<NearStar> homeStars;  // as last drawn
     BadgeInput badgeInputNow() const {  // with today's figures
         BadgeInput in = badgeNow;
@@ -1081,11 +1082,11 @@ struct OverlayAppState {
             else std::swprintf(text, 256, texts.text("ach.notices"), static_cast<int>(news.size()));
             return std::wstring(L"\u2605 ") + text;
         }
-        if (!board.feed.settled() || std::exchange(foundAgainTold, true) || board.feed.foundAgain() == 0 || !cfg.achievementNotice) return {};
-        std::swprintf(text, 256, texts.text("ach.first"), board.feed.foundAgain());
+        const int again = std::exchange(board.foundAgain, 0);
+        if (again == 0 || !cfg.achievementNotice) return {};
+        std::swprintf(text, 256, texts.text("ach.first"), again);
         return std::wstring(L"\u2605 ") + text;
     }
-    bool foundAgainTold = false;
 
     // The latest record beaten since the last message; the others are marked in the statistics
     std::wstring takeRecordNotice(const StatFormat& format) {

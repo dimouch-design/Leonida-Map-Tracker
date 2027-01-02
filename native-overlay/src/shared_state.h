@@ -436,6 +436,16 @@ struct SharedBridge {
         std::lock_guard<std::mutex> lk(noticeMtx);
         return std::exchange(gameNotices, {});
     }
+    std::vector<std::string> gameNoticesBack;
+    void giveBackGameNotice(const std::string& text) {
+        std::lock_guard<std::mutex> lk(noticeMtx);
+        gameNoticesBack.push_back(text);
+    }
+    std::vector<std::string> takeGameNoticesBack() {
+        std::lock_guard<std::mutex> lk(noticeMtx);
+        return std::exchange(gameNoticesBack, {});
+    }
+    std::atomic<uint32_t> saveLoads{0};  // another save may have been loaded
 
     GameProgress readGameProgress() {
         std::lock_guard<std::mutex> lk(progressMtx);

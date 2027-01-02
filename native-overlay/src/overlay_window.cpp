@@ -840,6 +840,8 @@ void OverlayWindow::threadMain() {
     auto awardRevision = m_state.data.collectionRevision;
     size_t achievementsSeen = 0;      // of board.achievementNews: the others wait for the mod's own message
     bool achievementsLogged = false;
+    std::vector<std::string> noticesBack;  // those the game would not show
+    uint32_t saveLoads = 0;
     const auto overlayOpen = [this] {  // the window is over the game anyway
         return m_state.nativeMap.active || m_state.menuOpen || m_state.cfg.showNearbyHud;
     };
@@ -1105,15 +1107,18 @@ void OverlayWindow::threadMain() {
         // over the game would cost frames. Another mod that listens too is left to announce them.
         if (m_bridge) {
             m_state.achievementsRefused = AchievementWatch::state() == AchievementWatch::State::Refused;
+            m_state.achievementsHeard = AchievementWatch::state() == AchievementWatch::State::Listening;
             if (!achievementsLogged && AchievementWatch::state() != AchievementWatch::State::Waiting) {
                 achievementsLogged = true;
                 vh::log("Achievements: %s (%s)", m_state.achievementsRefused ? "not listened to" : "listened to", AchievementWatch::detail());
             }
             const bool settledBefore = m_state.board.feed.settled();
-            m_state.board.achievementsTold(m_bridge->achievements.take(), localDay(), nowSec);
+            if (const uint32_t loads = m_bridge->saveLoads.load(); std::exchange(saveLoads, loads) != loads) m_state.board.feed.saveLoaded(nowSec);
+            m_state.board.achievementsTold(m_bridge->achievements.take(), m_bridge->readTelemetry().valid, localDay(), nowSec);
+            for (const auto& text : m_bridge->takeGameNoticesBack()) noticesBack.push_back(text);
             if (!settledBefore && m_state.board.feed.settled()) {
-                vh::log("Achievements: %zu begun, %d won, %d of them found again", m_state.board.store.achievements.size(),
-                        achievementsWon(m_state.board.store.achievements), m_state.board.feed.foundAgain());
+                vh::log("Achievements: %zu told, %d won (%s)", m_state.board.store.achievements.size(),
+                        achievementsWon(m_state.board.store.achievements), AchievementWatch::detail());
             }
             auto& news = m_state.board.achievementNews;
             if (news.size() > achievementsSeen) {
@@ -1161,8 +1166,14 @@ void OverlayWindow::threadMain() {
         }
         // After the ticks' message, never in its place
         if (overlayOpen() && m_state.toastTimer <= 0.0) {
-            std::wstring said = m_state.takeAchievementNotice();
-            achievementsSeen = 0;
+            std::wstring said;
+            if (!noticesBack.empty()) {
+                said = L"\u2605 " + MapDataStore::utf8ToWide(noticesBack.front());
+                noticesBack.erase(noticesBack.begin());
+            } else {
+                said = m_state.takeAchievementNotice();
+                achievementsSeen = 0;
+            }
             if (said.empty()) said = m_state.takeBadgeNotice();
             if (said.empty()) said = m_state.takeRecordNotice(statFormat(m_state));
             if (!said.empty()) m_state.showToast(said, 5.0);

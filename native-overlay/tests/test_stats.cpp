@@ -401,33 +401,46 @@ void achievementList() {
     // At the start the game tells everything: nothing is new, nothing is dated
     AchievementFeed feed;
     AchievementMarks marks;
+    const int today = 20270102, later = 20270103;
+    using Ids = std::vector<int>;
     for (int i = 0; i < 20; ++i) {
-        CHECK(feed.told(marks, {i + 1, i < 8 ? 100 : i}, 10.0 + i));
-        CHECK(feed.news(marks, 20270102, 10.5 + i).empty());
+        CHECK(feed.told(marks, {i + 1, i < 8 ? 100 : i}, today, 10.0 + i));
+        CHECK(feed.news(marks, true, 10.5 + i).empty());
     }
-    CHECK(!feed.settled() && feed.news(marks, 20270102, 45.0).empty() && feed.settled());
-    CHECK(feed.foundAgain() == 8 && achievementsWon(marks) == 8 && marks[3].day == AchievementMark::kLongAgo && !marks[12].won());
-    // One won while playing, with two others that move: told once, a few seconds later
-    CHECK(!feed.told(marks, {3, 100}, 99.0));
-    feed.told(marks, {12, 100}, 100.0);
-    feed.told(marks, {13, 50}, 101.0);
-    CHECK(feed.news(marks, 20270103, 103.0).empty() && feed.news(marks, 20270103, 105.5) == std::vector<int>{12});
-    CHECK(marks[12].day == 20270103 && feed.news(marks, 20270103, 200.0).empty() && feed.foundAgain() == 8);
-    // Another save loaded, where others are won: no message, none dated
+    CHECK(!feed.settled() && feed.takeFoundAgain(40.0) == 0 && feed.news(marks, true, 45.0).empty() && feed.settled());
+    CHECK(feed.takeFoundAgain(45.0) == 8 && feed.takeFoundAgain(46.0) == 0);
+    CHECK(achievementsWon(marks) == 8 && marks[3].day == AchievementMark::kLongAgo && !marks[12].won());
+    // One won while playing: told once, a few seconds later
+    CHECK(feed.told(marks, {12, 100}, later, 100.0) && marks[12].day == later);
+    CHECK(feed.news(marks, true, 103.0).empty() && feed.news(marks, true, 105.5) == Ids{12} && feed.news(marks, true, 200.0).empty());
+    // The end of a chapter: two won at once while four others move
+    for (const auto& r : {AchievementReport{15, 100}, {16, 100}, {13, 50}, {17, 60}, {18, 61}, {19, 62}}) CHECK(feed.told(marks, r, later, 250.0));
+    CHECK(feed.news(marks, true, 256.0) == (Ids{15, 16}) && marks[15].day == later);
+    // Another save loaded, where others are won too: no message, none dated, but told together
+    feed.saveLoaded(300.0);
     for (int i = 0; i < 10; ++i) {
-        feed.told(marks, {30 + i, 100}, 300.0 + i);
-        CHECK(feed.news(marks, 20270104, 300.5 + i).empty());
+        feed.told(marks, {30 + i, 100}, later, 310.0 + i);
+        CHECK(feed.news(marks, true, 310.5 + i).empty());
     }
-    CHECK(feed.news(marks, 20270104, 330.0).empty() && marks[30].day == 1 && marks[39].day == 1);
+    bool changed = false;
+    CHECK(feed.news(marks, true, 330.0, &changed).empty() && changed && marks[30].day == 1 && marks[39].day == 1 && feed.takeFoundAgain(340.0) == 10);
+    // The same without having seen the load: those already won are told again around it
+    for (const auto& r : {AchievementReport{1, 100}, {2, 100}, {50, 100}, {3, 100}}) feed.told(marks, r, later, 400.0);
+    CHECK(feed.news(marks, true, 410.0).empty() && marks[50].day == 1);
+    // Won just after a load (a death, a mission again), alone: new
+    feed.saveLoaded(500.0);
+    feed.told(marks, {51, 100}, later, 520.0);
+    CHECK(feed.news(marks, true, 526.0) == Ids{51});
     // What is won stays won when the other save is behind
-    feed.told(marks, {12, 40}, 400.0);
+    feed.told(marks, {12, 40}, later, 600.0);
     CHECK(marks[12].won() && marks[12].percent == 40);
-    // A new game has nothing to tell: its first achievement is new
+    // A new game has nothing to tell: its first achievement is new. The time at the title does not count.
     AchievementFeed fresh;
     AchievementMarks none;
-    CHECK(fresh.news(none, 20270102, 0.0).empty() && !fresh.settled() && fresh.news(none, 20270102, 91.0).empty() && fresh.settled());
-    fresh.told(none, {1, 100}, 500.0);
-    CHECK(fresh.news(none, 20270102, 506.0) == std::vector<int>{1} && fresh.foundAgain() == 0);
+    CHECK(fresh.news(none, false, 0.0).empty() && fresh.news(none, false, 500.0).empty() && !fresh.settled());
+    CHECK(fresh.news(none, true, 501.0).empty() && !fresh.settled() && fresh.news(none, true, 592.0).empty() && fresh.settled());
+    fresh.told(none, {1, 100}, today, 700.0);
+    CHECK(fresh.news(none, true, 706.0) == Ids{1} && fresh.takeFoundAgain(800.0) == 0);
 
     AchievementMarks some = {{13, {80, 0}}, {20, {30, 0}}, {21, {60, 0}}, {1, {100, 1}}, {2, {100, 20270105}}, {5, {0, 0}}};
     CHECK(nearestAchievements(some, 2) == (std::vector<int>{21, 20}));

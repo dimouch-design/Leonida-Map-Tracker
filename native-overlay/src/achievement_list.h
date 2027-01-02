@@ -129,59 +129,74 @@ inline AchievementGroups groupAchievements(const AchievementMarks& marks) {
 }
 
 // Tells an achievement won just now from those the game tells again: at each load it tells everything, about one a
-// second. So nothing is new until it has been quiet once, and later on nothing is that comes among many others.
+// second, those already won too. While playing it only tells what has just moved. So nothing is new before the first
+// telling is over, and later on a win is not new when it comes among others that had not moved, or among too many.
 class AchievementFeed {
 public:
-    static constexpr double kQuietSec = 15.0;      // the first telling is over
-    static constexpr double kNothingToldSec = 90.0;  // a new game has nothing to tell
+    static constexpr double kQuietSec = 15.0;        // a telling is over
+    static constexpr double kNothingToldSec = 90.0;  // of play: a new game has nothing to tell
     static constexpr double kAroundSec = 5.0;
-    static constexpr int kCrowd = 4;               // this many others within kAroundSec: a load
+    static constexpr int kStill = 2, kCrowd = 8;     // that many others within kAroundSec, unmoved or in all: a load
+    static constexpr int kStillLoaded = 1, kCrowdLoaded = 3;  // the same just after a save may have been loaded
 
-    // True when something changed
-    bool told(AchievementMarks& marks, AchievementReport r, double nowSec) {
-        start(nowSec);
+    void saveLoaded(double nowSec) { m_loaded = nowSec; }
+
+    // True when something changed. today: the day a win is given at once; taken back if it was not new
+    bool told(AchievementMarks& marks, AchievementReport r, int today, double nowSec) {
         m_last = nowSec;
         m_heard = true;
-        m_times.push_back(nowSec);
         AchievementMark& m = marks[r.id];
         const AchievementMark before = m;
         m.percent = r.percent;
         if (r.percent >= 100 && !m.won()) {
-            m.day = AchievementMark::kLongAgo;
+            m.day = m_settled ? today : AchievementMark::kLongAgo;
             if (m_settled) m_fresh.push_back({r.id, nowSec});
             else ++m_foundAgain;
         }
-        return m.percent != before.percent || m.day != before.day;
+        const bool moved = m.percent != before.percent || m.day != before.day;
+        m_seen.push_back({nowSec, moved});
+        return moved;
     }
 
-    // Those won while playing, a few seconds after; they get their day
-    std::vector<int> news(AchievementMarks& marks, int day, double nowSec) {
-        start(nowSec);
-        if (!m_settled && nowSec - (m_heard ? m_last : m_since) >= (m_heard ? kQuietSec : kNothingToldSec)) m_settled = true;
+    // Those won while playing, a few seconds after. changed: a day was taken back.
+    std::vector<int> news(AchievementMarks& marks, bool playing, double nowSec, bool* changed = nullptr) {
+        if (playing && m_since < 0.0) m_since = nowSec;
+        if (!m_settled && (m_heard ? nowSec - m_last >= kQuietSec : m_since >= 0.0 && nowSec - m_since >= kNothingToldSec)) m_settled = true;
         std::vector<int> out;
         while (!m_fresh.empty() && nowSec - m_fresh.front().second >= kAroundSec) {
             const auto [id, at] = m_fresh.front();
             m_fresh.erase(m_fresh.begin());
-            const auto around = std::count_if(m_times.begin(), m_times.end(), [&, at = at](double t) { return std::abs(t - at) <= kAroundSec; });
-            if (around - 1 >= kCrowd) continue;
-            marks[id].day = day;
+            int still = 0, all = -1;  // itself left out
+            for (const auto& s : m_seen) {
+                if (std::abs(s.at - at) > kAroundSec) continue;
+                ++all;
+                still += s.moved ? 0 : 1;
+            }
+            const bool loaded = m_loaded >= 0.0 && at >= m_loaded - kAroundSec && at - m_loaded <= kNothingToldSec;
+            if (still >= (loaded ? kStillLoaded : kStill) || all >= (loaded ? kCrowdLoaded : kCrowd)) {
+                marks[id].day = AchievementMark::kLongAgo;
+                ++m_foundAgain;
+                if (changed) *changed = true;
+                continue;
+            }
             out.push_back(id);
         }
-        std::erase_if(m_times, [&](double t) { return nowSec - t > 3.0 * kAroundSec; });
+        std::erase_if(m_seen, [&](const Seen& s) { return nowSec - s.at > 3.0 * kAroundSec; });
         return out;
     }
     bool settled() const { return m_settled; }
-    bool heard() const { return m_heard; }
-    int foundAgain() const { return m_foundAgain; }  // won before, and not known until this start
+    // Won before, and not known until now: how many, once the telling is over, and only once
+    int takeFoundAgain(double nowSec) {
+        if (!m_settled || !m_fresh.empty() || nowSec - m_last < kQuietSec) return 0;
+        return std::exchange(m_foundAgain, 0);
+    }
 
 private:
-    void start(double nowSec) {
-        if (m_since < 0.0) m_since = nowSec;
-    }
-    double m_since = -1.0, m_last = 0.0;
+    struct Seen { double at; bool moved; };
+    double m_since = -1.0, m_last = 0.0, m_loaded = -1.0;
     bool m_settled = false, m_heard = false;
     int m_foundAgain = 0;
-    std::vector<double> m_times;
+    std::vector<Seen> m_seen;
     std::vector<std::pair<int, double>> m_fresh;
 };
 
