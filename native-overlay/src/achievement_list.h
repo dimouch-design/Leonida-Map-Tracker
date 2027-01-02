@@ -65,7 +65,7 @@ inline const std::array<Achievement, kAchievements>& achievements() {
         {36, L"Catch Me If You Can", {10, 5}},
         {37, L"Challenging Tank", {4, 2}, true},
         {38, L"Sneakthief", {6, 2}, false, {29025, 29026}},
-        {39, L"Maximum Withdrawal", {5, 0}, false, {29022, 29023}},
+        {39, L"Maximum Withdrawal", {5, 0}, false, {29023}},
         {40, L"A Classic Blitz Play", {3, 2}},
         {41, L"The Goodtime State", {8, 4}},
         {42, L"Pest Control", {10, 4}, false, {29133, 29134, 29135, 29136, 29137, 29138, 29139, 29140, 29141}},

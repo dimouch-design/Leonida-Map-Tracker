@@ -8370,6 +8370,12 @@ int main(int argc, char** argv) {
                         st.modBadges = false;
                         draw();
                         saveShot(d2dCtx.Get(), rt.Get(), "menu-" + std::to_string(style) + "-" + lang + "-jeu");
+                        st.secretsShown = {37, 45, 46, 48, 49};  // the longest texts, each language
+                        st.listScroll = 2250.0f;
+                        draw();
+                        saveShot(d2dCtx.Get(), rt.Get(), "menu-" + std::to_string(style) + "-" + lang + "-jeu-bas");
+                        st.secretsShown.clear();
+                        st.listScroll = 0.0f;
                     }
                 }
             }
