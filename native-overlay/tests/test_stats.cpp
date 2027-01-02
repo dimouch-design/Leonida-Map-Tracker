@@ -390,6 +390,59 @@ void achievementBodies() {
     std::puts("[PASS] Achievements: the reports of the game read, any other request ignored");
 }
 
+void achievementList() {
+    std::set<int> ids;
+    for (const auto& a : achievements()) {
+        ids.insert(a.id);
+        CHECK(achievement(a.id).id == a.id && a.icon.col >= 0 && a.icon.col < 12 && a.icon.row >= 0 && a.icon.row < 8);
+    }
+    CHECK(ids.size() == 54 && *ids.begin() == 1 && *ids.rbegin() == 54);
+
+    // At the start the game tells everything: nothing is new, nothing is dated
+    AchievementFeed feed;
+    AchievementMarks marks;
+    for (int i = 0; i < 20; ++i) {
+        CHECK(feed.told(marks, {i + 1, i < 8 ? 100 : i}, 10.0 + i));
+        CHECK(feed.news(marks, 20270102, 10.5 + i).empty());
+    }
+    CHECK(!feed.settled() && feed.news(marks, 20270102, 45.0).empty() && feed.settled());
+    CHECK(feed.foundAgain() == 8 && achievementsWon(marks) == 8 && marks[3].day == AchievementMark::kLongAgo && !marks[12].won());
+    // One won while playing, with two others that move: told once, a few seconds later
+    CHECK(!feed.told(marks, {3, 100}, 99.0));
+    feed.told(marks, {12, 100}, 100.0);
+    feed.told(marks, {13, 50}, 101.0);
+    CHECK(feed.news(marks, 20270103, 103.0).empty() && feed.news(marks, 20270103, 105.5) == std::vector<int>{12});
+    CHECK(marks[12].day == 20270103 && feed.news(marks, 20270103, 200.0).empty() && feed.foundAgain() == 8);
+    // Another save loaded, where others are won: no message, none dated
+    for (int i = 0; i < 10; ++i) {
+        feed.told(marks, {30 + i, 100}, 300.0 + i);
+        CHECK(feed.news(marks, 20270104, 300.5 + i).empty());
+    }
+    CHECK(feed.news(marks, 20270104, 330.0).empty() && marks[30].day == 1 && marks[39].day == 1);
+    // What is won stays won when the other save is behind
+    feed.told(marks, {12, 40}, 400.0);
+    CHECK(marks[12].won() && marks[12].percent == 40);
+    // A new game has nothing to tell: its first achievement is new
+    AchievementFeed fresh;
+    AchievementMarks none;
+    CHECK(fresh.news(none, 20270102, 0.0).empty() && !fresh.settled() && fresh.news(none, 20270102, 91.0).empty() && fresh.settled());
+    fresh.told(none, {1, 100}, 500.0);
+    CHECK(fresh.news(none, 20270102, 506.0) == std::vector<int>{1} && fresh.foundAgain() == 0);
+
+    AchievementMarks some = {{13, {80, 0}}, {20, {30, 0}}, {21, {60, 0}}, {1, {100, 1}}, {2, {100, 20270105}}, {5, {0, 0}}};
+    CHECK(nearestAchievements(some, 2) == (std::vector<int>{21, 20}));
+    const auto groups = groupAchievements(some);
+    CHECK(groups.begun == (std::vector<int>{13, 21, 20}) && groups.won == (std::vector<int>{2, 1}) && groups.todo.size() == 49);
+
+    StatsStore store, read;
+    store.achievements = some;
+    CHECK(read.parse(store.text()) && read.achievements.size() == some.size() && read.achievements[2].day == 20270105 && read.achievements[21].percent == 60);
+    CHECK(read.parse(R"({"format":1,"achievements":{"0":[1,1],"55":[1,1],"7":[400,-3],"8":"x","9":[1]}})") && read.achievements.size() == 1 &&
+          read.achievements[7].percent == 100 && !read.achievements[7].won());
+    CHECK(read.parse(R"({"format":1})") && read.achievements.empty());  // a file of the 1.55
+    std::puts("[PASS] Achievements: told again at a load, won while playing, kept, in their order");
+}
+
 // An image as the game's is in memory, whose list of imports asks for the two functions
 struct FakeImage {
     std::vector<uint8_t> bytes = std::vector<uint8_t>(0x1000);
@@ -480,6 +533,7 @@ void achievementWatch() {
 int main() {
     achievementBodies();
     achievementWatch();
+    achievementList();
     texts();
     table();
     session();

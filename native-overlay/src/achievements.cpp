@@ -3,13 +3,19 @@
 #include <windows.h>
 
 #include <atomic>
+#include <mutex>
+#include <thread>
 
+#include "game_build.h"
 #include "seh_guard.h"
+#include "vicehook_dyn.h"
 
 namespace lmap {
 namespace {
 
 std::atomic<const char*> g_detail{"not started"};
+std::atomic<AchievementWatch::State> g_state{AchievementWatch::State::Waiting};
+std::atomic<bool> g_others{false};
 
 #ifdef _WIN32
 constexpr char kDll[] = "libHttpClient.GDK.dll";
@@ -25,7 +31,8 @@ std::atomic<BytesFn> g_nextBytes{nullptr};
 std::atomic<StringFn> g_nextString{nullptr};
 std::atomic<AchievementInbox*> g_inbox{nullptr};
 ImportSlots g_slots;
-AchievementWatch::State g_state = AchievementWatch::State::Waiting;
+std::mutex g_startMtx;  // starting and stopping
+std::atomic<bool> g_stopped{false};
 
 void look(const char* body, size_t size) noexcept {
     AchievementInbox* inbox = g_inbox.load(std::memory_order_acquire);
@@ -83,13 +90,16 @@ size_t imageSize(const uint8_t* base) {
 }  // namespace
 
 const char* AchievementWatch::detail() { return g_detail.load(); }
+AchievementWatch::State AchievementWatch::state() { return g_state.load(); }
+bool AchievementWatch::others() { return g_others.load(); }
 
 #ifdef _WIN32
 AchievementWatch::State AchievementWatch::tryStart(void* gameBase, AchievementInbox& inbox) {
     if (g_state != State::Waiting) return g_state;
     const auto refuse = [](const char* why) {
         g_detail = why;
-        return g_state = State::Refused;
+        g_state = State::Refused;
+        return State::Refused;
     };
     if (!gameBase) return refuse("the game's image is not known");
     if (!g_slots.both()) {
@@ -122,10 +132,36 @@ AchievementWatch::State AchievementWatch::tryStart(void* gameBase, AchievementIn
         return refuse("the second address could not be written");
     }
     g_detail = straight ? "straight from the game" : "after another achievements mod";
-    return g_state = State::Listening;
+    g_others = !straight;
+    g_state = State::Listening;
+    return State::Listening;
+}
+
+void AchievementWatch::startEarly(AchievementInbox& inbox) {
+    std::thread([&inbox] {
+        try {
+            // The other achievements mods first, within a few seconds: they want the addresses as the game has them
+            for (Sleep(8000); !g_stopped; Sleep(250)) {
+                const uint32_t build = vh::api().getGameVersion ? vh::api().getGameVersion() : 0u;
+                void* base = vh::api().getGameBase ? vh::api().getGameBase() : nullptr;
+                if (!base || build == 0) continue;
+                std::lock_guard<std::mutex> lk(g_startMtx);
+                if (g_stopped) return;
+                if (build != kKnownGameBuild) {
+                    g_detail = "another version of the game";
+                    g_state = State::Refused;
+                    return;
+                }
+                if (tryStart(base, inbox) != State::Waiting) return;
+            }
+        } catch (...) {  // the achievements are left alone, the rest of the mod goes on
+        }
+    }).detach();
 }
 
 void AchievementWatch::stop() {
+    g_stopped = true;
+    std::lock_guard<std::mutex> lk(g_startMtx);
     g_inbox.store(nullptr, std::memory_order_release);
     if (g_state != State::Listening) return;
     swapSlot(g_slots.first, reinterpret_cast<uintptr_t>(&onBytes), reinterpret_cast<uintptr_t>(g_nextBytes.load()));
@@ -135,8 +171,10 @@ void AchievementWatch::stop() {
 #else
 AchievementWatch::State AchievementWatch::tryStart(void*, AchievementInbox&) {
     g_detail = "only on Windows";
+    g_state = State::Refused;
     return State::Refused;
 }
+void AchievementWatch::startEarly(AchievementInbox& inbox) { tryStart(nullptr, inbox); }
 void AchievementWatch::stop() {}
 #endif
 

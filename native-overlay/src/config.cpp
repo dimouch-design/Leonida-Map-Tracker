@@ -352,6 +352,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
             trueKeysTold = parseBool(v, false);
         } else if (k == "surveys") {
             surveys = parseBool(v, false);
+        } else if (k == "achievement_notice") {
+            achievementNotice = parseBool(v, true);
         } else if (k == "badge_notice") {
             badgeNotice = parseBool(v, true);
         } else if (k == "collect_sound") {
@@ -509,6 +511,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "minimap_asked=" << (minimapAsked ? 1 : 0) << "\n";
     if (trueKeysTold) f << "truekeys_told=1\n";
     f << "surveys=" << (surveys ? 1 : 0) << "\n";
+    f << "achievement_notice=" << (achievementNotice ? 1 : 0) << "\n";
     f << "badge_notice=" << (badgeNotice ? 1 : 0) << "\n";
     f << "collect_sound=" << (collectSound ? 1 : 0) << "\n";
     f << "auto_sync=" << (autoSync ? 1 : 0) << "\n\n";

@@ -7506,7 +7506,7 @@ int main(int argc, char** argv) {
         st.texts.load(assetsDir / "data" / "lang", st.cfg.uiLanguage);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 40);  // none lost (the badges' messages: 40; before: the Route key: 32, the controller menu: 33, the search circle: 34, the districts: 35, the copies: 36, the resync: 37, the surveys and their key: 39, the key for the found markers: 40; one less without the source key, in Chinese only)
+        CHECK(settings() == 41);  // none lost (the achievements' messages: 41; the badges': 40; before: the Route key: 32, the controller menu: 33, the search circle: 34, the districts: 35, the copies: 36, the resync: 37, the surveys and their key: 39, the key for the found markers: 40; one less without the source key, in Chinese only)
         {
             const auto row = std::find_if(st.menuRows.begin(), st.menuRows.end(),
                 [](const auto& r) { return r.kind == lmap::MenuListRow::Kind::SettingItem && r.settingId == lmap::SET_SURVEYS; });
@@ -7880,7 +7880,7 @@ int main(int argc, char** argv) {
             std::ofstream(dir / "backups" / "progress-20261219.json") << "{";
             recount();
             CHECK(counted() == 40);
-            CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen && st.progressCopies.size() == 4 && settings() == 45);  // and the note
+            CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen && st.progressCopies.size() == 4 && settings() == 46);  // and the note
             CHECK(clickRow(lmap::SET_RESTORE_NOTE) && st.restoreOpen);
             const int C0 = lmap::SET_RESTORE_COPY_0;
             CHECK(clickRow(C0) && st.restoreArmed < 0 && clickRow(C0 + 3) && st.restoreArmed < 0);  // the same as now, unreadable
@@ -7919,11 +7919,11 @@ int main(int argc, char** argv) {
             st.animTime += 1.0;
             CHECK(clickRow(C0) && counted() == 33);
             // Closed with the menu, or by its own line
-            CHECK(clickRow(lmap::SET_RESTORE) && !st.restoreOpen && settings() == 40);
+            CHECK(clickRow(lmap::SET_RESTORE) && !st.restoreOpen && settings() == 41);
             CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen);
             st.leavePresetEditing();
             draw();
-            CHECK(!st.restoreOpen && settings() == 40);
+            CHECK(!st.restoreOpen && settings() == 41);
             {
                 // Resync to the loaded save (#26): asked at the first click, sent to the game's side at the second
                 CHECK(clickRow(lmap::SET_RESYNC) && st.resyncArmed && !st.resyncWaiting);
@@ -8270,7 +8270,40 @@ int main(int argc, char** argv) {
             CHECK(press(lmap::BTN_PROGRESS_GOALS) && !st.progressByDistrict);
 
             // Badges: all the families, the hidden one only once won
-            CHECK(press(lmap::BTN_TAB_BADGES));
+            CHECK(press(lmap::BTN_TAB_BADGES) && press(lmap::BTN_BADGES_GAME) && !st.modBadges);
+            CHECK(st.menuRows.size() == 1 && st.menuRows[0].kind == lmap::MenuListRow::Kind::AchievementNone);  // nothing told yet
+            saveShot(d2dCtx.Get(), rt.Get(), "menu-succes-attente");
+            {
+                // As the game tells them: 12 won, 14 begun
+                for (int won : {1, 2, 3, 7, 19, 22, 23, 26, 34, 42, 45, 52}) st.board.store.achievements[won] = {100, won == 42 ? 20270101 : 1};
+                const int begun[][2] = {{13, 49}, {14, 4}, {15, 77}, {17, 7}, {18, 5}, {24, 12}, {27, 11}, {30, 31}, {31, 38}, {41, 26}, {47, 49}, {51, 9}, {53, 37}, {54, 60}};
+                for (const auto& b : begun) st.board.store.achievements[b[0]] = {b[1], 0};
+                draw();
+                CHECK(std::count_if(st.menuRows.begin(), st.menuRows.end(), [](const auto& r) { return r.kind == lmap::MenuListRow::Kind::Achievement; }) == lmap::kAchievements);
+                CHECK(st.menuRows[1].progressIdx == 15 && st.menuRows.back().progressIdx != 42 && st.menuRows[st.menuRows.size() - 12].progressIdx == 42);
+                // A secret one is shown when asked, not before
+                CHECK(st.secretKept(lmap::achievement(37)) && !st.secretKept(lmap::achievement(45)));
+                const auto rowOf = [&](int number) { return *std::find_if(st.menuRows.begin(), st.menuRows.end(), [&](const auto& r) { return r.kind == lmap::MenuListRow::Kind::Achievement && r.progressIdx == number; }); };
+                st.listScroll = rowOf(37).y;
+                draw();
+                saveShot(d2dCtx.Get(), rt.Get(), "menu-succes-secrets");
+                CHECK(press(lmap::BTN_ACHIEVEMENT_0 + 37) && !st.secretKept(lmap::achievement(37)));
+                draw();
+                CHECK(!drawnNow(lmap::BTN_ACHIEVEMENT_0 + 37));
+                // The way to the nearest place of one
+                st.listScroll = rowOf(27).y;
+                CHECK(st.anyLeft(lmap::achievement(27).categories) && !st.anyLeft(lmap::achievement(13).categories));
+                CHECK(press(lmap::BTN_ACHIEVEMENT_GO_0 + 27));
+                st.listScroll = 1.0e6f;
+                draw();
+                draw();
+                saveShot(d2dCtx.Get(), rt.Get(), "menu-succes-gagnes");
+                // From the home, the two nearest to their end
+                CHECK(press(lmap::BTN_TAB_HOME) && st.homeAchievements == (std::vector<int>{15, 54}));
+                st.listScroll = 1.0e6f;
+                CHECK(press(lmap::BTN_HOME_ACHIEVEMENT_0) && st.activeTab == lmap::MenuTab::Badges && !st.modBadges);
+            }
+            CHECK(press(lmap::BTN_BADGES_MOD) && st.modBadges);
             size_t seen = 0;
             for (int f = 0; f < lmap::kBadgeFamilies; ++f) {
                 CHECK(press(lmap::BTN_BADGE_FAMILY_0 + f) && st.badgeFamily == f);
@@ -8292,7 +8325,7 @@ int main(int argc, char** argv) {
                 const auto& last = st.menuRows.back();
                 CHECK(last.y + last.h - st.listScroll <= st.listRect.bottom - st.listRect.top + 1.0f);
                 for (const auto& b : st.buttons) {
-                    if (b.id < lmap::BTN_HOME_BADGE || b.id == lmap::SET_BADGE_NOTICE || (b.id >= lmap::BTN_BADGE_FAMILY_0 && b.id < lmap::BTN_TILE_0)) continue;
+                    if (b.id < lmap::BTN_HOME_BADGE || b.id == lmap::SET_BADGE_NOTICE || b.id == lmap::SET_ACHIEVEMENT_NOTICE || b.id == lmap::BTN_BADGES_GAME || b.id == lmap::BTN_BADGES_MOD || (b.id >= lmap::BTN_BADGE_FAMILY_0 && b.id < lmap::BTN_TILE_0)) continue;
                     CHECK(b.rect.top >= st.listRect.top && b.rect.bottom <= st.listRect.bottom);
                 }
                 saveShot(d2dCtx.Get(), rt.Get(), "menu-petit-" + std::to_string(static_cast<int>(tab)));
@@ -8330,8 +8363,13 @@ int main(int argc, char** argv) {
                                                     {lmap::MenuTab::Stats, "stats"}, {lmap::MenuTab::Badges, "succes"}, {lmap::MenuTab::Settings, "reglages"}}) {
                         st.activeTab = tab;
                         st.badgeFamily = 1;
+                        st.modBadges = true;
                         draw();
                         saveShot(d2dCtx.Get(), rt.Get(), "menu-" + std::to_string(style) + "-" + lang + "-" + name);
+                        if (tab != lmap::MenuTab::Badges) continue;
+                        st.modBadges = false;
+                        draw();
+                        saveShot(d2dCtx.Get(), rt.Get(), "menu-" + std::to_string(style) + "-" + lang + "-jeu");
                     }
                 }
             }

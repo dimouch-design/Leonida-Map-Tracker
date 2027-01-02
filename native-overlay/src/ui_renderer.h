@@ -48,6 +48,10 @@ private:
     void renderHero(ID2D1DeviceContext* dc, OverlayAppState& st, const D2D1_RECT_F& r);
     void renderWeek(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const D2D1_RECT_F& r);
     void renderTile(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, int tile, const D2D1_RECT_F& r);
+    void renderAwardsTabs(ID2D1DeviceContext* dc, OverlayAppState& st, float x0, float x1, float& y);
+    void renderAchievementsHead(ID2D1DeviceContext* dc, OverlayAppState& st, float x0, float x1, float& y);
+    void renderAchievement(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const PlayerTelemetry& tel, int id, const D2D1_RECT_F& r);
+    void renderNearAchievement(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, int id, const D2D1_RECT_F& r);
     void renderBadge(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, int idx, const D2D1_RECT_F& r);
     void drawCell(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, MenuIcon icon, float x, float y, float size,
                   float alpha = 1.0f);

@@ -93,7 +93,8 @@ constexpr float kMenuRowH = 31.0f;
 
 struct MenuListRow {
     enum class Kind { Section, Group, Category, SearchResult, SettingItem, ProgressGroup, ProgressItem, District,
-                      Title, HomeHero, HomeSession, HomeGoal, HomeStars, HomeWeek, Record, StatsTop, StatsNone, Tile, TileHead, StatItem, Badge };
+                      Title, HomeHero, HomeSession, HomeGoal, HomeStars, HomeWeek, Record, StatsTop, StatsNone, Tile, TileHead, StatItem, Badge,
+                      AchievementHead, Achievement, AchievementNone, HomeAchievements };
     Kind kind = Kind::Group;
     MapSource source = MapSource::Gamersky;
     int groupIdx = -1;
@@ -191,6 +192,7 @@ enum ButtonId : int {
     SET_AUTO_SYNC = 59,
     SET_COLLECT_SOUND = 60,
     SET_BADGE_NOTICE = 1006,
+    SET_ACHIEVEMENT_NOTICE = 1009,
     SET_SURVEYS = 79,         // a picture and the position of each object taken (survey_desk.h)
     SET_UPDATE_CHECK = 61,
     SET_SETUP_GUIDE = 62,
@@ -241,11 +243,16 @@ enum ButtonId : int {
     BTN_HOME_GOAL_0 = 1010,     // kHomeGoals of them
     BTN_HOME_STAR_0 = 1015,     // two
     BTN_BADGE_FAMILY_0 = 1020,  // kBadgeFamilies of them
+    BTN_BADGES_GAME = 1030,     // the game's achievements, or the mod's badges
+    BTN_BADGES_MOD = 1031,
+    BTN_HOME_ACHIEVEMENT_0 = 1032,  // two
     BTN_TILE_0 = 1040,          // one per tile, then "others"
     BTN_TILE_OPEN_0 = 1060,
     BTN_LINE_0 = 1100,          // a line of the checklist: its markers alone, then back
     BTN_LINE_GO_0 = 1150,       // and the way to the nearest of them
     BTN_DISTRICT_0 = 1200,
+    BTN_ACHIEVEMENT_0 = 1300,     // + its number: a secret one shown
+    BTN_ACHIEVEMENT_GO_0 = 1360,  // + its number: the way to the nearest place
 };
 
 // The letters of `part` somewhere in `text`, whatever their case and accents
@@ -790,6 +797,16 @@ struct OverlayAppState {
         return most;
     }
     int badgeFamily = 0;
+    bool modBadges = false;                  // the page's second half: the mod's own
+    bool achievementsRefused = false;        // the game's cannot be listened to
+    std::unordered_set<int> secretsShown;    // those the player asked to see
+    std::vector<int> homeAchievements;       // as last drawn
+    bool secretKept(const Achievement& a) const {
+        const auto it = board.store.achievements.find(a.id);
+        return a.secret && !secretsShown.contains(a.id) && (it == board.store.achievements.end() || !it->second.won());
+    }
+    // Something can be said of them: told once in some session, or there is nothing to tell
+    bool achievementsKnown() const { return !board.store.achievements.empty() || (!achievementsRefused && board.feed.settled()); }
     std::vector<NearStar> homeStars;  // as last drawn
     BadgeInput badgeInputNow() const {  // with today's figures
         BadgeInput in = badgeNow;
@@ -817,10 +834,20 @@ struct OverlayAppState {
     std::vector<int> homeGoals;  // as last drawn: what the buttons stand for
 
     // Whether the mod's route goes to a marker of this line
-    bool routeOfLine(const ProgressLine& line, const PlayerTelemetry& tel) const {
+    bool routeOfLine(const ProgressLine& line, const PlayerTelemetry& tel) const { return routeOfCategories(line.categories, tel); }
+    bool routeOfCategories(const std::vector<int>& categories, const PlayerTelemetry& tel) const {
         if (!routeMarker.valid() || routeMarker.source != MapSource::MapGenie || (!tel.waypointActive && !routeWaiting)) return false;
         const Category* c = data.getCategory(routeMarker);
-        return c && std::find(line.categories.begin(), line.categories.end(), c->id) != line.categories.end();
+        return c && std::find(categories.begin(), categories.end(), c->id) != categories.end();
+    }
+    // A place of these categories still to be found
+    bool anyLeft(const std::vector<int>& categories) const {
+        return cfg.source != MapSource::Gamersky && std::any_of(categories.begin(), categories.end(), [&](int id) {
+            const auto it = data.mapgenie.catIdToIndex.find(id);
+            if (it == data.mapgenie.catIdToIndex.end()) return false;
+            const auto& c = data.mapgenie.categories[static_cast<size_t>(it->second)];
+            return c.totalCount > c.collectedCount;
+        });
     }
 
     // MapGenie's categories of a family of the Map page; past the last one, those in none
@@ -1043,6 +1070,22 @@ struct OverlayAppState {
         std::swprintf(text, 256, texts.text("badge.new_stars"), static_cast<int>(news.size()));
         return text;
     }
+
+    // The achievements to tell in the mod's window: those found again at the first start, or won when the game's own
+    // message could not be shown
+    std::wstring takeAchievementNotice() {
+        const auto news = std::exchange(board.achievementNews, {});
+        wchar_t text[256];
+        if (!news.empty() && cfg.achievementNotice) {
+            if (news.size() == 1) std::swprintf(text, 256, texts.text("ach.notice"), achievement(news.front()).name);
+            else std::swprintf(text, 256, texts.text("ach.notices"), static_cast<int>(news.size()));
+            return std::wstring(L"\u2605 ") + text;
+        }
+        if (!board.feed.settled() || std::exchange(foundAgainTold, true) || board.feed.foundAgain() == 0 || !cfg.achievementNotice) return {};
+        std::swprintf(text, 256, texts.text("ach.first"), board.feed.foundAgain());
+        return std::wstring(L"\u2605 ") + text;
+    }
+    bool foundAgainTold = false;
 
     // The latest record beaten since the last message; the others are marked in the statistics
     std::wstring takeRecordNotice(const StatFormat& format) {
@@ -1286,7 +1329,26 @@ struct OverlayAppState {
                 add(K::Title, 32.0f, -1, "home.near_star");
                 add(K::HomeStars, 72.0f);
             }
+            homeAchievements = nearestAchievements(board.store.achievements, 2);
+            if (!homeAchievements.empty()) {
+                add(K::Title, 32.0f, -1, "home.near_achievement");
+                add(K::HomeAchievements, 72.0f);
+            }
             add(K::HomeWeek, 128.0f);
+        } else if (activeTab == MenuTab::Badges && !modBadges) {
+            if (!achievementsKnown()) {
+                add(K::AchievementNone, 70.0f);
+            } else {
+                const AchievementGroups groups = groupAchievements(board.store.achievements);
+                const auto part = [&](const std::vector<int>& ids, const char* key, float h) {
+                    if (ids.empty()) return;
+                    add(K::AchievementHead, 34.0f, static_cast<int>(ids.size()), key);
+                    for (int id : ids) add(K::Achievement, h, id);
+                };
+                part(groups.begun, "ach.begun", 76.0f);
+                part(groups.todo, "ach.todo", 66.0f);
+                part(groups.won, "ach.won", 66.0f);
+            }
         } else if (activeTab == MenuTab::Badges) {
             std::vector<int> mine;
             for (int i = 0; i < static_cast<int>(badges().size()); ++i) {
@@ -1403,7 +1465,7 @@ struct OverlayAppState {
         } else {
             // Settings rows, by section; the icon style has its own buttons above the list
             const std::vector<int> sections[kSettingSections] = {
-                {SET_HIDE_COLLECTED, SET_SEARCH_CIRCLE, SET_SHOW_TRACKER, SET_COLLECT_SOUND, SET_MINIMAP_MODE, SET_BADGE_NOTICE},
+                {SET_HIDE_COLLECTED, SET_SEARCH_CIRCLE, SET_SHOW_TRACKER, SET_COLLECT_SOUND, SET_MINIMAP_MODE, SET_ACHIEVEMENT_NOTICE, SET_BADGE_NOTICE},
                 {SET_ICON_SET, SET_UI_SCALE, SET_ICON_SCALE, SET_OVERLAY_OPACITY, SET_SHOW_BANNER, SET_UI_LANGUAGE},
                 {SET_OVERLAY_ENABLED, SET_PAUSE_MAP_RENDERER, SET_DETAIL_ON_HOVER, SET_PIN_REST,
                  SET_SHOW_DISTRICTS, SET_TRACKER_CORNER,

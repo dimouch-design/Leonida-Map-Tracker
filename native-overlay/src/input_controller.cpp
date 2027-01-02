@@ -543,7 +543,10 @@ void InputController::routeFromPlayer(OverlayAppState& st, SharedBridge& bridge,
 
 // The nearest marker left of a line of the checklist, whatever the filters; again: takes the route off
 void InputController::goToLine(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int lineIdx) {
-    const auto& line = progressLines()[static_cast<size_t>(lineIdx)];
+    goToCategories(st, bridge, tel, progressLines()[static_cast<size_t>(lineIdx)].categories);
+}
+
+void InputController::goToCategories(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, const std::vector<int>& categories) {
     if (!bridge.routesAvailable.load(std::memory_order_acquire)) {
         st.showToast(tr(st, "game.unsupported"), 4.0);
         return;
@@ -552,7 +555,7 @@ void InputController::goToLine(OverlayAppState& st, SharedBridge& bridge, const 
         st.showToast(tr(st, "progress.unknown"), 3.0);
         return;
     }
-    if (st.routeOfLine(line, tel)) {
+    if (st.routeOfCategories(categories, tel)) {
         endTour(st, bridge, tel, nullptr);
         return;
     }
@@ -560,7 +563,7 @@ void InputController::goToLine(OverlayAppState& st, SharedBridge& bridge, const 
     MarkerRef best;
     double bestM = 0.0;
     const int district = std::exchange(st.data.districtFilter, -1);  // everywhere, whatever district is looked at
-    for (int id : line.categories) {
+    for (int id : categories) {
         const auto it = st.data.mapgenie.catIdToIndex.find(id);
         if (it == st.data.mapgenie.catIdToIndex.end()) continue;
         double d = 0.0;
@@ -868,9 +871,21 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
     if (const int line = btnId - BTN_LINE_0; line >= 0 && line < lineCount) return toggleLine(st, line);
     if (const int line = btnId - BTN_LINE_GO_0; line >= 0 && line < lineCount) return goToLine(st, bridge, tel, line);
     if (const int district = btnId - BTN_DISTRICT_0; district >= 0 && district < static_cast<int>(st.data.districts.size())) return toggleDistrict(st, district);
+    if (const int id = btnId - BTN_ACHIEVEMENT_0; id >= 1 && id <= kAchievements) {
+        st.secretsShown.insert(id);
+        return;
+    }
+    if (const int id = btnId - BTN_ACHIEVEMENT_GO_0; id >= 1 && id <= kAchievements) return goToCategories(st, bridge, tel, achievement(id).categories);
+    if (btnId == BTN_BADGES_GAME || btnId == BTN_BADGES_MOD || btnId == BTN_HOME_ACHIEVEMENT_0 || btnId == BTN_HOME_ACHIEVEMENT_0 + 1) {
+        st.modBadges = btnId == BTN_BADGES_MOD;
+        st.activeTab = MenuTab::Badges;
+        st.listScroll = 0.0f;
+        return;
+    }
     if (const int star = btnId - BTN_HOME_STAR_0; star >= 0 && star < 2) {  // to the page of its badge
         if (star < static_cast<int>(st.homeStars.size())) {
             st.badgeFamily = static_cast<int>(badges()[static_cast<size_t>(st.homeStars[static_cast<size_t>(star)].badge)].family);
+            st.modBadges = true;
             st.activeTab = MenuTab::Badges;
             st.listScroll = 0.0f;
         }
@@ -937,6 +952,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         case BTN_HOME_BADGE:
             st.activeTab = btnId == BTN_TAB_HOME ? MenuTab::Home : MenuTab::Badges;
             if (btnId == BTN_HOME_BADGE) {  // the page of the last badge won
+                st.modBadges = true;
                 const std::string last = latestBadge(st.board.store);
                 for (const auto& b : badges()) if (last == b.id) st.badgeFamily = static_cast<int>(b.family);
             }
@@ -1362,6 +1378,10 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         case SET_SURVEYS:
             st.cfg.surveys = !st.cfg.surveys;
             if (st.cfg.surveys) st.showToast(tr(st, "survey.on"), 6.0);
+            st.saveConfig();
+            break;
+        case SET_ACHIEVEMENT_NOTICE:
+            st.cfg.achievementNotice = !st.cfg.achievementNotice;
             st.saveConfig();
             break;
         case SET_BADGE_NOTICE:

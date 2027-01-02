@@ -9,6 +9,7 @@
 #include <utility>
 #include <unordered_set>
 #include <vector>
+#include "achievements.h"
 #include "opened_list.h"
 #include "place_state.h"
 #include "rare_vehicles.h"
@@ -419,6 +420,21 @@ struct SharedBridge {
         stats = gameStats;
         saveSerial = gameStatsSave;
         return true;
+    }
+
+    // The game's achievements as it tells them (achievements.h)
+    AchievementInbox achievements;
+    // Messages to be drawn by the game itself (game_notice.h), and those it would not show
+    std::atomic<bool> gameNoticesOk{false};
+    std::mutex noticeMtx;
+    std::vector<std::string> gameNotices;
+    void pushGameNotice(const std::string& text) {
+        std::lock_guard<std::mutex> lk(noticeMtx);
+        gameNotices.push_back(text);
+    }
+    std::vector<std::string> takeGameNotices() {
+        std::lock_guard<std::mutex> lk(noticeMtx);
+        return std::exchange(gameNotices, {});
     }
 
     GameProgress readGameProgress() {

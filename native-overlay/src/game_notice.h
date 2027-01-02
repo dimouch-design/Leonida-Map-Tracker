@@ -9,10 +9,14 @@
 
 namespace lmap {
 
+// The kind the achievements are told with
+inline constexpr vise_gameui_notice_kind_t kAchievementNotice = VISE_GAMEUI_NOTICE_TOAST;
+
 class GameNotice {
 public:
     using GetApiFn = int(VISE_CALL*)(void* out, uint32_t size);
 
+    bool attached() const { return m_ok; }
     bool attach() {
         if (m_ok) return true;
         HMODULE core = GetModuleHandleW(L"vise_core.dll");
@@ -26,9 +30,6 @@ public:
         return m_ok = true;
     }
     // At most 255 bytes of UTF-8 each
-    vise_status_t toast(const char* title, const char* body, float seconds) const {
-        return show(VISE_GAMEUI_NOTICE_TOAST, title, body, seconds);
-    }
     vise_status_t show(vise_gameui_notice_kind_t kind, const char* title, const char* body, float seconds) const {
         if (!m_ok) return VISE_ERR_NOT_SUPPORTED;
         uint32_t id = 0;

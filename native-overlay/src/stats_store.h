@@ -4,12 +4,13 @@
 #include <map>
 #include <string>
 
+#include "achievement_list.h"
 #include "play_stats.h"
 
 namespace lmap {
 
 // LeonidaMap\stats.json: what the menu counts for itself, apart from progress.json so that the progress is never at
-// stake. The things picked up each day, and the day each star of a badge was won (0: not won).
+// stake. The things picked up each day, the day each star of a badge was won (0: not won), and the game's achievements.
 class StatsStore {
 public:
     static constexpr int kFormat = 1;
@@ -25,6 +26,7 @@ public:
 
     DayCounts days;
     std::map<std::string, std::array<int, 3>> stars;
+    AchievementMarks achievements;
     bool started = false;  // the stars already deserved were given once
 
 private:

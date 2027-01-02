@@ -47,6 +47,16 @@ MenuIcon lineIcon(const OverlayAppState& st, const ProgressLine& line) {
     return {9, 6};
 }
 
+// A day (20270102) as the language writes it, in figures
+std::wstring dayText(int day, const std::string& language) {
+    const int y = day / 10000, m = day / 100 % 100, d = day % 100;
+    wchar_t text[16];
+    if (language.starts_with("en") || language.starts_with("zh")) std::swprintf(text, 16, L"%04d-%02d-%02d", y, m, d);
+    else if (language.starts_with("de") || language.starts_with("pl") || language.starts_with("ru")) std::swprintf(text, 16, L"%02d.%02d.%04d", d, m, y);
+    else std::swprintf(text, 16, L"%02d/%02d/%04d", d, m, y);
+    return text;
+}
+
 void listButton(OverlayAppState& st, int id, const D2D1_RECT_F& r) {
     if (!st.menuOpen) return;
     const size_t before = st.buttons.size();
@@ -174,6 +184,73 @@ void UiRenderer::renderMenuTabs(ID2D1DeviceContext* dc, OverlayAppState& st, Ico
                      D2D1::RectF(left + 1.0f, y + 32.0f, left + w - 1.0f, y + kH - 2.0f), m_brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
     }
     y += kH + 9.0f;
+}
+
+// The Awards page: the game's achievements, or the mod's badges
+void UiRenderer::renderAwardsTabs(ID2D1DeviceContext* dc, OverlayAppState& st, float x0, float x1, float& y) {
+    const float half = (x1 - x0 - 5.0f) * 0.5f;
+    const D2D1_RECT_F game = D2D1::RectF(x0, y, x0 + half, y + 30.0f), mod = D2D1::RectF(x1 - half, y, x1, y + 30.0f);
+    drawPillButton(dc, st, BTN_BADGES_GAME, game, tr(st, "ach.tab_game"), !st.modBadges, ptIn(game, st.mouseX, st.mouseY), kInfo);
+    drawPillButton(dc, st, BTN_BADGES_MOD, mod, tr(st, "ach.tab_mod"), st.modBadges, ptIn(mod, st.mouseX, st.mouseY), kInfo);
+    y += 39.0f;
+}
+
+void UiRenderer::renderAchievementsHead(ID2D1DeviceContext* dc, OverlayAppState& st, float x0, float x1, float& y) {
+    const int won = achievementsWon(st.board.store.achievements);
+    const bool known = st.achievementsKnown();
+    drawWords(dc, known ? std::to_wstring(won) : L"?", m_fontBig.Get(), D2D1::RectF(x0, y, x0 + 62.0f, y + 36.0f), kMain);
+    wchar_t text[160];
+    std::swprintf(text, 160, tr(st, "ach.total"), kAchievements);
+    drawWords(dc, text, m_fontBody.Get(), D2D1::RectF(x0 + 70.0f, y, x1, y + 20.0f), kInk);
+    drawBar(dc, D2D1::RectF(x0 + 70.0f, y + 25.0f, x1, y + 33.0f), static_cast<float>(won) / kAchievements, kMain);
+    y += 42.0f;
+}
+
+// One to a row: its name, what it asks, how far it is, and the way to the nearest place where it is done
+void UiRenderer::renderAchievement(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const PlayerTelemetry& tel, int id, const D2D1_RECT_F& row) {
+    const Achievement& a = achievement(id);
+    const auto it = st.board.store.achievements.find(id);
+    const AchievementMark m = it == st.board.store.achievements.end() ? AchievementMark{} : it->second;
+    const bool won = m.won(), kept = st.secretKept(a);
+    const D2D1_RECT_F r = D2D1::RectF(row.left, row.top, row.right, row.bottom - 4.0f);
+    const bool canGo = !won && st.anyLeft(a.categories);
+    const D2D1_RECT_F go = D2D1::RectF(r.right - 36.0f, r.top + 27.0f, r.right - 8.0f, r.top + 53.0f);
+    const bool overGo = canGo && hoveredInList(st, go);
+    drawCard(dc, r, kept && hoveredInList(st, r));
+    if (won) {
+        m_brush->SetColor(rgba(kWarn, 0.9f));
+        dc->DrawRoundedRectangle(round(inset(r, 0.8f, 0.8f), 8.0f), m_brush.Get(), 1.6f);
+    }
+    if (canGo) {
+        const size_t before = st.buttons.size();
+        drawPillButton(dc, st, BTN_ACHIEVEMENT_GO_0 + id, go, figure(L"➜"), st.routeOfCategories(a.categories, tel), overGo, kMain);
+        clipLastButton(st, before);
+    }
+    if (kept) listButton(st, BTN_ACHIEVEMENT_0 + id, r);
+    drawCell(dc, st, icons, kept ? MenuIcon{11, 5} : a.icon, r.left + 8.0f, r.top + 11.0f, 40.0f, won ? 1.0f : m.percent > 0 ? 0.85f : 0.45f);
+    const float left = r.left + 57.0f, right = r.right - 10.0f;
+    const std::wstring side = won ? (m.day > AchievementMark::kLongAgo ? figure(dayText(m.day, st.cfg.uiLanguage)) : std::wstring(L"✓"))
+                                  : m.percent > 0 ? figure(percentText(st, static_cast<float>(m.percent), 0)) : std::wstring();
+    drawWords(dc, side, m_fontEnd.Get(), D2D1::RectF(right - 84.0f, r.top + 5.0f, right, r.top + 25.0f), won ? kDone : kInk);
+    drawWords(dc, kept ? std::wstring(tr(st, "ach.secret")) : std::wstring(a.name), m_fontBody.Get(),
+              D2D1::RectF(left, r.top + 5.0f, side.empty() ? right : right - (side.size() > 5 ? 84.0f : 46.0f), r.top + 25.0f), kInk);
+    drawWords(dc, tr(st, kept ? "ach.secret.about" : ("ach." + std::to_string(id) + ".about").c_str()), m_fontNote.Get(),
+              D2D1::RectF(left, r.top + 25.0f, canGo ? go.left - 6.0f : right, r.top + 59.0f), kSoft);
+    if (!won && m.percent > 0) drawBar(dc, D2D1::RectF(left, r.bottom - 11.0f, right, r.bottom - 5.0f), static_cast<float>(m.percent) / 100.0f, kInfo);
+}
+
+void UiRenderer::renderNearAchievement(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, int id, const D2D1_RECT_F& r) {
+    const Achievement& a = achievement(id);
+    const auto it = st.board.store.achievements.find(id);
+    const int percent = it == st.board.store.achievements.end() ? 0 : it->second.percent;
+    const bool kept = st.secretKept(a);
+    drawCard(dc, r, hoveredInList(st, r));
+    drawCell(dc, st, icons, kept ? MenuIcon{11, 5} : a.icon, r.left + 8.0f, r.top + 9.0f, 36.0f);
+    const float left = r.left + 52.0f, right = r.right - 10.0f;
+    const std::wstring name = kept ? std::wstring(tr(st, "ach.secret")) : std::wstring(a.name);
+    drawWords(dc, name, name.size() > 20 ? m_fontSmall.Get() : m_fontBody.Get(), D2D1::RectF(left, r.top + 5.0f, r.right - 4.0f, r.top + 24.0f), kInk);
+    drawWords(dc, figure(percentText(st, static_cast<float>(percent), 0)), m_fontSmall.Get(), D2D1::RectF(left, r.top + 24.0f, right, r.top + 42.0f), kWarn);
+    drawBar(dc, D2D1::RectF(r.left + 10.0f, r.bottom - 15.0f, right, r.bottom - 9.0f), static_cast<float>(percent) / 100.0f, kWarn);
 }
 
 void UiRenderer::renderBadgesHead(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, float x0, float x1, float& y) {
@@ -721,6 +798,23 @@ void UiRenderer::renderMenuRow(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
                 renderNearStar(dc, st, icons, st.homeStars[i], c);
                 listButton(st, BTN_HOME_STAR_0 + static_cast<int>(i), c);
             }
+            break;
+        case K::HomeAchievements:
+            for (size_t i = 0; i < st.homeAchievements.size() && i < 2; ++i) {
+                const D2D1_RECT_F c = pair(static_cast<int>(i));
+                renderNearAchievement(dc, st, icons, st.homeAchievements[i], c);
+                listButton(st, BTN_HOME_ACHIEVEMENT_0 + static_cast<int>(i), c);
+            }
+            break;
+        case K::AchievementHead:
+            drawWords(dc, tr(st, row.textKey), m_fontHead.Get(), D2D1::RectF(r.left + 2.0f, r.top + 5.0f, r.right - 60.0f, r.bottom), kInk);
+            drawWords(dc, std::to_wstring(row.progressIdx), m_fontEnd.Get(), D2D1::RectF(r.right - 60.0f, r.top + 5.0f, r.right - 10.0f, r.bottom), kSoft);
+            break;
+        case K::Achievement:
+            renderAchievement(dc, st, icons, tel, row.progressIdx, r);
+            break;
+        case K::AchievementNone:
+            drawWords(dc, tr(st, st.achievementsRefused ? "ach.unavailable" : "ach.waiting"), m_fontDesc.Get(), D2D1::RectF(r.left + 10.0f, r.top + 14.0f, r.right - 10.0f, r.bottom), kSoft);
             break;
         case K::StatsTop: {
             const StatFormat f = statFormat(st);

@@ -148,8 +148,14 @@ inline ImportSlots findImportSlots(const uint8_t* base, size_t size, uint32_t li
 class AchievementWatch {
 public:
     enum class State { Waiting, Listening, Refused };
-    // Called from time to time while Waiting. Nothing is changed unless everything is as expected.
+    // From the start of the game, on a thread of its own: the mod's script only runs 70 s later or more, when the game
+    // may already be telling its achievements. The module must stay in memory from then on.
+    static void startEarly(AchievementInbox& inbox);
+    // One try, for startEarly and the tests. Nothing is changed unless everything is as expected.
     static State tryStart(void* gameBase, AchievementInbox& inbox);
+    static State state();
+    // Another mod listens too: it is left to announce them
+    static bool others();
     // The two addresses are given back, unless another mod has put its own after: the calls then only pass through.
     static void stop();
     static const char* detail();  // for the log

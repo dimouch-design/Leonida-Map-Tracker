@@ -164,6 +164,7 @@ private:
     void goToTourStop(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel);
     void toggleLine(OverlayAppState& st, int lineIdx);
     void toggleDistrict(OverlayAppState& st, int district);
+    void goToCategories(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, const std::vector<int>& categories);
     void goToLine(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int lineIdx);
     void endTour(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, const char* toastKey);
     void followTour(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel);

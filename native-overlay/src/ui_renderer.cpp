@@ -1217,7 +1217,7 @@ void UiRenderer::renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAt
 void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                                    const PlayerTelemetry& tel) {
     // Another page, or the menu opened again: its figures grow for a moment
-    const int page = static_cast<int>(st.activeTab) * 100 + (st.activeTab == MenuTab::Badges ? st.badgeFamily : st.activeTab == MenuTab::Stats ? (st.statsSession ? 1 : 0) : st.progressByDistrict ? 1 : 0);
+    const int page = static_cast<int>(st.activeTab) * 100 + (st.activeTab == MenuTab::Badges ? (st.modBadges ? st.badgeFamily : 50) : st.activeTab == MenuTab::Stats ? (st.statsSession ? 1 : 0) : st.progressByDistrict ? 1 : 0);
     if (page != m_page) {
         m_page = page;
         m_pageSince = st.animTime;
@@ -1296,7 +1296,9 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
 
     // Tab-specific top controls
     if (st.activeTab == MenuTab::Badges) {
-        renderBadgesHead(dc, st, icons, x0, x1, y);
+        renderAwardsTabs(dc, st, x0, x1, y);
+        if (st.modBadges) renderBadgesHead(dc, st, icons, x0, x1, y);
+        else renderAchievementsHead(dc, st, x0, x1, y);
     } else if (st.activeTab == MenuTab::Stats) {
         renderStatsHead(dc, st, x0, x1, y);
     } else if (st.activeTab == MenuTab::Filters) {
@@ -1636,6 +1638,9 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 case SET_SURVEYS:
                     name = tr(st, "ui.surveys");
                     on = st.cfg.surveys; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
+                case SET_ACHIEVEMENT_NOTICE:
+                    name = tr(st, "ui.achievement_notice");
+                    on = st.cfg.achievementNotice; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
                 case SET_BADGE_NOTICE:
                     name = tr(st, "ui.badge_notice");
                     on = st.cfg.badgeNotice; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;

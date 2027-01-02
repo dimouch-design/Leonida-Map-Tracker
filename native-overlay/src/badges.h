@@ -5,12 +5,11 @@
 #include <vector>
 
 #include "game_stats.h"
+#include "menu_icon.h"
 #include "stats_store.h"
 
 namespace lmap {
 
-// A picture of the theme atlases (icons/<theme>_atlas.png): 12 columns of 8 rows, one layout for all
-struct MenuIcon { int col = 0, row = 0; };
 constexpr float kAtlasCell = 176.0f;
 
 // The mod's own badges: 33 with three stars each, and one that stays hidden until it is won: a hundred stars.

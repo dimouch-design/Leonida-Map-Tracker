@@ -838,6 +838,8 @@ void OverlayWindow::threadMain() {
     CollectNotice collectNotice;
     double awardNextSec = 0.0;
     auto awardRevision = m_state.data.collectionRevision;
+    size_t achievementsSeen = 0;      // of board.achievementNews: the others wait for the mod's own message
+    bool achievementsLogged = false;
     const auto overlayOpen = [this] {  // the window is over the game anyway
         return m_state.nativeMap.active || m_state.menuOpen || m_state.cfg.showNearbyHud;
     };
@@ -1099,6 +1101,40 @@ void OverlayWindow::threadMain() {
             }
         }
 
+        // The game's achievements. One just won is told by the game's own message when VISE can show it: the mod's window
+        // over the game would cost frames. Another mod that listens too is left to announce them.
+        if (m_bridge) {
+            m_state.achievementsRefused = AchievementWatch::state() == AchievementWatch::State::Refused;
+            if (!achievementsLogged && AchievementWatch::state() != AchievementWatch::State::Waiting) {
+                achievementsLogged = true;
+                vh::log("Achievements: %s (%s)", m_state.achievementsRefused ? "not listened to" : "listened to", AchievementWatch::detail());
+            }
+            const bool settledBefore = m_state.board.feed.settled();
+            m_state.board.achievementsTold(m_bridge->achievements.take(), localDay(), nowSec);
+            if (!settledBefore && m_state.board.feed.settled()) {
+                vh::log("Achievements: %zu begun, %d won, %d of them found again", m_state.board.store.achievements.size(),
+                        achievementsWon(m_state.board.store.achievements), m_state.board.feed.foundAgain());
+            }
+            auto& news = m_state.board.achievementNews;
+            if (news.size() > achievementsSeen) {
+                for (size_t i = achievementsSeen; i < news.size(); ++i) vh::log("Achievements: number %d won", news[i]);
+                if (AchievementWatch::others() || !m_state.cfg.achievementNotice) {
+                    news.clear();
+                } else {
+                    if (m_state.cfg.collectSound) playCollectChime();
+                    if (m_bridge->gameNoticesOk.load()) {
+                        for (size_t i = achievementsSeen; i < news.size(); ++i) {
+                            wchar_t text[200];
+                            std::swprintf(text, 200, m_state.texts.text("ach.notice"), achievement(news[i]).name);
+                            m_bridge->pushGameNotice(MapDataStore::wideToUtf8(text));
+                        }
+                        news.resize(achievementsSeen);
+                    }
+                }
+            }
+            achievementsSeen = news.size();
+        }
+
         // The game's statistics, and the stars they bring: looked at again only when something moved
         if (m_bridge) {
             GameStats statsNow;
@@ -1125,7 +1161,9 @@ void OverlayWindow::threadMain() {
         }
         // After the ticks' message, never in its place
         if (overlayOpen() && m_state.toastTimer <= 0.0) {
-            std::wstring said = m_state.takeBadgeNotice();
+            std::wstring said = m_state.takeAchievementNotice();
+            achievementsSeen = 0;
+            if (said.empty()) said = m_state.takeBadgeNotice();
             if (said.empty()) said = m_state.takeRecordNotice(statFormat(m_state));
             if (!said.empty()) m_state.showToast(said, 5.0);
         }

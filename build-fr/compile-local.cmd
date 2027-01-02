@@ -11,13 +11,13 @@ cl /MP %LEONIDA_FLAGS% /LD "%SRC%\dllmain.cpp" "%SRC%\vicehook_dyn.cpp" "%SRC%\n
 if errorlevel 1 exit /b 1
 cl /MP %LEONIDA_FLAGS% "..\native-overlay\tests\test_verify.cpp" vicehook_dyn.obj native_map_cam.obj minimap_cam.obj family_cooldowns.obj object_pool_scan.obj config.obj map_data.obj game_sync.obj ui_strings.obj tile_manager.obj ui_renderer.obj menu_pages.obj input_controller.obj marker_edits.obj survey_index.obj photo_view.obj game_capture.obj survey_store.obj stats_store.obj /Fe:leonida_native_verify.exe /link /STACK:8388608 %LEONIDA_LIBS%
 if errorlevel 1 exit /b 1
-cl /MP %LEONIDA_FLAGS% "..\native-overlay\tests\test_no_graphics.cpp" vicehook_dyn.obj native_map_cam.obj minimap_cam.obj family_cooldowns.obj object_pool_scan.obj config.obj map_data.obj game_sync.obj ui_strings.obj tile_manager.obj ui_renderer.obj menu_pages.obj input_controller.obj overlay_window.obj update_check.obj marker_edits.obj survey_index.obj photo_view.obj survey_store.obj stats_store.obj survey_recorder.obj survey_desk.obj game_capture.obj /Fe:leonida_no_graphics_verify.exe /link %LEONIDA_LIBS%
+cl /MP %LEONIDA_FLAGS% "..\native-overlay\tests\test_no_graphics.cpp" vicehook_dyn.obj native_map_cam.obj minimap_cam.obj family_cooldowns.obj object_pool_scan.obj config.obj map_data.obj game_sync.obj ui_strings.obj tile_manager.obj ui_renderer.obj menu_pages.obj input_controller.obj overlay_window.obj achievements.obj update_check.obj marker_edits.obj survey_index.obj photo_view.obj survey_store.obj stats_store.obj survey_recorder.obj survey_desk.obj game_capture.obj /Fe:leonida_no_graphics_verify.exe /link %LEONIDA_LIBS%
 if errorlevel 1 exit /b 1
 cl /MP %LEONIDA_FLAGS% "..\native-overlay\tests\test_blips.cpp" /Fe:leonida_test_blips.exe
 if errorlevel 1 exit /b 1
 cl /MP %LEONIDA_FLAGS% "..\native-overlay\tests\test_map_pad.cpp" /Fe:leonida_test_map_pad.exe
 if errorlevel 1 exit /b 1
-cl %LEONIDA_FLAGS% "..\native-overlay\tests\test_stats.cpp" stats_store.obj achievements.obj /Fe:leonida_test_stats.exe
+cl %LEONIDA_FLAGS% "..\native-overlay\tests\test_stats.cpp" stats_store.obj achievements.obj vicehook_dyn.obj /Fe:leonida_test_stats.exe
 if errorlevel 1 exit /b 1
 cl %LEONIDA_FLAGS% "..\native-overlay\tests\test_surveys.cpp" vicehook_dyn.obj native_map_cam.obj minimap_cam.obj family_cooldowns.obj object_pool_scan.obj config.obj map_data.obj game_sync.obj ui_strings.obj tile_manager.obj ui_renderer.obj menu_pages.obj input_controller.obj survey_store.obj stats_store.obj survey_recorder.obj survey_desk.obj game_capture.obj marker_edits.obj survey_index.obj photo_view.obj /Fe:leonida_test_surveys.exe /link %LEONIDA_LIBS%
 if errorlevel 1 exit /b 1

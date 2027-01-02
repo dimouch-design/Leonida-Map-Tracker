@@ -22,6 +22,12 @@ std::string StatsStore::text() const {
                std::to_string(won[2]) + ']';
         first = false;
     }
+    out += "},\"achievements\":{";
+    first = true;
+    for (const auto& [id, m] : achievements) {
+        out += (first ? "\"" : ",\"") + std::to_string(id) + "\":[" + std::to_string(m.percent) + ',' + std::to_string(m.day) + ']';
+        first = false;
+    }
     return out + "}}\n";
 }
 
@@ -53,8 +59,17 @@ bool StatsStore::parse(const std::string& text) {
             }
         }
     }
+    AchievementMarks marks;
+    if (const Json* list = root.get("achievements"); list && list->isObject()) {
+        for (const auto& [key, m] : list->obj) {
+            const int id = std::atoi(key.c_str());
+            if (id < 1 || id > kAchievements || !m.isArray() || m.arr.size() < 2 || !m.arr[0].isNumber() || !m.arr[1].isNumber()) continue;
+            marks[id] = {static_cast<int>(std::clamp(m.arr[0].num, 0.0, 100.0)), static_cast<int>(std::clamp(m.arr[1].num, 0.0, 99991231.0))};
+        }
+    }
     days.restore(std::move(read), record, recordDay);
     stars = std::move(won);
+    achievements = std::move(marks);
     started = root.getBool("started");
     m_newer = format > kFormat;
     return true;
@@ -104,6 +119,10 @@ bool StatsStore::save(const std::filesystem::path& path, int tries) {
             for (const auto& [id, won] : disk.stars) {
                 auto& star = stars[id];
                 for (size_t i = 0; i < won.size(); ++i) if (won[i] != 0) star[i] = won[i];
+            }
+            for (const auto& [id, theirs] : disk.achievements) {  // what the game has told since is the latest; the days are kept
+                const auto [it, added] = achievements.try_emplace(id, theirs);
+                if (!added && theirs.day > it->second.day && it->second.day <= AchievementMark::kLongAgo) it->second.day = theirs.day;
             }
             started = started || disk.started;
         }

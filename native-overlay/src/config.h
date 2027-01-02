@@ -154,6 +154,7 @@ struct Config {
     int minimapDelayMs     = 40;     // the same for the player's move on the minimap (0..150, '[' / ']' while playing)
     int minimapTurnDelayMs = 0;      // and for its turn, which the game shows sooner (-100..150, Shift+'[' / ']')
     int syncDelayMs        = 40;     // Pipeline latency compensation in ms (-50..150, live-tunable via '[' / ']')
+    bool achievementNotice = true;   // a message of the game for an achievement won, as it is won
     bool badgeNotice       = true;   // a message for a star won, once the map or the menu is open
     bool collectSound      = true;   // sound when the game sync ticks a marker while playing
     bool surveys           = false;  // a picture and the position of each object taken, kept on this computer (survey_desk.h)
