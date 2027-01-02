@@ -682,3 +682,4 @@ ach.51.about = Wasche 250.000 $ an markierten Scheinen bei Kontakten
 ach.52.about = Gib 100.000 $ in Läden aus
 ach.53.about = Kaufe alle Garagen
 ach.54.about = Registriere 10 Fahrzeuge in der Scooter-Bros-App
+ach.title = Erfolg freigeschaltet

@@ -8,6 +8,7 @@
 
 #include "../src/achievements.h"
 #include "../src/badges.h"
+#include "../src/game_notice.h"
 #include "../src/game_stats.h"
 #include "../src/play_stats.h"
 #include "../src/stats_store.h"
@@ -396,6 +397,7 @@ void achievementList() {
         ids.insert(a.id);
         CHECK(achievement(a.id).id == a.id && a.icon.col >= 0 && a.icon.col < 12 && a.icon.row >= 0 && a.icon.row < 8);
     }
+    CHECK(gameFontHas("fr") && gameFontHas("pt-BR") && !gameFontHas("zh") && !gameFontHas("ru") && !gameFontHas(""));
     CHECK(ids.size() == 54 && *ids.begin() == 1 && *ids.rbegin() == 54);
 
     // At the start the game tells everything: nothing is new, nothing is dated

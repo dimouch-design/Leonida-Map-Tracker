@@ -683,3 +683,4 @@ ach.51.about = Lave US$ 250.000 em notas marcadas com contatos
 ach.52.about = Gaste US$ 100.000 em lojas
 ach.53.about = Compre todas as garagens
 ach.54.about = Registre 10 veículos no app Scooter Bros
+ach.title = Conquista obtida

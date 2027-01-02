@@ -682,3 +682,4 @@ ach.51.about = Blanchis 250 000 $ de billets marqués chez des contacts
 ach.52.about = Dépense 100 000 $ dans les boutiques
 ach.53.about = Achète tous les garages
 ach.54.about = Enregistre 10 véhicules dans l’appli Scooter Bros
+ach.title = Succès gagné

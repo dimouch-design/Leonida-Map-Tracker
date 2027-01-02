@@ -4,13 +4,21 @@
 #include <windows.h>
 
 #include <cstddef>
+#include <string_view>
 
 #include "vise/game_ui.hpp"
 
 namespace lmap {
 
-// The kind the achievements are told with
-inline constexpr vise_gameui_notice_kind_t kAchievementNotice = VISE_GAMEUI_NOTICE_TOAST;
+// The kind the achievements are told with: a large title at the top, its text under it
+inline constexpr vise_gameui_notice_kind_t kAchievementNotice = VISE_GAMEUI_NOTICE_BIG;
+
+// Whether the game's letters can be counted on for a language of the mod: its usual font has those of Western
+// Europe only, the others come out as squares
+inline bool gameFontHas(std::string_view language) {
+    for (const std::string_view l : {"en", "fr", "de", "es", "it", "pt"}) if (language.substr(0, 2) == l) return true;
+    return false;
+}
 
 class GameNotice {
 public:

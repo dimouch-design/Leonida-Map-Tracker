@@ -865,7 +865,7 @@ void scriptLoop() {
     };
 
     lmap::GameNotice gameNotice;
-    std::vector<std::string> notices;  // achievements for it to show, one after the other
+    std::vector<lmap::SharedBridge::GameMessage> notices;  // achievements for it to show, one after the other
     uint64_t noticeNextMs = 0;
     int noticeTries = 0;
     while (!g_bridge.shutdownRequested.load(std::memory_order_relaxed)) {
@@ -877,17 +877,18 @@ void scriptLoop() {
         // The achievements just won, in a message of the game's own
         if (!gameNotice.attached() && (ticks % 64) == 1 && gameNotice.attach()) g_bridge.gameNoticesOk.store(true);
         if (gameNotice.attached() && pedValidTicks > 0 && !(hasFade && isScreenFadedOut() != FALSE)) {
-            for (auto& text : g_bridge.takeGameNotices()) notices.push_back(std::move(text));
+            for (auto& m : g_bridge.takeGameNotices()) notices.push_back(std::move(m));
             if (!notices.empty() && nowMs >= noticeNextMs) {
-                const auto answer = gameNotice.show(lmap::kAchievementNotice, "Leonida", notices.front().c_str(), 7.0f);
+                const auto answer = gameNotice.show(lmap::kAchievementNotice, notices.front().title.c_str(), notices.front().text.c_str(), 6.0f);
                 noticeNextMs = nowMs + 2000;
                 if (answer == VISE_OK) {
                     notices.erase(notices.begin());
+                    noticeNextMs = nowMs + 7000;  // the next one after it, not over it
                     noticeTries = 0;
                 } else if (answer == VISE_ERR_NOT_SUPPORTED || ++noticeTries >= 5) {  // the mod's own message instead
                     vh::log("Achievements: VISE does not show its message (%d)", static_cast<int>(answer));
                     if (answer == VISE_ERR_NOT_SUPPORTED) g_bridge.gameNoticesOk.store(false);
-                    for (const auto& text : std::exchange(notices, {})) g_bridge.giveBackGameNotice(text);
+                    for (auto& m : std::exchange(notices, {})) g_bridge.giveBackGameNotice(std::move(m));
                     noticeTries = 0;
                 }
             }

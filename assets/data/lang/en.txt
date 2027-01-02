@@ -682,3 +682,4 @@ ach.51.about = Launder $250,000 of marked bills with contacts
 ach.52.about = Spend $100,000 in stores
 ach.53.about = Buy every garage
 ach.54.about = Register 10 vehicles in the Scooter Bros app
+ach.title = Achievement unlocked

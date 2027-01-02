@@ -427,21 +427,21 @@ struct SharedBridge {
     // Messages to be drawn by the game itself (game_notice.h), and those it would not show
     std::atomic<bool> gameNoticesOk{false};
     std::mutex noticeMtx;
-    std::vector<std::string> gameNotices;
-    void pushGameNotice(const std::string& text) {
+    struct GameMessage { std::string title, text; };
+    std::vector<GameMessage> gameNotices, gameNoticesBack;
+    void pushGameNotice(GameMessage m) {
         std::lock_guard<std::mutex> lk(noticeMtx);
-        gameNotices.push_back(text);
+        gameNotices.push_back(std::move(m));
     }
-    std::vector<std::string> takeGameNotices() {
+    std::vector<GameMessage> takeGameNotices() {
         std::lock_guard<std::mutex> lk(noticeMtx);
         return std::exchange(gameNotices, {});
     }
-    std::vector<std::string> gameNoticesBack;
-    void giveBackGameNotice(const std::string& text) {
+    void giveBackGameNotice(GameMessage m) {
         std::lock_guard<std::mutex> lk(noticeMtx);
-        gameNoticesBack.push_back(text);
+        gameNoticesBack.push_back(std::move(m));
     }
-    std::vector<std::string> takeGameNoticesBack() {
+    std::vector<GameMessage> takeGameNoticesBack() {
         std::lock_guard<std::mutex> lk(noticeMtx);
         return std::exchange(gameNoticesBack, {});
     }

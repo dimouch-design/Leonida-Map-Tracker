@@ -683,3 +683,4 @@ ach.51.about = Blanquea 250 000 $ en billetes marcados con contactos
 ach.52.about = Gasta 100 000 $ en tiendas
 ach.53.about = Compra todos los garajes
 ach.54.about = Registra 10 vehículos en la app Scooter Bros
+ach.title = Logro conseguido

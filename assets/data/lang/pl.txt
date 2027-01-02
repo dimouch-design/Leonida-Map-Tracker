@@ -683,3 +683,4 @@ ach.51.about = Wypierz 250 000 $ w znaczonych banknotach u kontaktów
 ach.52.about = Wydaj 100 000 $ w sklepach
 ach.53.about = Kup wszystkie garaże
 ach.54.about = Zarejestruj 10 pojazdów w aplikacji Scooter Bros
+ach.title = Zdobyto osiągnięcie

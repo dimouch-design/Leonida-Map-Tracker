@@ -678,4 +678,5 @@ const UiStringDef kUiStrings[] = {
     {"ach.52.about", L"Spend $100,000 in stores"},
     {"ach.53.about", L"Buy every garage"},
     {"ach.54.about", L"Register 10 vehicles in the Scooter Bros app"},
+    {"ach.title", L"Achievement unlocked"},
 };

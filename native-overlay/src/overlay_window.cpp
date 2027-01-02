@@ -1,5 +1,6 @@
 #include "ui_text.h"
 #include "overlay_window.h"
+#include "game_notice.h"
 #include "blip_tracker.h"
 #ifndef _WIN32
 #include "pengvin.h"
@@ -1115,7 +1116,7 @@ void OverlayWindow::threadMain() {
             const bool settledBefore = m_state.board.feed.settled();
             if (const uint32_t loads = m_bridge->saveLoads.load(); std::exchange(saveLoads, loads) != loads) m_state.board.feed.saveLoaded(nowSec);
             m_state.board.achievementsTold(m_bridge->achievements.take(), m_bridge->readTelemetry().valid, localDay(), nowSec);
-            for (const auto& text : m_bridge->takeGameNoticesBack()) noticesBack.push_back(text);
+            for (auto& m : m_bridge->takeGameNoticesBack()) noticesBack.push_back(m.title + ": " + m.text);
             if (!settledBefore && m_state.board.feed.settled()) {
                 vh::log("Achievements: %zu told, %d won (%s)", m_state.board.store.achievements.size(),
                         achievementsWon(m_state.board.store.achievements), AchievementWatch::detail());
@@ -1129,9 +1130,8 @@ void OverlayWindow::threadMain() {
                     if (m_state.cfg.collectSound) playCollectChime();
                     if (m_bridge->gameNoticesOk.load()) {
                         for (size_t i = achievementsSeen; i < news.size(); ++i) {
-                            wchar_t text[200];
-                            std::swprintf(text, 200, m_state.texts.text("ach.notice"), achievement(news[i]).name);
-                            m_bridge->pushGameNotice(MapDataStore::wideToUtf8(text));
+                            const std::wstring title = gameFontHas(m_state.cfg.uiLanguage) ? m_state.texts.text("ach.title") : L"Achievement unlocked";
+                            m_bridge->pushGameNotice({MapDataStore::wideToUtf8(title), MapDataStore::wideToUtf8(achievement(news[i]).name)});
                         }
                         news.resize(achievementsSeen);
                     }

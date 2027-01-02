@@ -683,3 +683,4 @@ ach.51.about = Ricicla 250.000 $ di banconote segnate tramite i contatti
 ach.52.about = Spendi 100.000 $ nei negozi
 ach.53.about = Compra tutti i garage
 ach.54.about = Registra 10 veicoli nell’app Scooter Bros
+ach.title = Obiettivo sbloccato

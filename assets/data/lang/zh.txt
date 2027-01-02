@@ -682,3 +682,4 @@ ach.51.about = 通过联系人洗白 25 万美元标记钞票
 ach.52.about = 在商店消费 10 万美元
 ach.53.about = 购买所有车库
 ach.54.about = 在 Scooter Bros 应用中登记 10 辆载具
+ach.title = 成就已解锁
