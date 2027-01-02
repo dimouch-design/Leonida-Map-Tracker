@@ -246,7 +246,7 @@ As exceções estão na tabela.
 | Tipo | Encontrado antes do mod | Encontrado depois |
 |---|---|---|
 | Cartas colecionáveis, flamingos, trocas de livros, dobrões de ouro, 46 das 100 cestas de basquete | ✅ ao carregar o save | ✅ automático |
-| Naufrágios e tesouros do Kenton | ✅ juntos, assim que todos os tesouros de um naufrágio forem encontrados | ✅ juntos |
+| Tesouros do Kenton, por naufrágio | ✅ um naufrágio inteiro de cada vez: separados os dois de 5 e 7 tesouros e o Ocio, juntos os três de 6 | ✅ o mais próximo, a até 60 m |
 | Operações ilegais (40) e seus cofres (40) | ✅ para os locais que o jogo informa como concluídos | ✅ automático |
 | Variantes únicas de armas (98) | ✅ se a arma está no inventário do Jason ou da Lucia | ✅ ao receber |
 | Revistas, livros e quadrinhos | ✋ à mão | ✅ pelo contador do jogo, o mais próximo num raio de 60 m |

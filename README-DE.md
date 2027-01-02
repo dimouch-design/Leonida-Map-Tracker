@@ -246,7 +246,7 @@ Die Ausnahmen stehen in der Tabelle.
 | Art | Vor der Mod gefunden | Danach gefunden |
 |---|---|---|
 | Sammelkarten, Flamingos, Buchtausch, Golddublonen, 46 der 100 Basketballkörbe | ✅ beim Laden des Spielstands | ✅ automatisch |
-| Kentons Wracks und Schätze | ✅ zusammen, sobald alle Schätze eines Wracks gefunden sind | ✅ zusammen |
+| Kentons Schätze, nach Wrack | ✅ ein ganzes Wrack auf einmal: einzeln bei den zwei Wracks mit 5 und 7 Schätzen und der Ocio, zusammen bei den drei mit 6 | ✅ der nächste innerhalb von 60 m |
 | Illegale Operationen (40) und ihre Tresore (40) | ✅ für Orte, die das Spiel als erledigt meldet | ✅ automatisch |
 | Einzigartige Waffenvarianten (98) | ✅ wenn die Waffe im Inventar von Jason oder Lucia ist | ✅ beim Erhalt |
 | Magazine, Bücher und Comics | ✋ von Hand | ✅ über den Zähler des Spiels, das nächste im Umkreis von 60 m |

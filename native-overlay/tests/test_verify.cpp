@@ -3294,22 +3294,48 @@ int main(int argc, char** argv) {
         st.data.mapgenie.recountCollected(st.data.progress);
         st.data.totalsFor(lmap::MapSource::MapGenie, collAfter, totalAfter);
         CHECK(collAfter == collBefore);
-        // Sets: nothing until every member is found, then all the set's markers at once, only once
-        CHECK(items.sets().count("kenton_wrecks") == 1);
-        const auto& kenton = items.sets().at("kenton_wrecks");
-        CHECK(kenton.memberCount == 30 && kenton.progressKeys.size() == 35);
-        for (const auto& key : kenton.progressKeys) {
-            bool known = false;
-            for (const auto& m : st.data.mapgenie.markers) {
-                if (m.progressKey == key) { known = true; break; }
+        // Kenton's treasures (#53): by position, the wreck with the last of its treasures, and never taken for one
+        for (const auto& [pool, size, wrecks] : {std::tuple{"treasure5", 5, 1}, {"treasure6", 18, 3}, {"treasure7", 7, 1}, {"ocio", 4, 1}}) {
+            std::vector<uint32_t> members;
+            for (const auto& item : items.items()) {
+                if (item.kind == 'p' && item.progressKey == pool) members.push_back(item.hash);
             }
-            CHECK(known);
+            const auto* treasures = items.pool(pool);
+            const auto* wreckKeys = items.pool(std::string(pool) + "_wreck");
+            CHECK(treasures && treasures->size() == static_cast<size_t>(size) && members.size() == treasures->size());
+            CHECK(wreckKeys && wreckKeys->size() == static_cast<size_t>(wrecks));
+            if (!treasures || !wreckKeys || members.empty()) continue;
+            for (const auto& key : *treasures) {
+                const auto m = std::find_if(st.data.mapgenie.markers.begin(), st.data.mapgenie.markers.end(),
+                                            [&](const lmap::Marker& one) { return one.progressKey == key; });
+                CHECK(m != st.data.mapgenie.markers.end());
+                if (m != st.data.mapgenie.markers.end() && !m->collectedCached) {
+                    CHECK(st.data.nearestUncollectedKey(*treasures, m->wx, m->wy, 60.0) == key);  // a diver right on it
+                }
+            }
+            lmap::GameSyncResolver resolver;
+            std::vector<std::string> ticked;
+            resolver.resolve(items, {members.begin() + 1, members.end()}, ticked);
+            CHECK(ticked.empty());  // no place, one missing: nothing
+            resolver.resolve(items, {members.front()}, ticked);
+            CHECK(ticked.size() == treasures->size() + wreckKeys->size());
+            // Another save with one treasure missing: its wreck comes back, the treasures with no known id stay
+            CHECK(lmap::resyncUnticks(items, {members.begin() + 1, members.end()}, {members.front()}, nullptr, {}).size() == wreckKeys->size());
+            CHECK(lmap::resyncUnticks(items, {}, members, nullptr, {}).size() == treasures->size() + wreckKeys->size());
+            CHECK(lmap::resyncUnticks(items, members, {}, nullptr, {}).empty());
         }
+        // Sets: nothing until every member is found, then all the set's markers at once, only once
+        std::string setName;
         std::vector<uint32_t> members;
         for (const auto& item : items.items()) {
-            if (item.kind == 's' && item.progressKey == "kenton_wrecks") members.push_back(item.hash);
+            if ((item.kind == 's' || item.kind == 'a') && items.sets().at(item.progressKey).memberCount > 1) setName = item.progressKey;
         }
-        CHECK(members.size() == 30);
+        CHECK(!setName.empty());
+        for (const auto& item : items.items()) {
+            if (lmap::isSetKind(item.kind) && item.progressKey == setName) members.push_back(item.hash);
+        }
+        const auto& oneSet = items.sets().at(setName);
+        CHECK(members.size() == oneSet.memberCount && !oneSet.progressKeys.empty());
         lmap::GameSyncResolver resolver;
         std::vector<std::string> resolvedKeys;
         std::vector<uint32_t> partial(members.begin(), members.end() - 1);
@@ -3319,7 +3345,7 @@ int main(int argc, char** argv) {
         CHECK(resolvedKeys.size() == 1 && resolvedKeys[0] == fresh->progressKey);
         resolvedKeys.clear();
         resolver.resolve(items, {members.back()}, resolvedKeys);
-        CHECK(resolvedKeys.size() == 35);
+        CHECK(resolvedKeys == oneSet.progressKeys);
         resolvedKeys.clear();
         resolver.resolve(items, members, resolvedKeys);
         CHECK(resolvedKeys.empty());
@@ -3877,24 +3903,26 @@ int main(int argc, char** argv) {
                 const lmap::GameItem* plainItem = nullptr;
                 const lmap::GameItem* kit = nullptr;
                 const lmap::GameItem* counter = nullptr;
-                std::vector<uint32_t> wrecks;
+                std::vector<uint32_t> courses;
+                std::string range;  // a shooting range: a set
                 bool watchCounted = false;
                 for (const auto& item : items.items()) {
                     if (!plainItem && item.kind == 'c' && !items.companions(item.progressKey)) plainItem = &item;
                     if (!kit && item.kind == 'k') kit = &item;
                     if (!counter && lmap::isCounterKind(item.kind)) counter = &item;
-                    if (item.kind == 's' && item.progressKey == "kenton_wrecks") wrecks.push_back(item.hash);
+                    if (item.kind == 'a' && range.empty() && items.sets().at(item.progressKey).memberCount > 1) range = item.progressKey;
+                    if (item.kind == 'a' && item.progressKey == range) courses.push_back(item.hash);
                     if ((item.kind == 'n' || lmap::isCounterKind(item.kind)) && item.progressKey == "watch") watchCounted = true;
                 }
-                CHECK(plainItem && kit && counter && wrecks.size() == 30);
+                CHECK(plainItem && kit && counter && courses.size() > 1);
                 using Keys = std::vector<std::string>;
                 CHECK(lmap::resyncUnticks(items, {}, {plainItem->hash}, nullptr, {}) == Keys{plainItem->progressKey});
                 CHECK(lmap::resyncUnticks(items, {plainItem->hash}, {plainItem->hash}, nullptr, {}).empty());        // found wins
                 CHECK(lmap::resyncUnticks(items, {}, {plainItem->hash}, nullptr, {plainItem->progressKey}).empty());  // kept by another id
                 CHECK(lmap::resyncUnticks(items, {}, {kit->hash, counter->hash, 0x12345678u}, nullptr, {}).empty());
                 // A set with one member missing: none of its markers stays
-                CHECK(lmap::resyncUnticks(items, {wrecks.begin() + 1, wrecks.end()}, {wrecks[0]}, nullptr, {}).size() == 35);
-                CHECK(lmap::resyncUnticks(items, wrecks, {}, nullptr, {}).empty());
+                CHECK(lmap::resyncUnticks(items, {courses.begin() + 1, courses.end()}, {courses[0]}, nullptr, {}).size() == items.sets().at(range).progressKeys.size());
+                CHECK(lmap::resyncUnticks(items, courses, {}, nullptr, {}).empty());
                 // A position item: its learnt marker only; unlearnt, nobody knows which marker it was
                 CHECK(lmap::resyncUnticks(items, {}, {aholIds[0]}, nullptr, {}).empty());
                 CHECK(lmap::resyncUnticks(items, {}, {aholIds[0]}, &learned, {}) == Keys{ahol->front()});

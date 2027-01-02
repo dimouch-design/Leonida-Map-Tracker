@@ -246,7 +246,7 @@ Wyjątki są w tabeli.
 | Rodzaj | Znalezione przed modem | Znalezione później |
 |---|---|---|
 | Karty kolekcjonerskie, flamingi, wymiana książek, złote dublony, 46 ze 100 koszy do koszykówki | ✅ przy wczytaniu zapisu | ✅ automatycznie |
-| Wraki i skarby Kentona | ✅ razem, gdy wszystkie skarby wraku są znalezione | ✅ razem |
+| Skarby Kentona, według wraków | ✅ cały wrak naraz: osobno dwa wraki z 5 i 7 skarbami oraz Ocio, razem trzy z 6 | ✅ najbliższy, w promieniu 60 m |
 | Nielegalne operacje (40) i ich sejfy (40) | ✅ dla miejsc, które gra zgłasza jako zaliczone | ✅ automatycznie |
 | Unikalne warianty broni (98) | ✅ gdy broń jest w ekwipunku Jasona lub Lucii | ✅ przy zdobyciu |
 | Magazyny, książki i komiksy | ✋ ręcznie | ✅ przez licznik gry, najbliższy w promieniu 60 m |

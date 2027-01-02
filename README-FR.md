@@ -345,7 +345,7 @@ Il y a des exceptions, données dans le tableau.
 | Famille | Déjà ramassé avant le mod | Ramassé ensuite |
 |---|---|---|
 | Cartes à collectionner, flamants, boîtes à livres, doublons d'or, 46 des 100 paniers de basket | ✅ au chargement de la partie | ✅ tout seul |
-| Épaves de Kenton et leurs trésors | ✅ en bloc, quand tous les trésors d'une épave sont trouvés | ✅ en bloc |
+| Trésors de Kenton, par épave | ✅ toute une épave à la fois : à part pour les deux épaves de 5 et 7 trésors et l'Ocio, ensemble pour les trois de 6 | ✅ le plus proche, à 60 m au plus |
 | Opérations illégales (40) et leurs coffres-forts (40) | ✅ pour les lieux que le jeu déclare nettoyés | ✅ tout seul |
 | Variantes d'armes uniques (98) | ✅ quand l'arme est dans l'inventaire de Jason ou de Lucia | ✅ à l'obtention |
 | Magazines, livres et BD | ✋ à la main | ✅ par le compteur du jeu, le plus proche dans un rayon de 60 m |

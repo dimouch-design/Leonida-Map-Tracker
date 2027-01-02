@@ -7,9 +7,9 @@ Each rule was checked in game against markers already marked by hand:
   - cocaine flamingos: "Cocaine Flamingo N" is the N-th flamingo id, in id-name order
   - book swaps: "Book Swap N" is collectiblelibrarybook00N
   - illegal operations: same name as the marker
-  - Kenton's treasures: the game numbers them 1-30 without names, so they only count as a
-    block: once all 30 are found, the 30 treasures listed by the five Spanish wrecks and
-    those five wreck markers are marked together
+  - Kenton's treasures: the game numbers them 1-30 without names, but sorts them in one category per
+    wreck. The sizes name two wrecks (5 and 7 treasures); the three others have 6 each and share a pool.
+    Each find ticks the nearest treasure, and a pool all found ticks its wrecks too
 """
 
 import collections
@@ -32,27 +32,26 @@ CARD_TEAM_CATEGORIES = {
 }
 # Treasure names as written in the wreck descriptions -> title of the treasure marker.
 TREASURE_ALIASES = {"cermonial knife": "ceremonial knife", "santa eulalia bell": "sierra santa bell"}
-KENTON_SET = "kenton_wrecks"
 # Name of an illegal operation in Save Garage -> title of its marker, when they differ.
 OPERATION_ALIASES = {"m7 compound": "nova auto junkyard"}
 
 
-def kenton_block(table, mapgenie):
-    """Return (hashes of "Kenton's Treasure #N", markers of the wrecks listing treasures and of those treasures)."""
+def kenton_wrecks(table, mapgenie):
+    """Return (hashes of "Kenton's Treasure #N", [(wreck marker, markers of its treasures)]), no wreck when they do not add up."""
     categories = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
     hashes = [h for h, name in table if re.fullmatch(r"Kenton's Treasure #\d+", name)]
     treasures = collections.defaultdict(list)
     for marker in mapgenie["markers"]:
         if categories[marker["catId"]] == "Kenton's Treasure":
             treasures[norm(marker["title"])].append(marker)
-    markers, listed = [], 0
+    wrecks, listed = [], 0
     for wreck in mapgenie["markers"]:
         if categories[wreck["catId"]] != "Shipwreck":
             continue
         names = re.findall(r"^- (.+)$", wreck["desc"], re.M)
         if not names:
             continue
-        markers.append(wreck)
+        markers = []
         for name in names:
             listed += 1
             key = norm(name)
@@ -60,7 +59,29 @@ def kenton_block(table, mapgenie):
             if len(hits) != 1:
                 return hashes, []
             markers.append(hits[0])
-    return hashes, markers if listed == len(hashes) else []
+        wrecks.append((wreck, markers))
+    return hashes, wrecks if listed == len(hashes) else []
+
+
+def treasure_lines(hashes, wrecks, item_category):
+    """Lines of the treasures, by position: one pool per number of treasures in a wreck.
+
+    '@ <pool>_wreck' holds the wrecks: no id belongs to it, so a wreck is never taken for a treasure, and
+    it is ticked with the whole pool."""
+    by_category = collections.defaultdict(list)
+    for item_hash in hashes:
+        by_category[item_category.get("%08X" % item_hash)].append(item_hash)
+    if None in by_category or sorted(map(len, by_category.values())) != sorted(len(t) for _wreck, t in wrecks):
+        raise ValueError("Kenton's treasures: the game's categories are not the wrecks of the map")
+    lines = []
+    for size in sorted({len(t) for _wreck, t in wrecks}):
+        pool = "treasure%d" % size
+        lines += ["%08X p %s" % (h, pool) for h in hashes if len(by_category[item_category["%08X" % h]]) == size]
+        for wreck, treasures in wrecks:
+            if len(treasures) == size:
+                lines += ["@ %s mg:%d" % (pool, marker["id"]) for marker in treasures]
+                lines.append("@ %s_wreck mg:%d" % (pool, wreck["id"]))
+    return lines
 
 
 def norm(text):

@@ -85,7 +85,7 @@ public:
     // Markers a category counter ('n', e.g. F00DFD81 -> "reading") can match: `pool(name)` plus any sub-pool
     // `<name>_*` (such as `reading_conspiracy_prepper`) belonging to the same game collectable category.
     std::vector<std::string> categoryPoolKeys(const std::string& name) const;
-    // Names of sub-pools `<name>_*` belonging to a category counter pool `name`.
+    // Names of sub-pools `<name>_*` of a pool `name`: of a category counter, or ticked only with the whole pool (wrecks).
     std::vector<std::string> subPoolNames(const std::string& name) const;
     // Number of position items ('p', 'j', 'm', 'q') of a pool.
     size_t poolItemCount(const std::string& name) const {
@@ -344,8 +344,9 @@ private:
 // found: every id the game says is found; notFound: those it was asked about, answered, and are not.
 // keep: the markers `found` gives through a new GameSyncResolver; none of them is ever unticked.
 // Only what the game can tell marker by marker: a plain item and the markers ticked with it, the markers of
-// a set with a member missing, the learnt marker of a position item, and a whole position pool with no id
-// found at all (unless a counter can tick its markers too). Counters and weapon kits are left alone: a
+// a set with a member missing, the learnt marker of a position item, a whole position pool with no id
+// found at all (unless a counter can tick its markers too), and with one missing the markers of its sub-pools
+// that have no id (the wrecks, ticked with all their treasures). Counters and weapon kits are left alone: a
 // count does not say which, and a kit may be in an inventory the mod cannot read.
 std::vector<std::string> resyncUnticks(const GameItemMap& map, const std::vector<uint32_t>& found,
                                        const std::vector<uint32_t>& notFound, const LearnedItems* learned,

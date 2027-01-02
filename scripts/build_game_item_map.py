@@ -30,20 +30,20 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also when run with python -I
 from game_item_rules import (  # noqa: E402
-    KENTON_SET,
     activity_lines,
     atm_lines,
     build_matches,
     circuit_lines,
     extra_activity_lines,
     gym_lines,
-    kenton_block,
+    kenton_wrecks,
     lab_lines,
     norm,
     reading_lines,
     safe_lines,
     standout_lines,
     stranger_event_lines,
+    treasure_lines,
     wyman_lines,
 )
 
@@ -451,11 +451,11 @@ def main():
             lines.append("%08X %s %s" % (item_hash, kind, key))
             per_category[cat[1]] = per_category.get(cat[1], 0) + 1
 
-    block_hashes, block_markers = kenton_block(collectibles, mapgenie)
-    if block_markers:
-        lines += ["%08X s %s" % (item_hash, KENTON_SET) for item_hash in block_hashes]
-        lines += ["= %s mg:%d" % (KENTON_SET, marker["id"]) for marker in block_markers]
-        per_category["Kenton's wrecks and treasures (set)"] = len(block_markers)
+    treasure_hashes, wrecks = kenton_wrecks(collectibles, mapgenie)
+    if wrecks:
+        item_category = read_categories(Path(__file__).resolve().parent / "data" / "collectable_categories.txt")[1]
+        lines += treasure_lines(treasure_hashes, wrecks, item_category)
+        per_category["Kenton's treasures (by position, with their wrecks)"] = len(treasure_hashes)
 
     if places_path.is_file():
         places = json.loads(places_path.read_text(encoding="utf-8"))
@@ -480,16 +480,16 @@ def main():
         if parts[0] not in ("=", "@", "+") and parts[1] == "c":
             seen_keys.add(parts[2])
     per_category["magazines and books, by their id"] = len(claimed_reading_hashes)
-    # The four doubloon finds of the Nuestra Señora del Ocio wreck: unnamed, so all or nothing,
-    # like Kenton's other wrecks.
+    # The four doubloon finds of the Nuestra Señora del Ocio wreck: unnamed, by position like the other wrecks'.
     ocio_ids = [item_hash for item_hash, name in collectibles if name.startswith("Ocio doubloons #")]
     ocio_markers = [m for m in mapgenie["markers"]
                     if (categories[m["catId"]][1] == "Kenton's Treasure" and m["title"].startswith("Gold Doubloon"))
                     or (categories[m["catId"]][1] == "Shipwreck" and m["title"].endswith("del Ocio"))]
     if len(ocio_ids) == 4 and len(ocio_markers) == 5:
-        lines += ["%08X s ocio_wreck" % item_hash for item_hash in ocio_ids]
-        lines += ["= ocio_wreck mg:%d" % marker["id"] for marker in ocio_markers]
-        per_category["Ocio wreck (set)"] = len(ocio_markers)
+        lines += ["%08X p ocio" % item_hash for item_hash in ocio_ids]
+        lines += ["@ %s mg:%d" % ("ocio_wreck" if categories[marker["catId"]][1] == "Shipwreck" else "ocio", marker["id"])
+                  for marker in ocio_markers]
+        per_category["Ocio wreck (by position)"] = len(ocio_markers)
     used_hashes = {int(line.split()[0], 16) for line in lines if line.split()[0] not in ("=", "@", "+")}
     pool_markers = {}
     for item_hash, name in collectibles:

@@ -485,7 +485,12 @@ std::vector<std::string> resyncUnticks(const GameItemMap& map, const std::vector
         }
     }
     for (const auto& [name, p] : pools) {
-        if (p.other || p.items == 0 || p.answeredMissing != p.items) continue;
+        if (p.other || p.items == 0 || p.answeredMissing == 0) continue;
+        // One missing is enough for what only the whole pool ticks: a wreck, with all its treasures
+        for (const auto& sub : map.subPoolNames(name)) {
+            if (map.poolItemCount(sub) == 0) for (const auto& key : *map.pool(sub)) untick(key);
+        }
+        if (p.answeredMissing != p.items) continue;
         if (const auto* markers = map.pool(name)) for (const auto& key : *markers) untick(key);
     }
     std::vector<std::string> keys(out.begin(), out.end());

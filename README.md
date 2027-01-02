@@ -346,7 +346,7 @@ There are exceptions, given in the table.
 | Family | Collected before the mod | Collected afterwards |
 |---|---|---|
 | Collectible cards, flamingos, book swaps, gold doubloons, 46 of the 100 basketball hoops | ✅ when the save loads | ✅ automatically |
-| Kenton's wrecks and treasures | ✅ as a block, once all of a wreck's treasures are found | ✅ as a block |
+| Kenton's treasures, by wreck | ✅ a whole wreck at once: on its own for the two wrecks of 5 and 7 treasures and the Ocio, the three of 6 together | ✅ nearest one within 60 m |
 | Illegal operations (40) and their safes (40) | ✅ for the locations the game reports as cleared | ✅ automatically |
 | Unique weapon variants (98) | ✅ when the weapon is in Jason's or Lucia's inventory | ✅ when obtained |
 | Magazines, books and comics | ✋ by hand | ✅ through the game's counter, nearest one within 60 m |

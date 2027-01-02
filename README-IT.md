@@ -246,7 +246,7 @@ Le eccezioni sono nella tabella.
 | Tipo | Trovato prima della mod | Trovato dopo |
 |---|---|---|
 | Carte collezionabili, fenicotteri, scambio libri, dobloni d'oro, 46 dei 100 canestri da basket | ✅ al caricamento del salvataggio | ✅ in automatico |
-| Relitti e tesori di Kenton | ✅ insieme, appena trovati tutti i tesori di un relitto | ✅ insieme |
+| Tesori di Kenton, per relitto | ✅ un intero relitto alla volta: da soli i due da 5 e 7 tesori e l'Ocio, insieme i tre da 6 | ✅ il più vicino, entro 60 m |
 | Operazioni illegali (40) e le loro casseforti (40) | ✅ per i luoghi che il gioco segnala come completati | ✅ in automatico |
 | Varianti di armi uniche (98) | ✅ se l'arma è nell'inventario di Jason o di Lucia | ✅ quando la ottieni |
 | Riviste, libri e fumetti | ✋ a mano | ✅ tramite il contatore del gioco, il più vicino entro 60 m |

@@ -246,7 +246,7 @@ Las excepciones están en la tabla.
 | Tipo | Encontrado antes del mod | Encontrado después |
 |---|---|---|
 | Tarjetas coleccionables, flamencos, intercambio de libros, doblones de oro, 46 de las 100 canastas de baloncesto | ✅ al cargar la partida | ✅ automático |
-| Naufragios y tesoros de Kenton | ✅ juntos, en cuanto se encuentran todos los tesoros de un naufragio | ✅ juntos |
+| Tesoros de Kenton, por naufragio | ✅ un naufragio entero a la vez: por separado los dos de 5 y 7 tesoros y el Ocio, juntos los tres de 6 | ✅ el más cercano, a 60 m como máximo |
 | Operaciones ilegales (40) y sus cajas fuertes (40) | ✅ para los lugares que el juego da por completados | ✅ automático |
 | Variantes de armas únicas (98) | ✅ si el arma está en el inventario de Jason o de Lucia | ✅ al obtenerla |
 | Revistas, libros y cómics | ✋ a mano | ✅ con el contador del juego, el más cercano en 60 m a la redonda |
