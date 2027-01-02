@@ -31,6 +31,7 @@ constexpr uintptr_t kWidgetVisible           = 0x155;
 constexpr uintptr_t kWidgetChildCount        = 0x16C;
 constexpr uintptr_t kWidgetChildren          = 0x170;
 constexpr uintptr_t kRvaNormToWorldFn        = 0x022DA8C0ull;
+constexpr uintptr_t kMapCamVtable            = 0x0619E740ull;
 constexpr uint32_t  kMapCamChannelId         = 0x23u;
 constexpr uintptr_t kMapCamListenerOffset    = 0x2B0ull;
 constexpr uintptr_t kMapCamVpCtxOffset       = 0x1C0ull;
@@ -41,7 +42,9 @@ constexpr uintptr_t kMapCamCenterOffset      = 0x300ull;
 constexpr uintptr_t kMapCamZoomOffset        = 0x314ull;
 constexpr uintptr_t kMapCamInteriorOffset    = 0x3CCull;
 constexpr uintptr_t kMapCamOpeningOffset     = 0x450ull;
+constexpr uintptr_t kMapCamLockedBlipOffset  = 0x474ull;  // hovered/zoom-locked blip handle
 constexpr uintptr_t kMapCamFlatZFlagOffset   = 0x48Aull;
+constexpr uintptr_t kMapCamPanUnlockOffset   = 0x48Bull;  // pan countdown; non-zero unlocks blip hover & zoom snap
 constexpr uint16_t  kMaxHeightGridDim        = 4096u;
 constexpr size_t    kMaxHeightSampleBytes    = 16u * 1024u * 1024u;
 constexpr uintptr_t kMapMgrOpenFlagOffset    = 0x40Dull;
@@ -758,6 +761,38 @@ bool NativeMapCamReader::poll(NativeMapSnapshot& out) {
     return true;
 }
 
+bool isLiveMapCamObject(uintptr_t base, uint64_t mapCamPtr) {
+    if (!ptrOk(mapCamPtr) || (mapCamPtr & 0x0Full) != 0) return false;
+    if (*reinterpret_cast<const uint64_t*>(mapCamPtr) != static_cast<uint64_t>(base + kMapCamVtable)) return false;
+    const uint32_t wflags = *reinterpret_cast<const uint32_t*>(mapCamPtr + 0x148);
+    const uint8_t vis1 = *reinterpret_cast<const uint8_t*>(mapCamPtr + 0x153);
+    const uint8_t vis2 = *reinterpret_cast<const uint8_t*>(mapCamPtr + 0x155);
+    const uint64_t vpCtx = *reinterpret_cast<const uint64_t*>(mapCamPtr + kMapCamVpCtxOffset);
+    if ((wflags & 0x400u) != 0 || vis1 != 1 || vis2 != 1 || !ptrOk(vpCtx)) return false;
+    return *reinterpret_cast<const uint8_t*>(vpCtx + kVpCtxValidFlagOffset) == 1;
+}
+
+uint32_t readLockedBlipSeh(uintptr_t base, uint64_t mapCamPtr) {
+    __try {
+        if (!isLiveMapCamObject(base, mapCamPtr)) return 0u;
+        return *reinterpret_cast<const volatile uint32_t*>(mapCamPtr + kMapCamLockedBlipOffset);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return 0u;
+    }
+}
+
+bool unlockLockedBlipSeh(uintptr_t base, uint64_t mapCamPtr, uint32_t expectedHandle) {
+    __try {
+        if (!expectedHandle || !isLiveMapCamObject(base, mapCamPtr)) return false;
+        if (*reinterpret_cast<const volatile uint32_t*>(mapCamPtr + kMapCamLockedBlipOffset) != expectedHandle)
+            return false;
+        *reinterpret_cast<volatile uint8_t*>(mapCamPtr + kMapCamPanUnlockOffset) = 2u;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 bool NativeMapCamReader::filterMenuExpanded() const {
     // At level one the player can still be choosing a category with the
     // entire list open. Only the next Back closes the list and restores the tabs.
@@ -775,6 +810,16 @@ MapPanels NativeMapCamReader::panelBounds() const {
     result.mission = readPanelSeh(m_base, m_lastCam, PanelSlot::Mission);
     result.categoryColumn = readPanelSeh(m_base, m_lastCam, PanelSlot::Categories);
     return result;
+}
+
+uint32_t NativeMapCamReader::lockedBlipHandle() const {
+    if (!m_verified || !ptrOk(m_lastCam)) return 0u;
+    return readLockedBlipSeh(m_base, m_lastCam);
+}
+
+bool NativeMapCamReader::unlockLockedBlip(uint32_t handle) const {
+    if (!m_verified || !handle || !ptrOk(m_lastCam)) return false;
+    return unlockLockedBlipSeh(m_base, m_lastCam, handle);
 }
 
 bool NativeMapCamReader::readObjects(void* camOut, void* mgrOut, size_t bytes) const {

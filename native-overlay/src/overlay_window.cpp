@@ -46,6 +46,40 @@ bool pauseMapLiveOwned(bool nativeMapActive, bool gamePaused) {
 #endif
 }
 
+// Releases the game's pause-map hover/zoom blip lock when a live flush hides or reassigns
+// the mod blip currently snapped by mapCam, avoiding stale tooltips and zoom jumps to parked slots.
+class LockedBlipUnlocker {
+public:
+    void capture(const NativeMapCamReader& cam, const BlipTracker& tracker, bool pausedMap) {
+        m_probeHandle = pausedMap ? cam.lockedBlipHandle() : 0u;
+        m_before = m_probeHandle ? tracker.liveHandleState(m_probeHandle) : BlipTracker::LiveHandleState{};
+    }
+
+    void finish(const NativeMapCamReader& cam, const BlipTracker& tracker, bool pausedMap, double nowSec) {
+        if (!pausedMap || !m_probeHandle) return;
+        const auto after = tracker.liveHandleState(m_probeHandle);
+        if (!BlipTracker::shouldUnlockBlip(m_before, after)) return;
+        cam.unlockLockedBlip(m_probeHandle);
+        m_pendingHandle = m_probeHandle;
+        m_pendingUntilSec = nowSec + 0.10;
+    }
+
+    void tick(const NativeMapCamReader& cam, bool pausedMap, double nowSec) {
+        if (!m_pendingHandle) return;
+        if (!pausedMap || nowSec >= m_pendingUntilSec || cam.lockedBlipHandle() != m_pendingHandle) {
+            m_pendingHandle = 0u;
+            return;
+        }
+        cam.unlockLockedBlip(m_pendingHandle);
+    }
+
+private:
+    uint32_t m_probeHandle = 0u;
+    BlipTracker::LiveHandleState m_before{};
+    uint32_t m_pendingHandle = 0u;
+    double m_pendingUntilSec = 0.0;
+};
+
 struct FindGameCtx {
     DWORD pid = 0;
     HWND exclude = nullptr;
@@ -875,6 +909,7 @@ void OverlayWindow::threadMain() {
     bool maskExpanded = false;
     MapPanels maskedPanels{};
     float maskW = 0, maskH = 0;
+    LockedBlipUnlocker blipUnlocker;
 
     // Less and less often, up to a minute: a system that cannot show the overlay would make a device each time for nothing
     constexpr double kGraphicsWaitSec = 2.0, kGraphicsMaxWaitSec = 60.0;
@@ -1512,8 +1547,10 @@ void OverlayWindow::threadMain() {
                     m_bridge->setLiveView(view);
                 }
                 bool partial = false;
+                blipUnlocker.capture(m_mapCam, tracker, pausedMap);
                 const bool applied = pausedMap && tracker.flushView(
                     *m_bridge, GetTickCount64(), &partial, fullMap && ranked ? &pinSelection : nullptr);
+                blipUnlocker.finish(m_mapCam, tracker, pausedMap, nowSec);
                 if (pausedMap && fullMap && tracker.fading() && !m_bridge->livePending.load()) {
                     const auto pool = LiveMapPool::open(m_bridge->gameBase, m_bridge->gameVersion);
                     if (!tracker.advanceFade(pool, view, nowSec, m_bridge->liveCollected, m_bridge->filterPins)) {
@@ -1533,6 +1570,7 @@ void OverlayWindow::threadMain() {
                 lastView = view;
             }
         }
+        blipUnlocker.tick(m_mapCam, pausedMap, nowSec);
         const bool readyMap = fullMap && pausedMap && !filtersDirty;
         m_state.drawMissingPins = (wantsGame && !fullMap) ||
             (readyMap && view.useOverlayAlpha && m_state.gamePinIds.size() < pinSelection.requested);

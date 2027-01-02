@@ -1163,6 +1163,136 @@ void checkCollectedPin(const lmap::LiveMapPool& pool, uint32_t style) {
     present(0);
     std::puts("[PASS] Live updates reject stale handles, mismatched revisions and substituted artwork");
 }
+
+void checkLockedBlipUnlock() {
+    using Pin = lmap::LiveMapPin;
+    using Pool = lmap::LiveMapPool;
+    using State = lmap::BlipTracker::LiveHandleState;
+    constexpr unsigned count = 2;
+    std::vector<uint8_t> slots(count * Pool::stride);
+    std::vector<TestLocation> locations(count);
+    std::vector<uint32_t> flags(count, 0x01000001u);
+    alignas(8) uint8_t header[0x38]{};
+    const uint8_t* addr = header;
+    Pool pool{&addr, header, slots.data(), flags.data(), count, 1u, TestLocation::fixedTable};
+    std::memcpy(header, &pool.slots, 8);
+    std::memcpy(header + 0x28, &pool.flags, 8);
+
+    VariantApi api;
+    ArtApi::instance = &api;
+    lmap::ViseMapIcons bank;
+    CHECK(bank.attachTo(ArtApi::attach, VariantApi::add));
+    auto family = std::make_shared<lmap::IconFamily>();
+    family->initial = 4;
+    for (auto& cell : family->cells)
+        cell = std::make_shared<lmap::IconPixels>(lmap::IconPixels{std::vector<uint8_t>(32 * 32 * 4, 255), 32, 32});
+    lmap::IconCatalog catalog{{"eggs", family}, {"other", family}};
+    CHECK(bank.startCatalog(catalog));
+    const auto style = bank.worldStyle();
+    const auto art = bank.categoryArt("eggs");
+    CHECK(style && art);
+    while (bank.pendingArtwork()) CHECK(bank.preparePicture());
+
+    alignas(16) uint8_t original[0x70]{};
+    const auto record = reinterpret_cast<uintptr_t>(original);
+    const uint32_t revisionKey = 0x4D535092u;
+    std::memcpy(original + 0x5C, &revisionKey, 4);
+
+    lmap::BlipTracker tracker;
+    tracker.setIcons(bank);
+    const int h0 = (0 << 8) | 1;
+    const int h1 = (1 << 8) | 1;
+    const int stockHandle = (99 << 8) | 1;
+    for (unsigned i = 0; i < count; ++i) {
+        const int h = (int(i) << 8) | 1;
+        auto* p = pool.slots + i * Pool::stride;
+        const auto xy = Pin::bits(float(100 + i * 50), -200.f), scale = Pin::bits(1.f, 1.f);
+        std::memcpy(p + 0x140, &h, 4);
+        std::memcpy(p + 0x88, &style, 4);
+        p[0x114] = 1;
+        std::memcpy(p + 0xD0, &xy, 8);
+        std::memcpy(p + 0xE8, &scale, 8);
+        std::memcpy(p + 0xE0, &record, 8);
+        std::memcpy(p + 0x100, &art->baseKey, 4);
+        locations[i].attach(p);
+        auto pin = Pin::pending(style, float(100 + i * 50), -200.f, 1.f, 42.f);
+        pin.art = art;
+        CHECK(bank.claimLabel(i + 1, "Marker " + std::to_string(i)));
+        tracker.track(1000u + i, 2000u + i, {float(100 + i * 50), -200.f, 42.f}, h, 0, style, pin, i + 1,
+                      "Marker " + std::to_string(i));
+    }
+
+    lmap::MapPinView view{true, 0, 0, 1.f, true, 0, 4, false, true};
+    std::unordered_set<uint64_t> collected;
+    std::unordered_set<uint64_t> filtered{1000u, 1001u};
+    std::vector<lmap::PausePin> choices{
+        {1000u, 100., -200., "eggs", "Ritual"},
+        {1001u, 150., -200., "other", "Other"},
+    };
+    size_t skipped = 0;
+    CHECK(tracker.present(pool, view, skipped, collected, {}, nullptr, &filtered, &choices) == count && !skipped);
+
+    // 1. Stock game blip (unowned) never triggers an unlock.
+    const State stockBefore = tracker.liveHandleState(stockHandle);
+    CHECK(!stockBefore.owned && !lmap::BlipTracker::shouldUnlockBlip(stockBefore, stockBefore));
+
+    // 2. Collecting a hovered marker while showCollected is true keeps the pin visible -> no unlock.
+    State before = tracker.liveHandleState(h0);
+    CHECK(before.owned && before.visible && before.marker == 1000u);
+    collected.insert(1000u);
+    CHECK(tracker.present(pool, view, skipped, collected, {}, nullptr, &filtered, &choices) == count && !skipped);
+    State after = tracker.liveHandleState(h0);
+    CHECK(after.owned && after.visible && after.marker == 1000u);
+    CHECK(!lmap::BlipTracker::shouldUnlockBlip(before, after));
+
+    // 3. Toggling an unrelated category while h0 stays visible -> no unlock.
+    before = tracker.liveHandleState(h0);
+    filtered = {1000u};
+    choices = {{1000u, 100., -200., "eggs", "Ritual", true}};
+    CHECK(tracker.present(pool, view, skipped, collected, {}, nullptr, &filtered, &choices) == count && !skipped);
+    after = tracker.liveHandleState(h0);
+    CHECK(after.owned && after.visible && after.marker == 1000u);
+    CHECK(!lmap::BlipTracker::shouldUnlockBlip(before, after));
+
+    // 4. Hiding collected markers (or pressing quick-collect with hideCollected on) parks h0 -> unlock.
+    before = tracker.liveHandleState(h0);
+    view.showCollected = false;
+    filtered.clear();
+    choices.clear();
+    CHECK(tracker.present(pool, view, skipped, collected, {}, nullptr, &filtered, &choices) == count && !skipped);
+    after = tracker.liveHandleState(h0);
+    CHECK(after.owned && !after.visible);
+    CHECK(lmap::BlipTracker::shouldUnlockBlip(before, after));
+
+    // 5. Category disabled and slot immediately borrowed by another marker -> same handle, new marker -> unlock.
+    view.showCollected = true;
+    collected.clear();
+    filtered = {1000u, 1001u};
+    choices = {{1000u, 100., -200., "eggs", "Ritual"}, {1001u, 150., -200., "other", "Other"}};
+    CHECK(tracker.present(pool, view, skipped, collected, {}, nullptr, &filtered, &choices) == count && !skipped);
+    before = tracker.liveHandleState(h0);
+    CHECK(before.owned && before.visible && before.marker == 1000u);
+    filtered = {1001u, 3000u};
+    choices = {{1001u, 150., -200., "other", "Other"}, {3000u, 900., 900., "other", "Borrowed"}};
+    CHECK(tracker.present(pool, view, skipped, collected, {}, nullptr, &filtered, &choices) == count && !skipped);
+    after = tracker.liveHandleState(h0);
+    CHECK(after.owned && after.visible && after.marker == 3000u);
+    CHECK(lmap::BlipTracker::shouldUnlockBlip(before, after));
+
+    // 6. Disabling category without replacement parks h1 -> unlock.
+    before = tracker.liveHandleState(h1);
+    CHECK(before.owned && before.visible && before.marker == 1001u);
+    filtered = {3000u};
+    choices = {{3000u, 900., 900., "other", "Borrowed"}};
+    CHECK(tracker.present(pool, view, skipped, collected, {}, nullptr, &filtered, &choices) == count && !skipped);
+    after = tracker.liveHandleState(h1);
+    CHECK(after.owned && !after.visible);
+    CHECK(lmap::BlipTracker::shouldUnlockBlip(before, after));
+
+    bank.releaseAll();
+    ArtApi::instance = nullptr;
+    std::puts("[PASS] Hiding, collecting-to-hide, or borrowing a locked live blip requests pause-map unlock while keeping visible and stock blips intact");
+}
 }
 
 int main() {
@@ -1174,6 +1304,7 @@ int main() {
     checkRendererArtwork();
     checkViewPriority();
     checkFilterSwap();
+    checkLockedBlipUnlock();
     vh::api().nativeInit = [](uint64_t id) { native = id; argCount = 0; };
     vh::api().nativePush64 = [](uint64_t v) { arg = v; ++argCount; };
     vh::api().nativeCall = call;

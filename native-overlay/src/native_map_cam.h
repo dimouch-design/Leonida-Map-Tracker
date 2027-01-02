@@ -355,6 +355,11 @@ public:
     // The game's current UI is independent of camera sync delay.
     bool filterMenuExpanded() const;
     MapPanels panelBounds() const;
+    // Handle of the pause-map blip currently snapped/locked by the game's map camera, or 0 if none.
+    uint32_t lockedBlipHandle() const;
+    // Ask the game's pause-map camera to release its hover/zoom lock when it still holds `handle`,
+    // using the same pan-unlock countdown the game writes during map panning.
+    bool unlockLockedBlip(uint32_t handle) const;
 
     double gameFrameSec() const { return m_syncBuf.estGameFrameSec(); }
     int gameFrameSamples() const { return m_syncBuf.frameSamples(); }

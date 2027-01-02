@@ -738,6 +738,28 @@ public:
 
     size_t handleCount() const { return handles.size(); }
 
+    struct LiveHandleState {
+        bool owned = false;
+        bool visible = false;
+        uint64_t marker = 0;
+    };
+
+    // O(1) snapshot of whether `handle` is one of our live pause-map pins, visible, and which marker it shows.
+    LiveHandleState liveHandleState(uint32_t handle) const {
+        if (!handle) return {};
+        const auto found = handles.find(static_cast<int>(handle));
+        if (found == handles.end()) return {};
+        const auto& e = *found->second;
+        if (e.pin.id != static_cast<int>(handle) || !e.live.style || e.leaving) return {};
+        return {true, e.live.slot != 0 && e.live.current != 0, e.displayed};
+    }
+
+    // Release the game's blip hover/zoom lock if our tracked handle was hidden, retired, or lent to another marker.
+    static bool shouldUnlockBlip(const LiveHandleState& before, const LiveHandleState& after) {
+        if (before.owned) return !after.owned || !after.visible || after.marker != before.marker;
+        return after.owned && !after.visible;
+    }
+
     // Include pending removal until the pin disappears, but never a lone area.
     std::vector<SharedBridge::GamePin> gamePins() const {
         std::vector<SharedBridge::GamePin> pins;
