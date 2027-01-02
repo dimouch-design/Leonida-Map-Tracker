@@ -1,5 +1,7 @@
 The list of the 100% checklist (lines, goals, weights and codes) in native-overlay/src/game_progress.h
 comes from SumoNoir Achievements, https://github.com/Sumo1433/SumoNoir-Achievements
+What the game sends about its achievements, and where (native-overlay/src/achievements.h and .cpp), and the list of
+the achievements (native-overlay/src/achievement_list.h) were learnt from it too.
 
 MIT License
 

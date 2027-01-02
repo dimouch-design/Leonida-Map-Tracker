@@ -2,6 +2,19 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.56 — 2 janvier 2027
+
+- **Les 54 succès du jeu, dans la page Succès** : ce qui est en cours avec sa barre, ce qui reste à faire, et ce qui est gagné. Chacun dit ce qu'il demande, dans les 10 langues du mod ; les noms restent en anglais. Aucun autre mod n'est nécessaire.
+- **Ce que vous avez déjà gagné est retrouvé tout seul** : le jeu redonne l'avancement de ses succès à chaque chargement de partie, en moins d'une minute. Il ne dit pas quand ils ont été gagnés : ceux d'avant cette version ont une coche, les suivants ont leur date.
+- **« SUCCÈS GAGNÉ » en grand dans le jeu**, avec le nom du succès et un son, quelques secondes après l'avoir gagné. Le message est dessiné par le jeu lui-même, avec VISE ; sans VISE, vous entendez le son et le message attend l'ouverture de la carte ou du menu. En russe, polonais, chinois et arabe, le titre est en anglais, car la police du jeu n'a pas forcément ces lettres. Il se coupe dans Réglages > Les plus utiles.
+- **« ➜ » mène au lieu le plus proche** pour les succès liés à la carte : cascades, stands de tir, courses, drones, méditation, WAiNK, cartes, gangs, grandes banques…
+- **Cinq succès secrets restent cachés** jusqu'à ce que vous cliquiez dessus.
+- **Sur l'accueil, les deux succès les plus proches de la fin.**
+- **Avec un autre mod de succès** (Meritline, par exemple), les deux fonctionnent ensemble et le mod n'annonce rien, pour ne pas le dire deux fois.
+- **Pour lire les succès, le mod se branche sur les messages que le jeu envoie**, sans rien y changer, et seulement sur la version du jeu qu'il connaît. Il ne garde que le numéro de chaque succès, son pourcentage et le jour où il est gagné, dans `stats.json`, sur votre PC. Il ne modifie aucun succès.
+- **Sous PengVIn (Linux)**, les succès du jeu ne peuvent pas encore être lus : la page le dit, et les badges fonctionnent comme avant.
+- L'endroit où le jeu donne ses succès a été compris grâce à [SumoNoir Achievements](https://github.com/Sumo1433/SumoNoir-Achievements), de SumoNoir (MIT). Merci !
+
 ## 1.55 — 1er janvier 2027
 
 - **Un nouveau menu, centré sur votre partie.** Il s'ouvre sur un accueil : l'avancement du jeu, votre session, ce qui est bientôt fini avec un bouton « Y aller », vos objets des sept derniers jours et votre dernier badge. Six pages avec leur icône : Accueil, Carte, Progrès, Stats, Succès, Réglages.

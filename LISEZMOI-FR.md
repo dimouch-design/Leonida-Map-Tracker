@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.55`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.56`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -130,6 +130,16 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 - **Taille de l'interface** (`ui_scale`, 0,8 à 1,5) : l'image est dessinée au DPI de la fenêtre multiplié par cette taille (`uiDpi()`), et la souris lue de même ; `renderNativeMapPins` divise le rayon des icônes par la taille pour qu'elles n'en dépendent pas.
 - **Icônes des déchets** : 11 dessins (`armchair` à `rim`) dans `scripts/data/arcade_icons.txt` (Arcade), avec leurs versions Néon et Stickers dans les planches `assets/icons`.
 - **CI** : `.github/workflows/build.yml` compile le mod et lance les deux tests sous Windows.
+
+### Succès du jeu (1.56)
+
+- **Lecture** : `achievements.cpp` remplace, dans la table des imports du jeu, l'adresse de `HCHttpCallRequestSetRequestBodyBytes` et de `HCHttpCallRequestSetRequestBodyString` (`libHttpClient.GDK.dll`). Chaque appel continue vers la fonction d'avant sans changement. Le corps JSON `progressUpdate` donne `id` et `percentComplete` ; rien d'autre n'est gardé. Larp vide l'index des imports de l'image : la liste est lue à sa place dans le build connu (`kGameImportList`), et les noms des deux fonctions sont vérifiés. Sinon, rien n'est installé et la page le dit.
+- **Début** : un fil lancé au chargement du module, 8 s après, pour passer après les autres mods de succès (le script du mod ne démarre que plus d'une minute après le jeu). `AchievementWatch::others()` dit si l'adresse menait déjà à un autre mod : dans ce cas, pas d'annonce.
+- **Nouveau ou redonné ?** `AchievementFeed` (`achievement_list.h`) : rien n'est nouveau avant la fin du premier envoi (15 s de silence, ou 90 s de jeu sans rien) ; ensuite, un succès gagné au milieu d'autres qui n'ont pas bougé vient d'un chargement.
+- **Annonce** : `game_notice.h`, `notice_show` de VISE, genre « big ». Au journal : `Achievements: 26 told, 12 won`, puis `Achievements: number N won`. `achievement_notice=0` la coupe.
+- **Enregistrement** : `stats.json`, `"achievements":{"7":[100,20270102]}` : pourcentage, puis jour (0 : pas gagné ; 1 : gagné, jour inconnu).
+- **Textes** : `ach.N.about` dans `assets/data/lang` ; icônes et lieux dans `achievement_list.h`.
+- Essai : compilé avec `LMAP_ACHIEVEMENT_TRIAL`, le mod affiche le message écrit dans `LeonidaMap\succes_message.txt` (`genre 0-4|titre|texte`).
 
 ### Menu, stats et badges (1.55)
 
