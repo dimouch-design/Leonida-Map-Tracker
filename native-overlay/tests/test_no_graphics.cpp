@@ -16,6 +16,7 @@
 #include <set>
 #include <string>
 #include <unordered_map>
+#include "../src/menu_mouse.h"
 #include "../src/overlay_window.h"
 #include "../src/blip_tracker.h"
 #include "../src/vicehook_dyn.h"
@@ -69,6 +70,15 @@ extern "C" HRESULT WINAPI D3D11CreateDevice(IDXGIAdapter* adapter, D3D_DRIVER_TY
     if (!(expr)) { std::fprintf(stderr, "[FAIL] Line %d: %s\n", __LINE__, #expr); ++failures; } \
 } while (0)
 
+// Another mod on the menu's window, as the keyboard and mouse one of #42
+static WNDPROC g_menuProc = nullptr;
+static std::atomic<int> g_spiedClicks{0}, g_spiedKept{0};
+static LRESULT CALLBACK spyProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
+    if (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONUP || msg == WM_MOUSEWHEEL) ++g_spiedClicks;
+    if (msg == lmap::kMsgMenuMouse) ++g_spiedKept;
+    return CallWindowProcW(g_menuProc, h, msg, w, l);
+}
+
 int main(int argc, char** argv) {
     namespace fs = std::filesystem;
     int failures = 0;
@@ -116,6 +126,15 @@ int main(int argc, char** argv) {
     CHECK(g_attempts > 0);
     pumpFor(1.5, shown);
     CHECK(window && !shown());  // nothing to show: the game stays in view
+
+    if (window) {
+        // A click kept from the game goes to the menu, not through a mod that listens to its window (#42)
+        g_menuProc = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(spyProc)));
+        for (const UINT msg : {WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEWHEEL}) SendMessageW(window, lmap::kMsgMenuMouse, 0, msg);
+        CHECK(g_spiedKept == 3 && g_spiedClicks == 0);
+        SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(g_menuProc));
+        if (g_spiedClicks == 0) std::puts("[PASS] A click kept from the game does not go through another mod on the menu's window");
+    }
 
     bridge.toggleMenuRequested = true;
     pumpFor(0.5, shown);

@@ -1895,7 +1895,14 @@ LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
             if (m_state.menuOpen && GetForegroundWindow() != hwnd) SetForegroundWindow(hwnd);
             if (lParam != WM_MOUSEWHEEL) ScreenToClient(hwnd, &pt);  // the wheel's place is on the screen
             m_clickFromHook = true;
-            const LRESULT done = SendMessageW(hwnd, static_cast<UINT>(lParam), wParam, MAKELPARAM(pt.x, pt.y));
+            // Straight to the menu: a mod for the keyboard and mouse puts its own procedure on each window of the
+            // game's program that comes to the front, this one included, and a click sent here was one on the map (#42)
+            static bool told = false;
+            if (!told && GetWindowLongPtrW(hwnd, GWLP_WNDPROC) != reinterpret_cast<LONG_PTR>(&OverlayWindow::wndProcStatic)) {
+                told = true;
+                vh::log("Menu: another mod listens to the menu's window; the clicks kept from the game no longer go through it");
+            }
+            const LRESULT done = wndProc(hwnd, static_cast<UINT>(lParam), wParam, MAKELPARAM(pt.x, pt.y));
             m_clickFromHook = false;
             return done;
         }
