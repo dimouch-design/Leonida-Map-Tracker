@@ -27,9 +27,12 @@ public:
     }
     // At most 255 bytes of UTF-8 each
     vise_status_t toast(const char* title, const char* body, float seconds) const {
+        return show(VISE_GAMEUI_NOTICE_TOAST, title, body, seconds);
+    }
+    vise_status_t show(vise_gameui_notice_kind_t kind, const char* title, const char* body, float seconds) const {
         if (!m_ok) return VISE_ERR_NOT_SUPPORTED;
         uint32_t id = 0;
-        return m_api.notice_show(m_api.ctx, VISE_GAMEUI_NOTICE_TOAST, title, body, 0, seconds, nullptr, 0, &id);
+        return m_api.notice_show(m_api.ctx, kind, title, body, 0, seconds, nullptr, 0, &id);
     }
 
 private:

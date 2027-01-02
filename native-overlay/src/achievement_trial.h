@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -48,6 +49,7 @@ public:
             write("== session, Leonida's script starts");
         }
         frames(nowMs);
+        if (playing) asked(nowMs);
         const auto state = m_state.load();
         if (!m_settled && state != AchievementWatch::State::Waiting) {
             m_settled = true;
@@ -87,6 +89,30 @@ public:
         }
     }
 
+    // A message asked for from outside while the game runs: LeonidaMap\succes_message.txt, "kind 0-4|seconds|title|body"
+    void asked(uint64_t nowMs) {
+        if (nowMs < m_askMs) return;
+        m_askMs = nowMs + 1000;
+        const auto path = m_file.parent_path() / "succes_message.txt";
+        std::error_code ec;
+        if (!std::filesystem::exists(path, ec)) return;
+        std::string kind, seconds, title, body;
+        {
+            std::ifstream in(path);
+            std::getline(in, kind, '|');
+            std::getline(in, seconds, '|');
+            std::getline(in, title, '|');
+            std::getline(in, body);
+        }
+        std::filesystem::remove(path, ec);
+        const int k = std::atoi(kind.c_str());
+        if (k < 0 || k > 4 || !m_gameNotice.attach()) return;
+        const auto answer = m_gameNotice.show(static_cast<vise_gameui_notice_kind_t>(k), title.c_str(), body.c_str(),
+                                              static_cast<float>(std::atof(seconds.c_str())));
+        write("asked: kind " + std::to_string(k) + ", VISE answers " + std::to_string(static_cast<int>(answer)) + ", frames a second " +
+              std::to_string(m_fps));
+    }
+
     void stop() {
         if (m_stopped.exchange(true)) return;
         {
@@ -122,7 +148,7 @@ private:
     GameNotice m_gameNotice;
     std::filesystem::path m_file;
     std::array<int, kAchievements + 1> m_percent = [] { std::array<int, kAchievements + 1> a; a.fill(-1); return a; }();
-    uint64_t m_startMs = 0, m_nextMs = 0, m_lastTold = 0, m_notice = 0, m_fpsMs = 0, m_frames = 0;
+    uint64_t m_startMs = 0, m_nextMs = 0, m_lastTold = 0, m_askMs = 0, m_notice = 0, m_fpsMs = 0, m_frames = 0;
     int m_fps = 0, m_after = 0, m_tries = 0;
     bool m_settled = false, m_waitTold = false;
     std::atomic<bool> m_stopped{false};
