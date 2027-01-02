@@ -169,7 +169,7 @@ Abre el mapa y pulsa `N`. En los ajustes, en «Idioma / Language», elige **Espa
 </p>
 
 - **En el mapa de pausa:** más de 7.700 marcadores: los de MapGenie y los 645 que solo tiene Gamersky (eventos aleatorios, easter eggs, misiones…). Estos últimos están ocultos al principio. Quedan bien colocados también en formato ultrapanorámico. Al pasar por encima aparece una ficha con título, lugar, distancia y estado, **con el ratón o con el círculo de selección del mando**. Con el mando: **mantén Y/△** para marcar como encontrado el objeto de la ficha, **mantén X/□** para teletransportarte allí (fuera de los iconos del juego, X también pone un marcador del juego; una pulsación corta de X lo quita).
-- **Cajas, cajas fuertes y otros lugares:** 1.411 cajas amarillas, 133 contenedores y 277 cajones SCOOP, 321 cajas fuertes (con su código si se conoce), 519 encuentros en la calle y más. Ocultos al principio.
+- **Cajas, cajas fuertes y otros lugares:** 1.411 cajas amarillas, 133 contenedores y 277 cajones SCOOP, 309 cajas fuertes (con su código si se conoce), 519 encuentros en la calle y más. Ocultos al principio.
 - **Qué hay que hacer:** la ficha dice lo que pide el lugar (recoger, escanear, acrobacia, carrera…). Un lugar de atraco que el juego mantiene cerrado lleva una señal de prohibido.
 - **Filtros en doce familias**, que se muestran u ocultan con un clic; «›» abre sus categorías una a una.
 - **Filtros y plantillas:** los filtros se conservan hasta la siguiente sesión. Puedes guardar con un nombre hasta ocho combinaciones propias.

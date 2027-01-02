@@ -169,7 +169,7 @@ Laufen die Symbole beim Verschieben der Karte voraus oder hinterher? Dann probie
 </p>
 
 - **Auf der Pausenkarte:** über 7.700 Markierungen: die von MapGenie, ergänzt um die 645, die nur Gamersky hat (Zufallsereignisse, Easter Eggs, Missionen…). Die ergänzten sind anfangs ausgeblendet. Sie sitzen auch im Ultrawide-Format richtig. Beim Überfahren erscheint eine Detailkarte mit Titel, Ort, Entfernung und Status, **mit der Maus oder dem Auswahlkreis des Controllers**. Mit dem Controller: **Y/△ halten**, um das Objekt der Detailkarte als gefunden zu markieren, **X/□ halten**, um dorthin zu teleportieren (abseits der Symbole des Spiels setzt X auch eine Markierung des Spiels; kurz X drücken entfernt sie).
-- **Kisten, Tresore und weitere Orte:** 1.411 gelbe Kisten, 133 SCOOP-Container und 277 SCOOP-Kisten, 321 Tresore (mit Code, wenn er bekannt ist), 519 Begegnungen auf der Straße und mehr. Anfangs ausgeblendet.
+- **Kisten, Tresore und weitere Orte:** 1.411 gelbe Kisten, 133 SCOOP-Container und 277 SCOOP-Kisten, 309 Tresore (mit Code, wenn er bekannt ist), 519 Begegnungen auf der Straße und mehr. Anfangs ausgeblendet.
 - **Was zu tun ist:** Die Detailkarte sagt, was der Ort verlangt (aufheben, scannen, Stunt, Rennen…). Ein Überfallort, den das Spiel geschlossen hält, trägt ein Sperrschild.
 - **Filter in zwölf Familien**, mit einem Klick gezeigt oder ausgeblendet; „›“ öffnet die Kategorien einzeln.
 - **Filter und Vorlagen:** Filter bleiben bis zur nächsten Sitzung erhalten. Bis zu acht eigene Zusammenstellungen speicherst du unter einem Namen.

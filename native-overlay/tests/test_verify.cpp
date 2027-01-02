@@ -3498,6 +3498,16 @@ int main(int argc, char** argv) {
                     {"Shooting Range", "Activities", "blip_emoji_gun"},
                     {"Ammu-Nation", "Points of Interest", "blip_emoji_gun"},
                     {"Club", "Points of Interest", "blip_emoji_party"},
+                    // the groups of 1.53, which had none (issue 42)
+                    {"Yellow Box", "Loot", "blip_cash"},
+                    {"SCOOP Container", "Loot", "blip_van"},
+                    {"SCOOP Crate", "Loot", "blip_van"},
+                    {"Safe with a Code", "Loot", "blip_lock"},
+                    {"Other Safe", "Loot", "blip_lock"},
+                    {"Keypad Door", "More Places", "blip_lock"},
+                    {"Street Encounter", "More Places", "blip_npc"},
+                    {"Helipad", "More Places", "blip_plane"},
+                    {"Kirk Effigy", "More Places", ""},
                     // their groups keep theirs
                     {"ATM (Towable)", "Robberies", "blip_cash"},
                     {"Stunt Jump", "Stunts", "blip_car"},
@@ -3509,7 +3519,7 @@ int main(int argc, char** argv) {
                 }
                 // A name the game does not have gives an invisible blip: only those seen in game
                 const std::set<std::string> seen = {"", "blip_weapon_pistol", "blip_cash", "blip_car", "blip_boat", "blip_plane",
-                    "blip_lock", "blip_npc", "blip_emoji_skull", "blip_emoji_camera", "blip_emoji_money", "blip_emoji_fire",
+                    "blip_lock", "blip_npc", "blip_van", "blip_emoji_skull", "blip_emoji_camera", "blip_emoji_money", "blip_emoji_fire",
                     "blip_emoji_heart", "blip_emoji_star", "blip_emoji_eyes", "blip_emoji_diamond", "blip_emoji_gun",
                     "blip_emoji_party", "blip_emoji_poop", "blip_emoji_sunglasses"};
                 for (const auto& rule : iconRules.rules()) CHECK(seen.count(rule.sprite) == 1);

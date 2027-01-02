@@ -197,7 +197,7 @@ Jeu fermé, remplacez `LeonidaNativeMap.asi` et les dossiers `data` et `icons` (
   <br><sub>La carte du jeu avec les icônes du mod et la fiche d'un objet (capture de la 1.33, thème Stickers, sous VISE).</sub>
 </p>
 
-- **Plus de 7 700 marqueurs, posés au bon endroit**, y compris sur écran ultralarge, sans clignotement pendant les déplacements : ceux de MapGenie, complétés par ce que seul Gamersky avait (645 marqueurs : événements aléatoires, easter eggs, missions…), et 1 411 coffres jaunes, 133 conteneurs et 277 caisses SCOOP, 321 coffres-forts avec leur code s'il est connu, 519 rencontres de rue et d'autres lieux. Les ajouts sont éteints au départ.
+- **Plus de 7 700 marqueurs, posés au bon endroit**, y compris sur écran ultralarge, sans clignotement pendant les déplacements : ceux de MapGenie, complétés par ce que seul Gamersky avait (645 marqueurs : événements aléatoires, easter eggs, missions…), et 1 411 coffres jaunes, 133 conteneurs et 277 caisses SCOOP, 309 coffres-forts avec leur code s'il est connu, 519 rencontres de rue et d'autres lieux. Les ajouts sont éteints au départ.
 - **Une fiche détaillée** au survol : titre, emplacement expliqué en français (3 155 descriptions traduites), distance, déjà collecté ou non, et **ce qu'il y a à faire** (à ramasser, à scanner, cascade, course…).
 - **À la souris comme à la manette** : la fiche s'ouvre aussi quand le sélecteur de la manette passe sur une icône. **Maintenir Y/△** la marque trouvée, **maintenir X/□** y téléporte (loin des icônes du jeu, X pose aussi un repère du jeu : un appui court sur X le retire).
 - **Fermé pour l'instant** : un lieu de braquage que le jeu garde fermé porte un sens interdit, et sa fiche dit « Fermé actuellement ». Après un braquage, elle donne aussi une heure de réouverture estimée.
@@ -268,8 +268,12 @@ Réglage « Cercle de recherche » (aussi dans le menu à la manette) : 25, 50, 
 |---|---|
 | Variantes d'armes | pistolet |
 | Braquages, distributeurs remorquables | billets |
-| Coffres-forts | cadenas |
-| Contacts | personnage |
+| Coffres-forts, portes à code | cadenas |
+| Coffres jaunes | billets |
+| Conteneurs et caisses SCOOP | camionnette |
+| Rencontres de rue | point blanc |
+| Héliports | avion |
+| Contacts | point blanc |
 | Labos Kitty Litter | emoji caca |
 | Bijouteries | diamant |
 | Doublons d'or, trésors de Kenton | visage « argent » |

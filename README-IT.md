@@ -169,7 +169,7 @@ Le icone anticipano o restano indietro quando sposti la mappa? Allora prova la s
 </p>
 
 - **Sulla mappa di pausa:** oltre 7.700 indicatori: quelli di MapGenie e i 645 che ha solo Gamersky (eventi casuali, easter egg, missioni…). Questi ultimi all'inizio sono nascosti. Sono al posto giusto anche in formato ultrawide. Passandoci sopra appare una scheda con titolo, luogo, distanza e stato, **con il mouse o con il cerchio di selezione del controller**. Con il controller: **tieni premuto Y/△** per segnare come trovato l'oggetto della scheda, **tieni premuto X/□** per teletrasportarti lì (lontano dalle icone del gioco, X mette anche un segnalino del gioco; una pressione breve di X lo toglie).
-- **Casse, casseforti e altri luoghi:** 1.411 casse gialle, 133 container e 277 casse SCOOP, 321 casseforti (con il codice, se noto), 519 incontri per strada e altro. Nascosti all’inizio.
+- **Casse, casseforti e altri luoghi:** 1.411 casse gialle, 133 container e 277 casse SCOOP, 309 casseforti (con il codice, se noto), 519 incontri per strada e altro. Nascosti all’inizio.
 - **Cosa c’è da fare:** la scheda dice cosa chiede il luogo (raccogliere, scansionare, acrobazia, gara…). Un luogo di rapina che il gioco tiene chiuso porta un segnale di divieto.
 - **Filtri in dodici famiglie**, da mostrare o nascondere con un clic; «›» apre le categorie una per una.
 - **Filtri e preset:** i filtri restano fino alla sessione successiva. Puoi salvare fino a otto combinazioni personali con un nome.

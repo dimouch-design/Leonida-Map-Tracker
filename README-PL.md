@@ -169,7 +169,7 @@ Ikony wyprzedzają mapę albo za nią nie nadążają, gdy ją przesuwasz? Spró
 </p>
 
 - **Na mapie pauzy:** ponad 7700 znaczników: te z MapGenie i 645, które ma tylko Gamersky (zdarzenia losowe, easter eggi, misje…). Te dodane są na początku ukryte. Są na swoim miejscu także w formacie ultrawide. Po najechaniu pojawia się karta szczegółów z tytułem, miejscem, odległością i stanem, **myszą albo kołem wyboru pada**. Na padzie: **przytrzymaj Y/△**, żeby oznaczyć obiekt z karty jako znaleziony, **przytrzymaj X/□**, żeby się tam teleportować (poza ikonami gry X stawia też znacznik gry; krótkie X go usuwa).
-- **Skrzynki, sejfy i inne miejsca:** 1411 żółtych skrzynek, 133 kontenery i 277 skrzyń SCOOP, 321 sejfów (z kodem, jeśli jest znany), 519 spotkań na ulicy i więcej. Na początku ukryte.
+- **Skrzynki, sejfy i inne miejsca:** 1411 żółtych skrzynek, 133 kontenery i 277 skrzyń SCOOP, 309 sejfów (z kodem, jeśli jest znany), 519 spotkań na ulicy i więcej. Na początku ukryte.
 - **Co jest do zrobienia:** karta mówi, czego wymaga miejsce (podnieść, zeskanować, akrobacja, wyścig…). Miejsce napadu, które gra trzyma zamknięte, ma znak zakazu wjazdu.
 - **Filtry w dwunastu rodzinach**, pokazywane lub ukrywane jednym kliknięciem; „›” otwiera kategorie jedna po drugiej.
 - **Filtry i zestawy:** filtry zostają do następnej sesji. Do ośmiu własnych zestawień zapisujesz pod nazwą.

@@ -533,9 +533,9 @@ int main(int argc, char** argv) {
         }
     };
     if (cluster) {
-        checkSource("en", "both", lmap::MapSource::MapGenie, 7708, 93);
+        checkSource("en", "both", lmap::MapSource::MapGenie, 7696, 93);
         checkSource("zh", "gamersky", lmap::MapSource::Gamersky, 4646, 76);
-        checkSource("zh", "both", lmap::MapSource::Both, 12354, 96);
+        checkSource("zh", "both", lmap::MapSource::Both, 12342, 96);
     }
     DestroyWindow(g_game);
     std::error_code ec;

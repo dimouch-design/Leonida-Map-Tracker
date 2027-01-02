@@ -1138,7 +1138,7 @@ int testSaveSyncRegressions(const std::filesystem::path& assets) {
         for (const char* language : {"fr", "zh"}) {
             { std::ofstream(folder / "progress.json", std::ios::binary) << "{\"collected\":[\"" << one << "\"]}"; }
             MapDataStore cars;
-            CHECK(cars.loadAll(folder) && cars.sameObjects.size() == 7);
+            CHECK(cars.loadAll(folder) && cars.sameObjects.size() == 19);
             cars.applyMarkerLanguage(folder / "data", language);
             const int category = cars.getMarker(cars.refOf(one))->catIndex;
             CHECK(cars.mapgenie.categories[category].collectedCount == 1);
@@ -1149,6 +1149,22 @@ int testSaveSyncRegressions(const std::filesystem::path& assets) {
             CHECK(!cars.toggleCollected(cars.refOf(two)) && !cars.isCollected(cars.refOf(one)));
             CHECK(cars.syncTwins(true) == 0);  // unticked at one, it does not come back
             CHECK(cars.markCollectedKeys({two}) == 1 && cars.isCollected(cars.refOf(one)));  // by the game's counter
+        }
+        // A safe with two possible spots (issue 42): the second is no longer on the map, its tick goes to the first
+        {
+            const std::string kept = "mg:41061992409", gone = "mg:40607649091";
+            const auto probe = std::make_unique<MapDataStore>();
+            CHECK(probe->loadAll(folder));
+            const bool first = probe->refOf(kept).valid();
+            const std::string on = first ? kept : gone, off = first ? gone : kept;
+            CHECK(probe->refOf(on).valid() && !probe->refOf(off).valid());
+            { std::ofstream(folder / "progress.json", std::ios::binary) << "{\"collected\":[\"" << off << "\"]}"; }
+            const auto safes = std::make_unique<MapDataStore>();
+            CHECK(safes->loadAll(folder));
+            CHECK(safes->syncTwins(true) == 1 && safes->isCollected(safes->refOf(on)));
+            CHECK(!safes->toggleCollected(safes->refOf(on)) && safes->syncTwins(true) == 0 && !safes->isCollected(safes->refOf(on)));
+            const auto again = std::make_unique<MapDataStore>();  // unticked, it does not come back at the next start
+            CHECK(again->loadAll(folder) && again->syncTwins(true) == 0 && !again->isCollected(again->refOf(on)));
         }
         // Outside Chinese, Gamersky's markers are left alone, after a change of language as well
         MapDataStore cars;

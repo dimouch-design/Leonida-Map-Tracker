@@ -876,9 +876,11 @@ int MapDataStore::loadSameObjects(const std::filesystem::path& path) {
         std::vector<std::string> keys;
         for (int64_t id = 0; fields >> id;) {
             std::string key = "mg:" + std::to_string(id);
-            if (refOf(key).valid() && std::find(keys.begin(), keys.end(), key) == keys.end()) keys.push_back(std::move(key));
+            if (std::find(keys.begin(), keys.end(), key) == keys.end()) keys.push_back(std::move(key));
         }
-        if (keys.size() > 1) sameObjects.push_back(std::move(keys));
+        // A place no longer on the map stays in its group: a tick it had goes to the others
+        const bool onMap = std::any_of(keys.begin(), keys.end(), [this](const std::string& key) { return refOf(key).valid(); });
+        if (onMap && keys.size() > 1) sameObjects.push_back(std::move(keys));
     }
     return static_cast<int>(sameObjects.size());
 }
@@ -1007,7 +1009,10 @@ void MapDataStore::ensureTwinIndex() const {
 bool MapDataStore::setKeyCollected(const std::string& key, bool wantCollected) {
     ensureKeyIndex();
     auto it = m_keyIndex.find(key);
-    if (it == m_keyIndex.end()) return false;
+    if (it == m_keyIndex.end()) {
+        if (!wantCollected) progress.collected.erase(key);  // a place no longer on the map: it would tick its twins again
+        return false;
+    }
     auto& ds = datasetFor(it->second.source);
     Marker& marker = ds.markers[static_cast<size_t>(it->second.index)];
     if (marker.collectedCached == wantCollected && progress.isCollected(key) == wantCollected) return false;

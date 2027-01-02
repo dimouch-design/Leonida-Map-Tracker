@@ -7,6 +7,8 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 - **95 nouvelles photos dans les fiches** : 131 marqueurs montrent maintenant l'endroit en image (36 avant). Cartes à collectionner, flamants, météorites, montres, sculptures, objets de la Géographie des déchets… Votre propre photo passe toujours avant.
 - **PengVIn (Linux) : les marqueurs ne clignotent plus sur la carte en pause** quand vous cochez ou décochez vite des catégories. Par [SansSugar](https://github.com/SansSugar) (pull request 55).
 - **Fichiers modifiés à la main ou abîmés** : deux actions sur la même touche dans le `.ini` ne se déclenchent plus ensemble (une seule garde la touche, le journal dit laquelle) ; une position impossible ou un fichier de données abîmé ne peuvent plus arrêter le mod. Rien ne change pour les autres.
+- **Avec ViceHook seul, des repères du jeu plus parlants** : cadenas pour les autres coffres-forts et les portes à code, billets pour les coffres jaunes, camionnette pour les SCOOP, point blanc pour les rencontres de rue, avion pour les héliports. Ces catégories avaient toutes le même point. Avec VISE, rien ne change. Merci à hbrar0066 (issue 42).
+- **Douze coffres-forts en double n'ont plus qu'un marqueur** : les deux étaient à 3 m l'un de l'autre, pour un seul coffre qui peut être à l'un ou à l'autre endroit. Vos coches sont gardées. Merci à hbrar0066 (issue 42).
 
 ## 1.57 — 2 janvier 2027
 

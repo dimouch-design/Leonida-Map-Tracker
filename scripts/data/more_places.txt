@@ -2,6 +2,8 @@
 # https://jeanropke.github.io/GTAVIMap/ ("You may reuse the data collected by GTAVIMap, subject to the rights of
 # the game's owners"). What the map had already is left out. Read by scripts/add_yellow_boxes.py.
 # <kind>|<8 hex digits>|<x>|<y>|<z>|<name, empty: the kind's>|<text>
+# Left out: the second spot of 12 safes, always 2.88 m from the first and 0.62 m higher or lower (issue 42: one safe
+# there, two markers). Their numbers are in assets/data/same_objects.txt.
 arcade|17b90285|-6366.388|3235.669|4.625||
 arcade|2c61accd|-6339.042|3215.805|4.459||
 arcade|2ce6d9da|-1286.491|366.123|1.256||
@@ -733,7 +735,6 @@ safe|3b7aa645|1958.410|1351.943|3.276||The game sets the code while you play.
 safe|3bfd83a5|1124.807|-806.657|30.364||No code in the game's data.
 safe|3d53631c|-2628.936|4352.557|22.309||No code in the game's data.
 safe|3de01313|-7669.866|4553.921|30.283||No code in the game's data.
-safe|3f4cb7d9|-589.275|1088.870|8.682||No code in the game's data.
 safe|3fa91ef7|1557.578|230.379|7.996||The game sets the code while you play.
 safe|40026497|-1328.734|-1787.762|3.912||No code in the game's data.
 safe|417a52fe|-2950.223|-6367.872|2.985||No code in the game's data.
@@ -763,7 +764,6 @@ safe|53dc2ea9|-6411.072|3909.371|17.912||No code in the game's data.
 safe|54a0d95e|1472.216|2164.157|4.833||No code in the game's data.
 safe|5527e119|-6858.352|114.899|10.867||The game sets the code while you play.
 safe|55b9342d|-1910.201|7059.626|47.567||No code in the game's data.
-safe|55f483d3|-2653.725|-3174.729|9.226||No code in the game's data.
 safe|568aa43a|-6422.610|3052.985|5.699||No code in the game's data.
 safe|58499a37|-1570.659|645.211|4.022||No code in the game's data.
 safe|591f99fe|-2696.435|4303.079|23.303||No code in the game's data.
@@ -806,10 +806,8 @@ safe|6ea3b31d|-2063.271|1152.449|6.519||No code in the game's data.
 codesafe|706e135d|-2049.436|3791.047|25.252||Code: 62412
 safe|73a1c4bf|-2240.695|-5395.145|2.798||No code in the game's data.
 safe|74dfc658|-2763.502|-6495.513|6.631||No code in the game's data.
-safe|75364c1b|-733.879|1223.548|3.879||No code in the game's data.
 safe|754e9ddf|-6676.355|-363.441|3.372||No code in the game's data.
 safe|755fa5f4|710.415|3691.370|8.119||No code in the game's data.
-safe|75711542|-1450.345|799.098|6.294||The game sets the code while you play.
 safe|76e446c2|-2767.134|-6497.940|6.631||No code in the game's data.
 safe|77b20e8d|-6808.222|-208.660|4.862||No code in the game's data.
 safe|78127241|-2202.305|7970.286|4.314||No code in the game's data.
@@ -826,7 +824,6 @@ safe|7fe62e16|1710.197|54.899|2.373||
 safe|8000c512|-7080.646|453.265|6.009||No code in the game's data.
 safe|813de1c7|-6640.107|78.750|9.378||No code in the game's data.
 safe|81d4eb94|-1282.869|-1687.869|2.986||
-safe|81f11da2|-2730.695|-3168.020|8.848||No code in the game's data.
 safe|8354351b|1791.678|314.027|3.748||The game sets the code while you play.
 safe|8705c14b|-1055.286|-1294.424|2.775||No code in the game's data.
 safe|87203f64|-7408.305|-6258.102|29.714||No code in the game's data.
@@ -857,7 +854,6 @@ safe|99f0bcc6|-3495.210|-4516.271|3.297||No code in the game's data.
 safe|9a68454d|-1170.788|233.080|1.583||The game sets the code while you play.
 safe|9b1b7a8c|-1405.190|6444.225|39.569||No code in the game's data.
 safe|9b6070d4|926.512|627.336|4.639||No code in the game's data.
-safe|9bd32287|-1162.332|-200.818|2.659||No code in the game's data.
 safe|9bf9b2fd|-769.523|888.036|2.551||The game sets the code while you play.
 safe|9e5688d4|-935.440|-1089.217|2.678||The game sets the code while you play.
 codesafe|9f5db578|-644.440|658.875|3.168||Code: 955214
@@ -887,7 +883,6 @@ safe|ae0dbf66|-483.742|4469.603|6.187||No code in the game's data.
 safe|af28c9e4|-1970.051|173.564|3.249||No code in the game's data.
 safe|b06c0f09|1627.663|32.852|2.165||
 safe|b123837f|-4867.863|-3416.565|2.455||The game sets the code while you play.
-safe|b400fe45|-2740.441|-3166.265|6.616||No code in the game's data.
 codesafe|b44170a3|-2106.271|315.547|9.335||Code: 5721
 safe|b475616c|-53.206|3677.745|3.676||No code in the game's data.
 safe|b4e006b4|-479.096|1805.421|3.961||No code in the game's data.
@@ -915,7 +910,6 @@ safe|c40755c2|-3164.264|6977.885|139.811||No code in the game's data.
 safe|c4593794|184.996|2366.781|4.969||No code in the game's data.
 safe|c46bd213|89.263|3344.020|3.572||No code in the game's data.
 safe|c4aa1c69|1513.965|1811.441|5.819||No code in the game's data.
-safe|c4b3f06d|-1636.493|-562.001|3.209||No code in the game's data.
 safe|c4c6a62e|-624.048|1666.523|2.240||The game sets the code while you play.
 safe|c523924e|-6740.665|24.197|10.889||No code in the game's data.
 safe|c648aab3|-6748.902|-200.508|8.893||No code in the game's data.
@@ -941,11 +935,9 @@ safe|d5d6c0d5|-7056.859|4645.374|30.283||No code in the game's data.
 safe|d61556f3|-1958.140|7041.226|47.379||No code in the game's data.
 safe|d63d480f|-4025.061|6862.282|103.714||No code in the game's data.
 safe|d8094d80|-313.878|942.713|4.117||No code in the game's data.
-safe|d8d0991d|1805.220|19.896|6.107||No code in the game's data.
 safe|d8d46686|-6823.421|135.730|12.164||No code in the game's data.
 safe|d9cccebd|-6229.263|-791.545|7.662||No code in the game's data.
 safe|db482dab|-2310.704|-5721.864|4.026||No code in the game's data.
-safe|ddaa1970|-589.275|1088.871|5.682||No code in the game's data.
 safe|de6b1931|-489.901|1522.453|2.957||No code in the game's data.
 safe|df8ad753|-1919.205|-3422.622|3.535||No code in the game's data.
 safe|e0cf5d6e|-81.499|3296.133|3.832||No code in the game's data.
@@ -957,7 +949,6 @@ safe|e1a244f4|-2700.743|-6141.424|3.884||
 safe|e269c9c4|-773.504|-227.958|3.018||The game sets the code while you play.
 safe|e548b35e|-1245.934|-3.289|2.366||No code in the game's data.
 safe|e5a96be3|1677.553|1132.600|5.918||No code in the game's data.
-safe|e5d6eebd|-1449.454|796.354|4.062||The game sets the code while you play.
 safe|e5fc0cdb|533.438|1284.485|2.640||No code in the game's data.
 safe|e6cf0030|-6529.491|1.760|7.291||No code in the game's data.
 safe|e8b68257|927.760|1312.456|3.013||No code in the game's data.
@@ -977,7 +968,6 @@ safe|f1ba4157|-1449.162|-574.061|2.153||The game sets the code while you play.
 safe|f1cafdb5|-2025.535|-2040.937|5.105||No code in the game's data.
 safe|f270b372|-7340.433|691.102|3.316||No code in the game's data.
 codesafe|f35e7d0c|-4575.440|-3234.644|8.651||Code: 0135
-safe|f4e64ec3|-613.628|1130.465|9.157||No code in the game's data.
 safe|f612e14e|-363.033|-2629.422|6.403||The game sets the code while you play.
 safe|f95a4d10|-7920.894|4654.713|24.749||No code in the game's data.
 safe|f9b1e22d|-1406.066|2801.062|14.843||The game sets the code while you play.

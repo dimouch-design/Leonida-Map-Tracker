@@ -198,7 +198,7 @@ With the game closed, replace `LeonidaNativeMap.asi` and the `data` and `icons` 
   <br><sub>The game's map with the mod's icons and an item's card (taken in 1.33, Stickers theme, under VISE, interface in French).</sub>
 </p>
 
-- **7,700+ markers at the right place**, ultrawide included, with no flicker while panning: MapGenie's, completed with what only Gamersky had (645 markers: random events, easter eggs, missions…), and 1,411 yellow boxes, 133 SCOOP containers, 277 SCOOP crates, 321 safes with their code when it is known, 519 street encounters and other places. The additions are off at first.
+- **7,700+ markers at the right place**, ultrawide included, with no flicker while panning: MapGenie's, completed with what only Gamersky had (645 markers: random events, easter eggs, missions…), and 1,411 yellow boxes, 133 SCOOP containers, 277 SCOOP crates, 309 safes with their code when it is known, 519 street encounters and other places. The additions are off at first.
 - **A detailed card** on hover: title, location, distance, collected or not, and **what there is to do there** (pick up, scan, stunt, race…).
 - **With the mouse or the controller**: the card also opens under the controller's map selector. **Hold Y/△** to mark the item found, **hold X/□** to teleport there (away from the game's icons, X also adds a game marker: a short press on X removes it).
 - **Closed for now**: a robbery location the game keeps closed has a no-entry sign and "Closed now" on its card. After a robbery, an estimated reopening time too.
@@ -269,8 +269,12 @@ With the game closed, replace `LeonidaNativeMap.asi` and the `data` and `icons` 
 |---|---|
 | Weapon variants | pistol |
 | Robberies, towable ATMs | cash |
-| Safes | padlock |
-| Contacts | character |
+| Safes, keypad doors | padlock |
+| Yellow boxes | cash |
+| SCOOP containers and crates | van |
+| Street encounters | white dot |
+| Helipads | plane |
+| Contacts | white dot |
 | Kitty Litter labs | poop emoji |
 | Jewelry stores | diamond |
 | Gold doubloons, Kenton's treasures | "money" face |

@@ -21,6 +21,14 @@ blip_style_pickup_object blip_cash Robberies
 blip_style_pickup_object blip_emoji_diamond Low-End Jewelry Store
 blip_style_pickup_object blip_emoji_diamond High-End Jewelry Store
 blip_style_pickup_object blip_lock Safe
+blip_style_pickup_object blip_lock Other Safe
+blip_style_pickup_object blip_lock Safe with a Code
+blip_style_pickup_object blip_lock Keypad Door
+blip_style_pickup_object blip_cash Yellow Box
+blip_style_pickup_object blip_van SCOOP Container
+blip_style_pickup_object blip_van SCOOP Crate
+blip_style_pickup_object blip_npc Street Encounter
+blip_style_pickup_object blip_plane Helipad
 blip_style_pickup_object blip_npc Contact
 blip_style_pickup_object blip_emoji_poop Kitty Litter Lab
 blip_style_pickup_object blip_emoji_money Gold Doubloon
@@ -52,3 +60,4 @@ blip_style_pickup_object blip_emoji_party Club
 blip_style_investigation - Exploration
 blip_style_activity - Sports
 blip_style_activity - Activities
+blip_style_investigation - More Places

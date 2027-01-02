@@ -1,4 +1,4 @@
-"""same_objects.txt: the standout vehicles with several places, and only them."""
+"""same_objects.txt: the standout vehicles with several places and the safes with two spots, and only them."""
 import json
 import re
 import unittest
@@ -20,6 +20,12 @@ class SameObjects(unittest.TestCase):
                 places[m["catId"], int(number[1])].add(m["id"])
         lines = (DATA / "same_objects.txt").read_text(encoding="utf-8").splitlines()
         groups = [{int(i) for i in line.split("#")[0].split()} for line in lines if not line.startswith("#")]
+        safes = [g for g in groups if min(g) >= 40_000_000_000]
+        groups = [g for g in groups if g not in safes]
+        self.assertEqual(len(safes), 12)
+        on_map = {m["id"] for m in data["markers"]}
+        for spots in safes:  # one marker for the two spots
+            self.assertEqual((len(spots), len(spots & on_map)), (2, 1))
         self.assertEqual(sorted(map(sorted, groups)), sorted(sorted(p) for p in places.values() if len(p) > 1))
 
 

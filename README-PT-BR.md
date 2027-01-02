@@ -169,7 +169,7 @@ Os ícones ficam adiantados ou atrasados quando o mapa se move? Então experimen
 </p>
 
 - **No mapa de pausa:** mais de 7.700 marcadores: os do MapGenie e os 645 que só o Gamersky tem (eventos aleatórios, easter eggs, missões…). Estes últimos começam ocultos. Eles ficam no lugar certo também em ultrawide. Ao passar por cima aparece uma ficha com título, local, distância e status, **com o mouse ou com o seletor do mapa no controle**. No controle: **segure Y/△** para marcar o item da ficha como encontrado, **segure X/□** para se teleportar até lá (longe dos ícones do jogo, o X também coloca um marcador do jogo; um toque curto no X o remove).
-- **Caixas, cofres e outros lugares:** 1.411 caixas amarelas, 133 contêineres e 277 caixotes SCOOP, 321 cofres (com o código, quando conhecido), 519 encontros na rua e mais. Ocultos no início.
+- **Caixas, cofres e outros lugares:** 1.411 caixas amarelas, 133 contêineres e 277 caixotes SCOOP, 309 cofres (com o código, quando conhecido), 519 encontros na rua e mais. Ocultos no início.
 - **O que fazer ali:** a ficha diz o que o lugar pede (pegar, escanear, acrobacia, corrida…). Um local de assalto que o jogo mantém fechado leva uma placa de proibido.
 - **Filtros em doze famílias**, mostradas ou escondidas com um clique; “›” abre as categorias uma a uma.
 - **Filtros e predefinições:** os filtros ficam guardados até a próxima sessão. Você salva até oito seleções próprias, cada uma com um nome.
