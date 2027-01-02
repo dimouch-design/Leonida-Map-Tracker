@@ -169,6 +169,7 @@ struct Config {
     Calibration cal;
 
     void parseKeys();
+    void dropSharedKeys();
     bool load(const std::filesystem::path& iniPath);
     // After load: the Windows language when none is set, and Gamersky by default for Chinese
     void resolveLanguage(const std::filesystem::path& langDir);

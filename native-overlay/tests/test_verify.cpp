@@ -6455,6 +6455,23 @@ int main(int argc, char** argv) {
             CHECK(parsedDs.markers.size() == 2);
             CHECK(parsedDs.markers[0].exact3d && parsedDs.markers[0].hasWz && std::fabs(parsedDs.markers[0].wz - 145.5f) < 1e-4f);
             CHECK(!parsedDs.markers[1].exact3d && parsedDs.markers[1].hasWz && std::fabs(parsedDs.markers[1].wz - 3.2f) < 1e-4f);
+            // A position off any map is left out (it would size the search grid); the others stay, and are found
+            {
+                std::ofstream jf(tmpJson, std::ios::binary);
+                jf << "{\"markers\":[{\"id\":1,\"tx\":0.5,\"ty\":0.5,\"wx\":1e12,\"wy\":0},{\"id\":2,\"tx\":0.5,\"ty\":0.5,\"wx\":0,\"wy\":-1e999},"
+                   << "{\"id\":3,\"tx\":1e300,\"ty\":0.5,\"wx\":0,\"wy\":0},{\"id\":4,\"tx\":0.5,\"ty\":0.5,\"wx\":-10800,\"wy\":9400}]}";
+            }
+            CHECK(parsedDs.loadFromJson(tmpJson, lmap::MapSource::MapGenie, emptyProg) && parsedDs.markers.size() == 1);
+            std::vector<int> around;
+            parsedDs.queryWorldRect(-10900, 9300, -10700, 9500, around);
+            CHECK(parsedDs.markers[0].id == 4 && around.size() == 1 && parsedDs.worldGridW == 1 && parsedDs.worldGridH == 1);
+            // A damaged file that only opens brackets is refused, without using up the stack; real depths are read
+            lmap::Json deep;
+            CHECK(!lmap::Json::parse(std::string(2000000, '['), deep));
+            std::string objects;
+            for (int i = 0; i < 500000; ++i) objects += "{\"a\":";
+            CHECK(!lmap::Json::parse(objects, deep));
+            CHECK(lmap::Json::parse(std::string(40, '[') + "1" + std::string(40, ']'), deep) && deep.isArray());
             std::filesystem::remove(tmpJson);
         }
 
@@ -6795,6 +6812,15 @@ int main(int argc, char** argv) {
         g.quickSourceKeyName = "J";
         g.parseKeys();
         CHECK(lmap::keysSharedWithTrueKeys(g) == "G");
+        // One key for two actions in the .ini, as the menu never lets it: the menu keeps its own, then the key
+        // the player chose goes before a default one; the other action has none. Two actions without a key: fine
+        { std::ofstream f(tmpIni, std::ios::binary); f << "quick_teleport_key=U\nphoto_key=N\nhide_found_key=none\n"; }
+        lmap::Config twice;
+        CHECK(twice.load(tmpIni) && twice.quickTeleportKey == 'U' && twice.routeKey == 0 && twice.routeKeyName == "none");
+        CHECK(twice.menuKey == 'N' && twice.photoKey == 0 && twice.hideFoundKey == 0 && twice.overlayToggleKey == 'O');
+        { std::ofstream f(tmpIni, std::ios::binary); f << "photo_key=TAB\n"; }  // the source's key, where there is none to change
+        lmap::Config tab;
+        CHECK(tab.load(tmpIni) && tab.photoKey == VK_TAB && tab.quickSourceKey == 0);
         std::printf("[PASS] TrueKeys: found, shared keys named, source key set in the .ini\n");
     }
 

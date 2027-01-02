@@ -4,6 +4,7 @@
 #include "pad_menu.h"
 #include "map_pad.h"
 #include "safe_file.h"
+#include "vicehook_dyn.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -134,6 +135,28 @@ void Config::parseKeys() {
     routeKey         = parseKeyName(routeKeyName, 'U');
     photoKey         = parseKeyName(photoKeyName, 0);
     hideFoundKey     = parseKeyName(hideFoundKeyName, 0);
+    dropSharedKeys();
+}
+
+// The menu never gives one key to two actions, a hand-written .ini can. The menu keeps its key (nothing else
+// opens it), then a key the player chose goes before a default one; the other action is left without.
+void Config::dropSharedKeys() {
+    const Config fresh;
+    const auto rank = [&](int i) {
+        if (static_cast<KeyAction>(i) == KeyAction::Menu) return 0;
+        if (static_cast<KeyAction>(i) == KeyAction::Source && !sourceChoice()) return 3;  // no source to change
+        return this->*kKeySlots[i].key != fresh.*kKeySlots[i].key ? 1 : 2;
+    };
+    for (int i = 0; i < kKeyActions; ++i) {
+        for (int j = i + 1; j < kKeyActions; ++j) {
+            const UINT vk = this->*kKeySlots[i].key;
+            if (vk == 0 || vk != this->*kKeySlots[j].key) continue;
+            const int out = rank(j) < rank(i) ? i : j, kept = out == i ? j : i;
+            vh::log("Settings: %s and %s have the same key, only %s keeps it", kKeySlots[i].iniKey, kKeySlots[j].iniKey,
+                    kKeySlots[kept].iniKey);
+            setKey(static_cast<KeyAction>(out), 0);
+        }
+    }
 }
 
 std::string Config::normalizeLanguage(const std::string& value) {

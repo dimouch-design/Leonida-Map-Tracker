@@ -170,7 +170,11 @@ private:
         return false;
     }
 
-    static bool parseValue(const std::string& s, size_t& i, Json& out) {
+    // Real files go about 6 deep: a damaged one must not use up the stack
+    static constexpr int kMaxDepth = 64;
+
+    static bool parseValue(const std::string& s, size_t& i, Json& out, int depth = 0) {
+        if (depth > kMaxDepth) return false;
         skipWs(s, i);
         if (i >= s.size()) return false;
         char c = s[i];
@@ -193,7 +197,7 @@ private:
                 if (i >= s.size() || s[i] != ':') return false;
                 ++i;
                 Json val;
-                if (!parseValue(s, i, val)) return false;
+                if (!parseValue(s, i, val, depth + 1)) return false;
                 out.obj[std::move(k)] = std::move(val);
                 skipWs(s, i);
                 if (i < s.size() && s[i] == ',') { ++i; continue; }
@@ -210,7 +214,7 @@ private:
             if (i < s.size() && s[i] == ']') { ++i; return true; }
             while (i < s.size()) {
                 Json val;
-                if (!parseValue(s, i, val)) return false;
+                if (!parseValue(s, i, val, depth + 1)) return false;
                 out.arr.push_back(std::move(val));
                 skipWs(s, i);
                 if (i < s.size() && s[i] == ',') { ++i; continue; }

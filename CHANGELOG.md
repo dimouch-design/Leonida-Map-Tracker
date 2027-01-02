@@ -6,6 +6,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 
 - **95 nouvelles photos dans les fiches** : 131 marqueurs montrent maintenant l'endroit en image (36 avant). Cartes à collectionner, flamants, météorites, montres, sculptures, objets de la Géographie des déchets… Votre propre photo passe toujours avant.
 - **PengVIn (Linux) : les marqueurs ne clignotent plus sur la carte en pause** quand vous cochez ou décochez vite des catégories. Par [SansSugar](https://github.com/SansSugar) (pull request 55).
+- **Fichiers modifiés à la main ou abîmés** : deux actions sur la même touche dans le `.ini` ne se déclenchent plus ensemble (une seule garde la touche, le journal dit laquelle) ; une position impossible ou un fichier de données abîmé ne peuvent plus arrêter le mod. Rien ne change pour les autres.
 
 ## 1.57 — 2 janvier 2027
 

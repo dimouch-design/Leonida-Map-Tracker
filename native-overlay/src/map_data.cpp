@@ -155,7 +155,14 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
     const char* prefix = (src == MapSource::Gamersky) ? "gs:" : "mg:";
     if (auto* jMarkers = root.get("markers"); jMarkers && jMarkers->isArray()) {
         markers.reserve(jMarkers->arr.size());
+        int nowhere = 0;
         for (const auto& jm : jMarkers->arr) {
+            // Far off any map (Leonida fits in 20 km): it would size the search grid, and its memory, by itself
+            const auto within = [&](const char* key, double most) { return std::fabs(jm.getNumber(key)) <= most; };
+            if (!within("wx", 50000.0) || !within("wy", 50000.0) || !within("tx", 10.0) || !within("ty", 10.0)) {
+                ++nowhere;
+                continue;
+            }
             Marker m;
             m.id = jm.getInt("id");
             m.source = src;
@@ -196,6 +203,7 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
             }
             markers.push_back(std::move(m));
         }
+        if (nowhere > 0) vh::log("%s: %d marker(s) with an impossible position left out", name.c_str(), nowhere);
     }
 
     applyPresetCoreCollectibles();

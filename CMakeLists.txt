@@ -34,6 +34,7 @@ add_library(LeonidaNativeMap SHARED
     native-overlay/src/photo_view.cpp
     native-overlay/src/survey_store.cpp
     native-overlay/src/stats_store.cpp
+    native-overlay/src/achievements.cpp
     native-overlay/src/survey_recorder.cpp
     native-overlay/src/survey_desk.cpp
     native-overlay/src/game_capture.cpp
@@ -112,7 +113,8 @@ if (WIN32)
         endif()
         add_test(NAME ${check} COMMAND leonida_test_${check})
     endforeach()
-    add_executable(leonida_test_stats native-overlay/tests/test_stats.cpp native-overlay/src/stats_store.cpp)
+    add_executable(leonida_test_stats native-overlay/tests/test_stats.cpp native-overlay/src/stats_store.cpp
+        native-overlay/src/achievements.cpp native-overlay/src/vicehook_dyn.cpp)
     target_compile_definitions(leonida_test_stats PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
     if (MSVC)
         target_compile_options(leonida_test_stats PRIVATE /utf-8)
@@ -173,6 +175,7 @@ if (WIN32)
             native-overlay/src/photo_view.cpp
             native-overlay/src/survey_store.cpp
             native-overlay/src/stats_store.cpp
+            native-overlay/src/achievements.cpp
             native-overlay/src/survey_recorder.cpp
             native-overlay/src/survey_desk.cpp
             native-overlay/src/game_capture.cpp
