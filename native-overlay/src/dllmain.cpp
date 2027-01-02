@@ -393,6 +393,25 @@ void syncWaypointPin(bool waypointActive, double waypointWx, double waypointWy) 
     }
 }
 
+bool pauseMapBlipsHeld(const lmap::SharedBridge& bridge) {
+#ifndef _WIN32
+    // On PengVIn the script fiber keeps ticking in the pause menu. Hold native blip mutations
+    // while the pause map is open so the overlay can toggle, borrow, and pan live pins cleanly
+    // without REMOVE_BLIP / BLIP_ADD_FOR_COORDS churn.
+    return bridge.nativeMapOpen.load(std::memory_order_acquire);
+#else
+    (void)bridge;
+    return false;
+#endif
+}
+
+std::unique_lock<std::mutex> tryLockLiveBlipsForGameplay(lmap::SharedBridge& bridge) {
+    if (pauseMapBlipsHeld(bridge)) return {};
+    std::unique_lock<std::mutex> guard(bridge.liveMapMtx);
+    if (pauseMapBlipsHeld(bridge)) return {};
+    return guard;
+}
+
 void scriptLoop() {
     using namespace vh::natives;
     uint64_t ticks = 0;
@@ -1845,7 +1864,11 @@ void scriptLoop() {
 
         // 6. Minimap blips
         if constexpr (lmap::kViseMayComeLater) lookForVise();
-        std::unique_lock liveGuard(g_bridge.liveMapMtx);
+        auto liveGuard = tryLockLiveBlipsForGameplay(g_bridge);
+        if (!liveGuard) {
+            vh::wait(0);
+            continue;
+        }
         const uint32_t defaultStyle = joaat(g_overlay.config().minimapBlipStyle);
 
         // 6a. Research catalog

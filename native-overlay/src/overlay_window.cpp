@@ -34,6 +34,18 @@ namespace lmap {
 namespace {
 constexpr wchar_t kOverlayClassName[] = L"LeonidaNativeMapOverlayWndClass";
 
+bool pauseMapLiveOwned(bool nativeMapActive, bool gamePaused) {
+#ifndef _WIN32
+    // On PengVIn the elected script thread keeps ticking during the pause menu, while dllmain
+    // holds Section 6 whenever nativeMapOpen is set, so the overlay exclusively owns live
+    // pause-map edits while the map is open.
+    (void)gamePaused;
+    return nativeMapActive;
+#else
+    return nativeMapActive && gamePaused;
+#endif
+}
+
 struct FindGameCtx {
     DWORD pid = 0;
     HWND exclude = nullptr;
@@ -914,7 +926,7 @@ void OverlayWindow::threadMain() {
         m_mapCam.pollSynced(nowSec, m_state.syncDelayMs(), m_state.nativeMap);
         m_state.liveHeightGrid = m_mapCam.heightGrid().get();
         if (m_bridge) {
-            m_bridge->nativeMapOpen.store(m_state.nativeMap.active, std::memory_order_relaxed);
+            m_bridge->nativeMapOpen.store(m_state.nativeMap.active, std::memory_order_release);
         }
 
         // Game progress sync: hashes found by the script thread's scan. 'p' items come without a
@@ -1417,7 +1429,7 @@ void OverlayWindow::threadMain() {
                 if (pinPool == PinPool::Radar) minimapNextSec = 0;
             }
         }
-        const bool pausedMap = m_state.nativeMap.active && m_state.gamePaused;
+        const bool pausedMap = pauseMapLiveOwned(m_state.nativeMap.active, m_state.gamePaused);
         auto previous = lastView;
         if (pausedMap && fullMap && !view.useOverlayAlpha) previous.fade = view.fade;
         const bool changedView = hadLiveWorld != gameMap || progressChanged || nearbyDirty || filtersDirty ||
