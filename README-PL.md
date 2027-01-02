@@ -175,7 +175,7 @@ Ikony wyprzedzają mapę albo za nią nie nadążają, gdy ją przesuwasz? Spró
 - **Filtry i zestawy:** filtry zostają do następnej sesji. Do ośmiu własnych zestawień zapisujesz pod nazwą.
 - **Licznik znajdziek:** tablica, która dla każdej grupy pokazuje, czego jeszcze brakuje. Przy otwartym menu przeciągasz ją myszą.
 - **Rejestr znalezisk (domyślnie wyłączony):** gdy ustawienie „Rejestr znalezisk (zdjęcie i pozycja)” jest włączone, mod przy każdym podniesionym obiekcie zachowuje kilka zdjęć z gry i twoją pozycję. Karta obiektu potem je pokazuje, a znacznik trafia tam, gdzie obiekt naprawdę leżał. Wszystko zostaje na twoim komputerze (`LeonidaMap\releves`), nic nie jest wysyłane. Zdjęcia wymagają Windows 11. „Edytuj notatkę” pozwala wpisać własną notatkę.
-- **Zdjęcia na kartach:** 36 znaczników pokazuje miejsce na zdjęciu, kolejne się pojawią. „Udostępnij” przygotowuje kopię twojego zdjęcia dla moda; nic nie jest wysyłane samo: [PHOTOS.md](PHOTOS.md#share-a-photo-for-the-marker-cards) (po angielsku i francusku).
+- **Zdjęcia na kartach:** 131 znaczników pokazuje miejsce na zdjęciu, kolejne się pojawią. „Udostępnij” przygotowuje kopię twojego zdjęcia dla moda; nic nie jest wysyłane samo: [PHOTOS.md](PHOTOS.md#share-a-photo-for-the-marker-cards) (po angielsku i francusku).
 
 <p align="center">
   <img src="docs/images/map-badges-pl.webp" alt="Po lewej strona Mapa z rodzinami filtrów, po prawej odznaki Leonida" width="720">

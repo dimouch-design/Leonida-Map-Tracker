@@ -175,7 +175,7 @@ Abre el mapa y pulsa `N`. En los ajustes, en «Idioma / Language», elige **Espa
 - **Filtros y plantillas:** los filtros se conservan hasta la siguiente sesión. Puedes guardar con un nombre hasta ocho combinaciones propias.
 - **Contador de colección:** un panel que muestra por grupo lo que aún falta. Con el menú abierto, lo mueves con el ratón.
 - **Registros (desactivados de serie):** con el ajuste «Registros (foto y posición de los hallazgos)» activado, por cada objeto que recoges el mod guarda unas fotos del juego y tu posición. La ficha las muestra después, y el marcador pasa a donde estaba de verdad el objeto. Todo queda en tu PC (`LeonidaMap\releves`), no se envía nada. Las fotos necesitan Windows 11. Con «Editar la nota» escribes tu propia nota.
-- **Fotos en las fichas:** 36 marcadores muestran el lugar en imagen, y habrá más. «Compartir» prepara una copia de tu propia foto para el mod; nada se envía solo: [PHOTOS.md](PHOTOS.md#share-a-photo-for-the-marker-cards) (en inglés y francés).
+- **Fotos en las fichas:** 131 marcadores muestran el lugar en imagen, y habrá más. «Compartir» prepara una copia de tu propia foto para el mod; nada se envía solo: [PHOTOS.md](PHOTOS.md#share-a-photo-for-the-marker-cards) (en inglés y francés).
 
 <p align="center">
   <img src="docs/images/map-badges-es.webp" alt="A la izquierda, la página Mapa con sus familias de filtros; a la derecha, las insignias Leonida" width="720">

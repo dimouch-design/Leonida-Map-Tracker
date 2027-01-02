@@ -231,7 +231,7 @@ Réglage « Cercle de recherche » (aussi dans le menu à la manette) : 25, 50, 
 
 ### Photos et notes
 
-- **Des photos livrées avec le mod** : 36 fiches montrent déjà l'endroit. Votre propre photo passe avant.
+- **Des photos livrées avec le mod** : 131 fiches montrent déjà l'endroit. Votre propre photo passe avant.
 - **Relevés, éteints par défaut** : allumez Réglages > Synchronisation avec le jeu > « Relevés (photo et position des objets) ». À chaque objet ramassé, le mod garde quelques photos du jeu et votre position. La fiche montre ensuite ces photos, et le marqueur se place là où l'objet était vraiment.
 - **Tout reste sur votre PC**, dans `LeonidaMap\releves` : rien n'est envoyé. 1 Go de photos au plus. Les photos demandent Windows 11 ; sous Windows 10 et PengVIn, seules les positions sont notées.
 - **Partagez vos photos** : le bouton « Partager » de la fiche en prépare une copie, que vous pouvez proposer pour le mod. [Comment faire](PHOTOS.md).

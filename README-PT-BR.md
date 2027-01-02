@@ -175,7 +175,7 @@ Os ícones ficam adiantados ou atrasados quando o mapa se move? Então experimen
 - **Filtros e predefinições:** os filtros ficam guardados até a próxima sessão. Você salva até oito seleções próprias, cada uma com um nome.
 - **Acompanhamento de coleta:** um painel que mostra, grupo por grupo, o que ainda falta. Com o menu aberto, você o arrasta com o mouse.
 - **Registros (desligados por padrão):** com a configuração “Registros (foto e posição dos achados)“ ligada, a cada item que você pega o mod guarda algumas fotos do jogo e a sua posição. A ficha passa a mostrá-las, e o marcador vai para onde o item realmente estava. Tudo fica no seu PC (`LeonidaMap\releves`), nada é enviado. As fotos exigem o Windows 11. Com “Editar a nota“ você escreve a sua própria nota.
-- **Fotos nas fichas:** 36 marcadores mostram o lugar em imagem, e outras virão. “Compartilhar” prepara uma cópia da sua própria foto para o mod; nada é enviado sozinho: [PHOTOS.md](PHOTOS.md#share-a-photo-for-the-marker-cards) (em inglês e francês).
+- **Fotos nas fichas:** 131 marcadores mostram o lugar em imagem, e outras virão. “Compartilhar” prepara uma cópia da sua própria foto para o mod; nada é enviado sozinho: [PHOTOS.md](PHOTOS.md#share-a-photo-for-the-marker-cards) (em inglês e francês).
 
 <p align="center">
   <img src="docs/images/map-badges-pt-br.webp" alt="À esquerda, a página Mapa com suas famílias de filtros; à direita, as insígnias Leonida" width="720">

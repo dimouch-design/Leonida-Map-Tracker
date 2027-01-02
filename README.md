@@ -232,7 +232,7 @@ With the game closed, replace `LeonidaNativeMap.asi` and the `data` and `icons` 
 
 ### Photos and notes
 
-- **Photos delivered with the mod**: 36 cards already show the place. Your own photo comes first.
+- **Photos delivered with the mod**: 131 cards already show the place. Your own photo comes first.
 - **Surveys, off by default**: turn on Settings > Game Sync > "Surveys (photo and position of finds)" and, for each item you pick up, the mod keeps a few pictures of the game and your position. The card then shows them, and the marker moves to where the item really was.
 - **Everything stays on your PC**, in `LeonidaMap\releves`: nothing is sent. 1 GB of photos at most. Pictures need Windows 11; on Windows 10 and PengVIn, positions only.
 - **Share your photos**: the "Share" button of the card makes a copy that you can send for the mod. [How to](PHOTOS.md#share-a-photo-for-the-marker-cards).

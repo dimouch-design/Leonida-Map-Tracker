@@ -175,7 +175,7 @@ Laufen die Symbole beim Verschieben der Karte voraus oder hinterher? Dann probie
 - **Filter und Vorlagen:** Filter bleiben bis zur nächsten Sitzung erhalten. Bis zu acht eigene Zusammenstellungen speicherst du unter einem Namen.
 - **Sammelstand:** eine Tafel, die je Gruppe zeigt, was noch fehlt. Bei geöffnetem Menü ziehst du sie mit der Maus.
 - **Aufzeichnungen (standardmäßig aus):** Ist die Einstellung „Aufzeichnungen (Foto und Position der Funde)“ an, behält die Mod bei jedem aufgehobenen Objekt ein paar Bilder des Spiels und deine Position. Die Karte des Objekts zeigt sie danach, und die Markierung rückt dorthin, wo das Objekt wirklich lag. Alles bleibt auf deinem PC (`LeonidaMap\releves`), nichts wird gesendet. Bilder nur unter Windows 11. Mit „Notiz bearbeiten“ schreibst du deine eigene Notiz.
-- **Fotos auf den Karten:** 36 Markierungen zeigen den Ort im Bild, weitere folgen. Mit „Teilen“ bereitest du eine Kopie deines eigenen Fotos für die Mod vor; nichts wird von selbst gesendet: [PHOTOS.md](PHOTOS.md#share-a-photo-for-the-marker-cards) (Englisch und Französisch).
+- **Fotos auf den Karten:** 131 Markierungen zeigen den Ort im Bild, weitere folgen. Mit „Teilen“ bereitest du eine Kopie deines eigenen Fotos für die Mod vor; nichts wird von selbst gesendet: [PHOTOS.md](PHOTOS.md#share-a-photo-for-the-marker-cards) (Englisch und Französisch).
 
 <p align="center">
   <img src="docs/images/map-badges-de.webp" alt="Links die Seite Karte mit ihren Filterfamilien, rechts die Leonida-Abzeichen" width="720">

@@ -175,7 +175,7 @@ Le icone anticipano o restano indietro quando sposti la mappa? Allora prova la s
 - **Filtri e preset:** i filtri restano fino alla sessione successiva. Puoi salvare fino a otto combinazioni personali con un nome.
 - **Stato della collezione:** un pannello che mostra, per gruppo, cosa manca ancora. A menu aperto lo sposti con il mouse.
 - **Rilievi (spenti di base):** con l'impostazione «Rilievi (foto e posizione dei ritrovamenti)» attiva, per ogni oggetto raccolto la mod conserva qualche foto del gioco e la tua posizione. La scheda poi le mostra, e l'indicatore si sposta dove l'oggetto era davvero. Tutto resta sul tuo PC (`LeonidaMap\releves`), non viene inviato nulla. Le foto richiedono Windows 11. Con «Modifica la nota» scrivi la tua nota.
-- **Foto nelle schede:** 36 indicatori mostrano il luogo in un'immagine, e altre arriveranno. «Condividi» prepara una copia della tua foto per la mod; nulla viene inviato da solo: [PHOTOS.md](PHOTOS.md#share-a-photo-for-the-marker-cards) (in inglese e francese).
+- **Foto nelle schede:** 131 indicatori mostrano il luogo in un'immagine, e altre arriveranno. «Condividi» prepara una copia della tua foto per la mod; nulla viene inviato da solo: [PHOTOS.md](PHOTOS.md#share-a-photo-for-the-marker-cards) (in inglese e francese).
 
 <p align="center">
   <img src="docs/images/map-badges-it.webp" alt="A sinistra la pagina Mappa con le famiglie di filtri, a destra i distintivi Leonida" width="720">
