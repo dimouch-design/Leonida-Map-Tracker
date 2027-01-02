@@ -507,7 +507,7 @@ Come and talk about the mod on the **[Fluxer server](https://fluxer.gg/3ryuSGXq)
 - [psih13](https://github.com/psih13): the marker cards in Russian ([pull request 33](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/33)).
 - [MrHuangJser](https://github.com/MrHuangJser): the marker cards and districts in Simplified Chinese ([pull request 35](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/35)), more reliable marker hovering on the pause map ([pull request 36](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/36)), the reading of many more finished activities from the save ([pull request 37](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/37)) and the exact places and heights of the markers ([pull request 38](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/38)).
 - [hasanmdaraty](https://github.com/hasanmdaraty): the mod in Arabic ([pull requests 39](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/39) and [41](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/41)).
-- [SansSugar](https://github.com/SansSugar): the destination kept at the edge of the minimap and, on PengVIn, the markers drawn by the game on the pause map ([pull request 51](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/51)).
+- [SansSugar](https://github.com/SansSugar): the destination kept at the edge of the minimap and, on PengVIn, the markers drawn by the game on the pause map, without flicker ([pull request 51](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/51), [pull request 55](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/55)).
 
 ## Licences and credits
 

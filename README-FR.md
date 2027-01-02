@@ -506,7 +506,7 @@ Venez parler du mod sur le **[serveur Fluxer](https://fluxer.gg/3ryuSGXq)** : an
 - [psih13](https://github.com/psih13) : les fiches des marqueurs en russe ([pull request 33](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/33)).
 - [MrHuangJser](https://github.com/MrHuangJser) : les fiches et les quartiers en chinois simplifié ([pull request 35](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/35)), un survol plus fiable des marqueurs sur la carte de pause ([pull request 36](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/36)), la lecture de bien plus d'activités terminées dans la sauvegarde ([pull request 37](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/37)) et les places et hauteurs exactes des marqueurs ([pull request 38](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/38)).
 - [hasanmdaraty](https://github.com/hasanmdaraty) : le mod en arabe ([pull requests 39](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/39) et [41](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/41)).
-- [SansSugar](https://github.com/SansSugar) : la destination visible au bord de la mini-carte et, sous PengVIn, les marqueurs dessinés par le jeu sur la carte en pause ([pull request 51](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/51)).
+- [SansSugar](https://github.com/SansSugar) : la destination visible au bord de la mini-carte et, sous PengVIn, les marqueurs dessinés par le jeu sur la carte en pause, sans clignotement ([pull request 51](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/51), [pull request 55](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/55)).
 
 ## Licences et crédits
 
